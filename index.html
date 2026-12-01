@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.643</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.663</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3436,7 +3436,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.643</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.663</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3454,7 +3454,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.643</div>
+          <div class="title-version">Demo v0.1.663</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -3564,12 +3564,15 @@ const DMG_K_427={ally:4.33, enemy:2.83};
    roguelike −8.3%，一套常数按不住三档（三档的敌人数值缩放本来就不是一套）。
    分开之后简单 / 困难走**原样的减法公式，一个字节没动**（golden310 里那 3 局
    就是这条的门），肉鸽单独标定到 ±5% 以内。 */
-function dmgBase427(atk,def,type,side,legacyK){
+// drMul：防御换算出来的那一段减伤按几成算（默认 1）。只有「异想 · 穿透」传 0.7（ctx.drMul650，只在肉鸽）；
+// 姿态 / 神龛 / 锁血 / 祝福这些机制减伤乘在这一段外面（playerDamage194 的 finalMult），它管不到。
+function dmgBase427(atk,def,type,side,legacyK,drMul=1){
   const a=Math.max(0,Number(atk)||0), d=Math.max(0,Number(def)||0);
   if(!(typeof Game!=='undefined'&&Game.isRoguelike&&Game.isRoguelike()))
     return Math.max(0,a*legacyK-d*2);          // 简单 / 困难：原样
   if(a<=0)return 0;
-  const dr=Math.min(DMG_DR_CAP_427,DMG_DR_SLOPE_427*d/a);
+  const m=Number(drMul),k=Number.isFinite(m)?Math.max(0,Math.min(1,m)):1;
+  const dr=Math.min(DMG_DR_CAP_427,DMG_DR_SLOPE_427*d/a)*k;
   return a*(DMG_K_427[side]||DMG_K_427.ally)*(1-dr);
 }
 
@@ -4486,6 +4489,12 @@ Object.assign(Game,{
  // 角色主动技能实际的目标类型：基础类型加上强化路线的覆盖。
  // 选目标的界面、同调的转发都走这一个来源，避免两边判断不一致。
  activeTargetFor(p){
+   // 异想 · 聚焦（形态那一块，Game.focusTarget650）：群体 / 随机技改成选一只 —— 选目标的界面、同调第二步、自动出手、机器人都跟着这里走
+   const t=this.activeTargetBase650(p);
+   return Game.focusTarget650?Game.focusTarget650(p,t):t;
+ },
+ // 没算聚焦之前的打法（形态那一块要知道「它本来是群体还是随机」）
+ activeTargetBase650(p){
    let t=newSkillInfo(p?.charId)?.active.target;
    // 昇华 · 艾格莉特把森林花雨改成了群体伤害，不再需要指定目标。
    if(p?.charId==='aigelite'&&p?.skillRoute===0&&Game.blessHas?.('s_aigelite'))return 'allEnemies';
@@ -4536,6 +4545,16 @@ Object.assign(Game,{
      }
    }
  },
+ /* 吉萝丝「嗜血」：吸血（伤害的等比后果）+ 击杀回复。单独成一个函数：形态赐福当场多打出来的那几下（弹射……）
+    也要吸、打死了也要给击杀回复（docs/shape-rules.md 第二节）—— 两处读这一份，不另写一遍。
+    闸门照原来那一句（下面吉萝丝那一支的注释）：出手的就是嗜血的主人；被动路线「暴食」没有吸血，「血宴」照吸、吸来的平摊给别人（healTagged 里分、那边写话）。 */
+ jieluosiSteal650(actor,owner,total,kills){
+   if(!(total>0&&actor&&actor===owner&&owner.charId==='jieluosi'&&passiveRouteOf(actor)!==2))return;
+   const feast=passiveRouteOf(actor)===1;const pv=window.V163?.passiveNums?.(actor)||{lifeSteal:.30,killHeal:.08};
+   this.healTagged(actor,total*pv.lifeSteal,'steal');
+   if(!feast){const n=Math.round(total*pv.lifeSteal);this.logFloats(`${actor.name}通过嗜血回复${n}点生命。`,n>0?[{unit:actor,text:`+${n}`,kind:'heal',src:'嗜血'}]:[]);}
+   if(kills){this.healTagged(actor,actor.maxHp*pv.killHeal*kills,'kill');if(!feast)this.log(`${actor.name}击败敌人，额外回复生命。`)}
+ },
  executeNewActive(actor,target,opts={}){
    ensureNewMember(actor);const owner=opts.owner||actor,info=newSkillInfo(owner.charId);if(!info)return;const lv=newSkillLevel(owner),route=owner.skillRoute,ri=Math.max(0,lv-2),scale=opts.scale??1;combat.lastActiveTarget=target;
    const name=activeDisplayName(owner);let total=0,kills=0;if(!opts.copyCast)this.log(`${actor.name}发动「${name}」。`);else if(owner!==actor)this.log(`${actor.name}同调施放「${name}」。`);else this.log(`${actor.name}再次施放「${name}」。`);
@@ -4570,7 +4589,8 @@ Object.assign(Game,{
    else if(owner.charId==='jieluosi'){
      if(route===2){
        const each=[.48,.53,.58,.64][ri]||.48,hits=[];
-       for(let i=0;i<3;i++){const ts=allAlive();if(!ts.length)break;hits.push({target:pick(ts),type:'physical',power:each*scale,name,ctx:{pierce:true}})}
+       // 随机那几下的落点交给形态那一块（Game.focusPick650）：带「异想 · 聚焦」时落在选的那一只身上，否则照样随机；rand 标的是「这一下是随机落点」
+       for(let i=0;i<3;i++){const ts=allAlive();if(!ts.length)break;hits.push({target:Game.focusPick650?Game.focusPick650(actor,ts):pick(ts),type:'physical',power:each*scale,name,ctx:{pierce:true},rand:true})}
        const r=window.V196?.multiHit?window.V196.multiHit(actor,hits):{total:0,kills:0};total+=r.total;kills+=r.kills;
      }
      else{const t=target||lowestAliveEnemy();if(t){let power=t.hp/t.maxHp<.5?1.45:1.15;if(route===0){const inc=[.08,.16,.25,.35][ri]||.08;power+=inc}if(route===1&&t.hp/t.maxHp<.30)power=[1.65,1.75,1.88,2.00][ri]||1.65;hit(t,'physical',power,name,{pierce:true})}}
@@ -4584,7 +4604,7 @@ Object.assign(Game,{
      // 用 actor===owner 一次说清两件事：嗜血是吉萝丝自己的被动，
      // 她自己出手（第一次或复制）才吸血；别人借技能出手没有嗜血。
      // 被动路线：「暴食」没有吸血；「血宴」照吸，吸来的平摊给别人（healTagged 里分、那边写话），这里那两句「自己回复」的话不写
-     if(total>0&&actor===owner&&passiveRouteOf(actor)!==2){const feast=passiveRouteOf(actor)===1;const pv=window.V163?.passiveNums?.(actor)||{lifeSteal:.30,killHeal:.08};this.healTagged(actor,total*pv.lifeSteal,'steal');if(!feast){const n=Math.round(total*pv.lifeSteal);this.logFloats(`${actor.name}通过嗜血回复${n}点生命。`,n>0?[{unit:actor,text:`+${n}`,kind:'heal',src:'嗜血'}]:[]);}if(kills){this.healTagged(actor,actor.maxHp*pv.killHeal*kills,'kill');if(!feast)this.log(`${actor.name}击败敌人，额外回复生命。`)}}
+     this.jieluosiSteal650(actor,owner,total,kills);
    }
    else if(owner.charId==='ruyin'){
      let power=.72,vuln=.10,turns=2;if(route===0){power=[.80,.88,.96,1.05][ri]||.80;vuln=[.12,.14,.17,.20][ri]||.12;if(lv>=5)turns=3}
@@ -4722,9 +4742,10 @@ Object.assign(Game,{
        const each=[.28,.34,.40,.47][ri]||.28,targets=[];
        for(let i=0;i<glow;i++){
          const ts=baseTargets.filter(t=>t.hp>0);if(!ts.length)break;
-         const t=pick(ts);targets.push(t.id);let pwr=each;
+         // 落点在出招这一刻定（带聚焦就是选的那一只）：Lv5「全部命中同一目标 → 最后一次 ×1.5」看的是真落点
+         const t=Game.focusPick650?Game.focusPick650(actor,ts):pick(ts);targets.push(t.id);let pwr=each;
          if(lv>=5&&i===glow-1&&glow>1&&targets.every(x=>x===targets[0]))pwr*=1.5;
-         hits.push({target:t,type:'magic',power:pwr*scale,name:`${name}·星光追击`});
+         hits.push({target:t,type:'magic',power:pwr*scale,name:`${name}·星光追击`,rand:true});
        }
        window.V196?.multiHit?.(actor,hits);
      }else{
@@ -4774,9 +4795,10 @@ Object.assign(Game,{
        let last=null,streak=0;const hits=[];
        for(let i=0;i<count;i++){
          const ts=allAlive();if(!ts.length)break;
-         const t=pick(ts);let pwr=base;
+         // 落点在出招这一刻定（带聚焦就是选的那一只）：霜月连奏「连续命中同一目标递增」看的是真落点
+         const t=Game.focusPick650?Game.focusPick650(actor,ts):pick(ts);let pwr=base;
          if(route===1){if(last&&t.id===last.id)streak++;else streak=0;pwr+=streak*([.10,.14,.18,.23][ri]||.10)}
-         hits.push({target:t,type:'magic',power:pwr*scale,name});
+         hits.push({target:t,type:'magic',power:pwr*scale,name,rand:true});
          last=t;
        }
        window.V196?.multiHit?.(actor,hits);
@@ -5076,6 +5098,7 @@ Game.logFloats=function(text,floats){
   const fresh=list.filter(f=>!rest.some(x=>x&&String(x.targetId)===String(f.targetId)&&x.text===f.text&&x.kind===f.kind));
   ev.floats=rest.slice(0,at).concat(fresh,rest.slice(at));
   ev.stateAfter=UI.captureCombatModelState();
+  return ev;   // 这一行对应的那条事件：调用方要往上挂结构化数据时用（阴晴不定把掷出的点数挂成 fxScene）。前面几处提前退出的返回 undefined
 };
 
 Game.log=function(text){
@@ -5779,13 +5802,17 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     else{
       const tab=(k,label,name,cls)=>`<button type="button" role="tab" class="rs564-tab" aria-selected="${tab564===k}" onclick="UI.runSetupTab564('${k}')">`
         +(cls?`<i class="rs564-chip ${cls}">${label}</i><span class="rs564-tabname">${name}</span>`:`<span>${label}</span>`)+`</button>`;
-      // 三页都是技能表（UI.skillSheet625），和角色与技能、图鉴同一份
-      const panel=tab564==='p'?UI.skillSheet625(id,'p')
+      // 三页都是技能表（UI.skillSheet625），和角色与技能、图鉴同一份。
+      // 被动那一页按据点里选的默认路线印 —— 开局建主角时套上的就是它（Game.createPartyMember 读 passiveRouteDefault634），
+      // 但路线只在肉鸽生效：简单 / 困难照旧印初始被动，换过路线的补一句，免得以为没换上。
+      const prDef=Game.passiveRouteDefault634?.(id)||0,rt=d==='roguelike'?prDef:0;
+      const panel=tab564==='p'?UI.skillSheet625(id,'p',{route:rt})
+          +(prDef&&!rt?`<small class="rs564-note">据点里换的「${UI.passiveRouteName634(id,prDef)}」只在肉鸽里生效，这一局用初始被动</small>`:'')
         : tab564==='r'
         ? (info.routes||[]).map((r,i)=>UI.skillSheet625(id,i)).join('')
           +`<small class="rs564-note">冒险里第一次强化时随机给 ${ROUTE_PICK} 条选</small>`
         : UI.skillSheet625(id,'a');
-      body=`<div class="rs564-tabs" role="tablist" aria-label="技能">${tab('a','主动',info.active.name,'act')}${tab('p','被动',info.passive.name,'pas')}${tab('r','强化路线','','')}</div>`
+      body=`<div class="rs564-tabs" role="tablist" aria-label="技能">${tab('a','主动',info.active.name,'act')}${tab('p','被动',UI.passiveRouteName634(id,rt),'pas')}${tab('r','强化路线','','')}</div>`
         +`<div class="rs564-panel" role="tabpanel">${panel}</div>`;
     }
     box.innerHTML=`<section class="rs564-left" aria-label="角色"><div class="rs564-lh"><b>角色</b><small>已解锁 ${ids.filter(has559).length} / ${ids.length}</small></div>`
@@ -6447,6 +6474,8 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       parts.push(`<span class="status ${pol}">${statusNames[k]||k} ${v}</span>`);
     }
     if(!isEnemy&&combat?.roundBuff){parts.push(`<span class="status buff">${Game.roundBuffTitle()}：${Game.roundBuffLabel()} +${pctText(Number(combat.roundBuffPower)||.15)}</span>`)}
+    // 没落下的形态（引信 / 回旋，文件末尾形态那一块记的账）：不是状态、不进 statuses（净化 / 驱散 / 解除条件都看不见它），只在这里画一枚带倒数的小牌
+    if(isEnemy)for(const c of (Game.shapeChips650?.(unit)||[]))parts.push(`<span class="status debuff shape650" title="${escHtml357(c.tip)}">${escHtml357(c.text)}</span>`);
     return parts.join('');
   };
 
@@ -6541,6 +6570,20 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
      数都不另算：金币读 Game.abandonReward()（和真正入账同一个），统计读 Game.runRecNow623()（就是「战斗记录」里会存下来的那一条）。
      画在停靠栏里（同胜利窗）：停靠栏挂 wipe623-on，演出播完之后战场收起、这一页占满顶栏下面（样式在顶栏那一块的 CSS 里）；
      演出没播完时遮罩那一层把它压成「结算中… / 跳过演出」，战场照旧。.end623-* 是局终两屏共用的那一套（通关那一屏也用）。 */
+  /* 本局福缘（v0.1.662，算法在赐福那一块的 Game.luck662）：右栏最下面一格，只有肉鸽（另两档没有赐福）；一张赐福都没掷过（还没开过三选一就倒下了）不画。
+     数 + 一支签 + 两行看得见的事；「50 是平均」和手气最好的那一次写在 title 里。
+     那一版画在另一条线 v0.1.661 的 .re661 那一窗里；v0.1.663 合并时局终两屏留的是这一套 .end623，这一格原样挪过来。 */
+  function luck623(){
+    if(!(run&&Game.isRoguelike?.()))return '';
+    const k=Game.luck662?.();if(!k)return '';
+    const e=escHtml357,rn=r=>Game.blessRarityName?.(r)||r;
+    const l1=`福音 ${k.g} 次 · 昇华 ${k.su} 次`;
+    const l2=k.pity?`福音的气息兑现 ${k.pity} 次`:(k.first?`第一次见到福音：第 ${k.first.step} 步`:'');
+    const tip=`福缘：这一局三选一和随机赐福开出来的稀有度，和每一张稀有度表的平均手气比 —— 50 正好平均，越高手气越好（一共 ${k.n} 张）。`
+      +(k.best?`手气最好的一次三选一在第 ${k.best.step} 步：${k.best.rs.map(rn).join('、')}。`:'');
+    return `<div class="end623-luck lk662-${k.cls}" title="${e(tip)}"><span class="lk662-hd"><small>福缘</small><b>${k.i}</b><i>${e(k.tier)}</i></span>`
+      +`<span class="lk662-sub">${e(l1)}</span>`+(l2?`<span class="lk662-sub">${e(l2)}</span>`:'')+`</div>`;
+  }
   function wipeHTML623(){
     const e=escHtml357;
     const rec=Game.runRecNow623?.('defeat')||null;
@@ -6574,7 +6617,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       +`<div class="end623-head"><span class="end623-t wipe623-t">队伍全灭</span><span class="end623-where">${e(区)} · 第 ${Number(run.stepInStage)||0} 步 · ${种}</span></div>`
       +`<div class="end623-mid"><div class="end623-team">${队}</div><span class="end623-gap"></span>`
         +`<div class="end623-side">${敌}<div class="end623-coin">${Game.hqSvg300?.('coin')||''}`
-          +`<span><span class="end623-cn">+${fmtCombat(Game.abandonReward())}</span><small>据点金币</small></span></div></div></div>`
+          +`<span><span class="end623-cn">+${fmtCombat(Game.abandonReward())}</span><small>据点金币</small></span></div>${luck623()}</div></div>`
       +计
       +`<div class="end623-row run-view-actions"><button type="button" class="vic611-log" aria-expanded="false" onclick="UI.vicLog611(this)">战斗记录</button>`
         +`<span class="end623-gap"></span><button type="button" class="btn end623-back" onclick="Game.abandonRun()">返回据点</button>`
@@ -6615,7 +6658,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       +`<div class="end623-mid"><div class="end623-team">${队}</div><span class="end623-gap"></span>`
         +`<div class="end623-side"><div class="end623-coin">${Game.hqSvg300?.('coin')||''}`
           +`<span><span class="end623-cn">+${fmtCombat(view.reward)}</span><small>据点金币</small></span></div>`
-          +`<div class="end623-coin tk">${Game.hqSvg300?.('ticket')||''}<span><span class="end623-cn">+1</span><small>扭蛋券</small></span></div></div></div>`
+          +`<div class="end623-coin tk">${Game.hqSvg300?.('ticket')||''}<span><span class="end623-cn">+1</span><small>扭蛋券</small></span></div>${luck623()}</div></div>`
       +计
       +(回.length?`<p class="end623-note">道具回收：${回.join('；')}</p>`:'')
       +`<div class="end623-row"><span class="end623-gap"></span><button type="button" class="btn end623-back" onclick="UI.clearAgain624()">再来一局</button>`
@@ -7964,7 +8007,9 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     else if(Math.random()<(Number(v.highChance)||.5))n=MOOD635.mid+Math.floor(Math.random()*(cap-MOOD635.mid+1));
     else n=MOOD635.lo+Math.floor(Math.random()*(MOOD635.mid-MOOD635.lo));
     p.statuses.glow=Math.min(cap,n);
-    Game.logFloats(`${p.name}的阴晴不定：辉光变为${p.statuses.glow}层。`,[{unit:p,text:`辉光${p.statuses.glow}`,kind:'status'}]);
+    const ev=Game.logFloats(`${p.name}的阴晴不定：辉光变为${p.statuses.glow}层。`,[{unit:p,text:`辉光${p.statuses.glow}`,kind:'status'}]);
+    // 演出：先掷一颗八面骰子、落在这个数上，再出「辉光N」（演法在文件末尾骰子那一块，UI.fxScenes.d8）。点数就是上面这个数 —— 演出不另掷
+    if(ev)ev.fxScene={kind:'d8',uid:p.uid,n:p.statuses.glow};
   }
   // 安蒂芙「华丽序曲」：咏唱是空的、这一场还有次数 → 直接充满。次数按场记（combat 每场新建）
   function prelude635(p,v){
@@ -8105,9 +8150,12 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     if(this.checkWin()){UI.playCombatFxQueue();return}UI.renderCombat();UI.playCombatFxQueue(()=>this.enemyTurn());
   };
   // 一轮被动（全队各发一次）。拆出来是为了让「共鸣」能只重复这一段。
+  // selected =「这个人这回合按下去出过手」。传进来的 selectedUid 只是本回合**最后一个**出手的人（点「跳过主动」时是 null）；
+  // 连祷 / 连锁 / 溃散那种一回合几个人出手，先出手的那几个要看 Game.acted648（每次玩家出手记一笔，肉鸽那一层记）——
+  // 不然他们出了手还白拿一份「没出手」的被动（嗜血 · 平A、瞬时吟唱、日光蓄能……，docs/multi-action.md 第二节 ①）。
   Game.runPassivesOnce467=function(selectedUid){
     const allGuard=this.allGuarding();
-    for(const p of run.party){if(combat)combat._healSrc='pas-'+p.uid;if(p.hp<=0)continue;ensureNewMember(p);const selected=p.uid===selectedUid;if(p.statuses.frozen||p.statuses.stunned)continue;if(p.statuses.thorn>0){this.log(`${p.name}被禁足荆棘缠住，本回合无法发动被动。`);continue}if(p.statuses.sealed>0){this.log(`${p.name}的技能被封印，本回合无法发动被动。`);continue}
+    for(const p of run.party){if(combat)combat._healSrc='pas-'+p.uid;if(p.hp<=0)continue;ensureNewMember(p);const selected=p.uid===selectedUid||!!this.acted648?.(p);if(p.statuses.frozen||p.statuses.stunned)continue;if(p.statuses.thorn>0){this.log(`${p.name}被禁足荆棘缠住，本回合无法发动被动。`);continue}if(p.statuses.sealed>0){this.log(`${p.name}的技能被封印，本回合无法发动被动。`);continue}
       // 穢土 · 缄默：被压住的那名角色整条被动都不发动（治疗、叠层、复制也一样）。
       if(combat&&combat._blessPassiveBlockUid&&combat._blessPassiveBlockUid===p.uid){this.log(`${p.name}被「穢土 · 缄默」压住，本回合无法发动被动。`);continue}
       const rt=passiveRouteOf(p);   // 被动路线：0 = 初始被动，走下面原来那几句；只在肉鸽有别的值
@@ -8238,11 +8286,16 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       if(p.charId==='antifu'&&rt===0){const cap=chantCapOf(p);p.statuses.chant=Math.min(cap,(p.statuses.chant||0)+1);this.logFloats(`${p.name}的精灵咏唱：获得1层咏唱（${p.statuses.chant}/${cap}）。`,[{unit:p,text:'咏唱+',kind:'status'}])}
     }
   };
+  // 少诺「瞬时吟唱」的复制：每一次玩家出手都要走（按下去的那一次之后）。
+  // 单独写成一个函数，是因为「福音 · 连祷」还欠次数时，外面那一层直接 return、这里的基础实现轮不到 ——
+  // 那一层在 return 之前调它（docs/multi-action.md 第二节 ②：以前只有本回合最后一个出手的是少诺才复制）。
+  Game.shaonuoAfterAction648=function(actor){
+    if(!combat||!actor||actor.charId!=='shaonuo')return;
+    const v=passiveNums(actor);if(actor.copyReady&&combat.enemies.some(e=>e.hp>0)){actor.copyReady=false;actor.idleRounds=0;actor.copyRound635=combat.round;Game.log(`${actor.name}发动${passiveName(actor)}：以${pct(v.copy||.50)}最终效果复制本次主动。`);Game.executeNewActive(actor,combat.lastActiveTarget||null,{scale:v.copy||.50,copyCast:true})}else actor.idleRounds=0;
+  };
   Game.afterActive=function(actor){
     combat.selectedSkill=null;combat.targetMode=null;
-    if(actor.charId==='shaonuo'){
-      const v=passiveNums(actor);if(actor.copyReady&&combat.enemies.some(e=>e.hp>0)){actor.copyReady=false;actor.idleRounds=0;actor.copyRound635=combat.round;this.log(`${actor.name}发动${passiveName(actor)}：以${pct(v.copy||.50)}最终效果复制本次主动。`);this.executeNewActive(actor,combat.lastActiveTarget||null,{scale:v.copy||.50,copyCast:true})}else actor.idleRounds=0;
-    }
+    this.shaonuoAfterAction648(actor);
     if(this.checkWin()){UI.playCombatFxQueue();return}UI.renderCombat();UI.playCombatFxQueue(()=>this.resolvePassives(actor.uid));
   };
 
@@ -8261,7 +8314,8 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     try{r=execute162(actor,target,opts)}finally{if(combat){combat._postDefenseScale=prev;combat._moonCopy=prevMoonCopy}}
     // 被动路线「发动主动技时」那几条（满月 / 光合作用 / 连环吟唱记一笔）：只认真按下去的那一次，复制 / 追加施放不算
     // （按次数计费的排除 copyCast）。挂在这一层而不是 afterActive：连祷还欠次数时 afterActive 的这一层会被外面跳过。
-    if(!opts.copyCast)routeAfterCast635(actor);
+    // 自动出手（先手 / 濒死 / 昇华 · 喵酒）也是「追加施放」：抽到同调路线的月满免时那一下不带 copyCast，另看 Game.autoCasting648。
+    if(!opts.copyCast&&!Game.autoCasting648?.())routeAfterCast635(actor);
     return r;
   };
 
@@ -8813,7 +8867,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const post=Number(combat?._postDefenseScale)||1;
     const basePower=post!==1?power/post:power;
 
-    const base=dmgBase427(atk,def,type,'ally',4);   // v0.1.427：肉鸽走乘算，简单/困难仍是 atk*4-def*2
+    const base=dmgBase427(atk,def,type,'ally',4,ctx?.drMul650??1);   // v0.1.427：肉鸽走乘算，简单/困难仍是 atk*4-def*2；drMul650 见 dmgBase427
 
     let finalMult=1;
     const vuln=(!holy&&target.statuses?.vulnerable)?clamp(target.vulnerablePower):0;
@@ -8903,13 +8957,19 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 记号只能立在这里 —— 收口 absorbSpecial 是所有扣血的公共出口，进了门就分不清是哪一路；
     // 喵酒那一下「额外触发1次毒伤害」、冰棱、剧变这些同在主动技里的附带伤害不带记号，不算命中。
     if(combat)combat._edgeHit336=true;
-    target.hp=Math.max(0,target.hp-(Game.absorbSpecial?Game.absorbSpecial(target,full):full));
+    const got=Game.absorbSpecial?Game.absorbSpecial(target,full):full;
+    target.hp=Math.max(0,target.hp-got);
+    // 日志和浮字写过了 absorbSpecial 之后的那个数（v0.1.656）：锁血 / 机制护盾 / 壁障吃掉的不算「造成」，强敌词缀的受伤倍率算。
+    // 多段那条路（v0.1.196）和毒跳（v0.1.283）早就这么写了，单段这条路一直写的是吸收之前的数 ——
+    // Boss 锁在血线上一点血都没掉，日志照写「造成25022点」、浮字飘「-25022」，读起来像打穿了锁血（项目方日志 1-10 第 4~8 回合）。
+    // 只改显示：扣血照旧、返回值照旧是吸收之前的那个数（下游按它算的东西一样不动）
+    const shown=Math.max(0,Math.round(Number(got)||0));
     const typeText=type==='physical'?'物理':type==='magic'?'魔法':'混合';
     // v0.1.319：这一刀打死目标时，Game.log 会在同一次调用里补一条「—— XX 被击败。——」，
     // 于是 attachLastCombatFx 的「最后一条」变成了阵亡行，伤害数字跟着跑过去，
     // 而伤害行只剩下兜底正则解析出来的那条（没有来源标签）。走 logFloats 绑到自己那条。
-    Game.logFloats(`${actor.name}的${name}对${target.name}造成${full}点${typeText}伤害。`,
-      [{unit:target,text:`-${full}`,kind:type==='magic'?'magic':'damage',src:String(name||'')||`${typeText}攻击`}]);
+    Game.logFloats(`${actor.name}的${name}对${target.name}造成${shown}点${typeText}伤害。`,
+      [{unit:target,text:shown>0?`-${shown}`:'0',kind:type==='magic'?'magic':'damage',src:String(name||'')||`${typeText}攻击`}]);
 
     contributions.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).forEach(([l,n,k='bonus'])=>addContribution194(targetId,l,n,k));
 
@@ -9403,6 +9463,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // ---------- 根据可存档阶段继续 ----------
   UI.resumeCombatPhase106=function(){
     if(!combat)return;
+    // 开场演出正在这一页里播（新开的一场：startBattle 切屏时排了这一下 setTimeout(0)，等它跑到的时候演出已经开播了），
+    // 又没有存档里要接着跑的阶段：什么都别动，让它播完。下面「演出还在跑的时候什么都别动」那一句本来就是这个意思，
+    // 可它排在 cleanFx106 后面、busy 已经被清掉了，从来没拦住过 —— 开场演出一直只演得出第一条
+    // （第 1 回合的必胜卡牌、开场赐福、阴晴不定的骰子都被掐掉）。「正在播」认两样，都只有正在跑的演出协程会设：body 上的 combat-feedback-playing
+    // （不进存档，刷新之后一定没有）和协程开播时取的那一帧 fxVisualCurrent；离开战斗屏时 cleanFx106 两样都清掉。
+    // 不再拿 busy 拼一种新的「在忙」写法（tests/actsignal.js 钉着那几种，别再多一种）
+    if(!combat._bossPhase?.type&&combat.fxVisualCurrent&&document.body.classList.contains('combat-feedback-playing'))return;
 
     // 无论旧存档写了什么，回到战斗时先解除视觉层的busy锁。
     // v0.1.212：记下清掉的是不是一个「还在跑」的演出锁。开场演出是异步的：
@@ -9757,7 +9824,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.bondPoisonChanceBonus=function(){return has('snake_wine')?.05:0};
   Game.bondAutoFinalMult=function(p){
     const s=ensureState();
-    return has('snow_friends')&&s?.snowFriendRound===combat.round&&s?.snowFriendTarget===p?.charId?1.20:1;
+    return has('snow_friends')&&s?.snowFriendRound===combat.round&&(s?.snowFriendTargets||[s?.snowFriendTarget]).includes(p?.charId)?1.20:1;
   };
   Game.bondAigeliteHealMult=function(){
     const s=ensureState();
@@ -9859,7 +9926,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.executeNewActive=function(actor,target,opts={}){
     const s=ensureState();
     let useOpts=opts;
-    const topCast=!opts?.copyCast;
+    // 「下一次主动技能 +15%」是一次性的：只给玩家出手，复制和自动出手（Game.autoCasting648）都不吃
+    const topCast=!opts?.copyCast&&!Game.autoCasting648?.();
 
     if(topCast&&has('first_four')&&s?.mutualBoostReady){
       s.mutualBoostReady=false;
@@ -9884,21 +9952,33 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     return r;
   };
 
+  // 「雪地旧友」：少诺 / 伏此绎每发动一次主动，另一个人本回合的自动攻击 +20%。
+  // 每一次玩家出手都要走：连祷还欠次数时下面那层 afterActive 轮不到，连祷那一层在 return 之前调 Game.bondSnowFriend648。
+  // 两个人同一回合都出了手，两个人都算（snowFriendTargets）；snowFriendTarget 留着最后那一个，给「羁绊」那一格的进度行用。
+  function snowFriend648(actor){
+    const s=ensureState();
+    if(!s||!actor||!combat||!has('snow_friends')||(actor.charId!=='shaonuo'&&actor.charId!=='fuciyi'))return;
+    const target=actor.charId==='shaonuo'?'fuciyi':'shaonuo';
+    if(s.snowFriendRound!==combat.round)s.snowFriendTargets=[];
+    s.snowFriendRound=combat.round;
+    s.snowFriendTarget=target;
+    s.snowFriendTargets=[...new Set([...(s.snowFriendTargets||[]),target])];
+    const other=member(target);
+    if(other){
+      markBondEvent('雪地旧友',`${actor.name}发动主动，${other.name}本回合的自动攻击最终伤害提高20%。`,
+        [{targetId:other.uid,text:'自动攻击 +20%'}]);
+    }
+  }
+  Game.bondSnowFriend648=snowFriend648;
+
   // 主动结束前写入“雪地旧友”本回合增伤与“最初的四人”默契层数，
   // 这样它们的反馈会和本次主动一起进入同一演出队列。
+  // 「最初的四人」按回合记（每回合只认一次，下面 lastActiveRound 那一句），连祷时认的是本回合最后一个出手的人 —— 这一条没改。
   const afterActiveBond=Game.afterActive.bind(Game);
   Game.afterActive=function(actor){
     const s=ensureState();
     if(s&&actor){
-      if(has('snow_friends')&&(actor.charId==='shaonuo'||actor.charId==='fuciyi')){
-        s.snowFriendRound=combat.round;
-        s.snowFriendTarget=actor.charId==='shaonuo'?'fuciyi':'shaonuo';
-        const other=member(s.snowFriendTarget);
-        if(other){
-          markBondEvent('雪地旧友',`${actor.name}发动主动，${other.name}本回合的自动攻击最终伤害提高20%。`,
-            [{targetId:other.uid,text:'自动攻击 +20%'}]);
-        }
-      }
+      snowFriend648(actor);
 
       if(has('first_four')&&s.lastActiveRound!==combat.round){
         const prevRound=s.lastActiveRound;
@@ -11097,6 +11177,27 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   :is(#runContent,#combatContent) .end623-coin>span{display:flex;flex-direction:column;gap:4px;line-height:1}
   :is(#runContent,#combatContent) .end623-cn{font-family:"HC",sans-serif;font-size:44px;line-height:1;color:#7a4b00}
   :is(#runContent,#combatContent) .end623-coin small{color:#6b3f00!important;line-height:1}
+  /* 福缘那一格（luck623）：数 HC 36 + 一支签；底色跟着签走（上上签是福音那一档的金）。
+     右栏多了这一格就三格：金币 / 扭蛋券的格子收到内距 8、数 36、格间 8，和立绘那一列一样高（不然通关那一屏在 1366×768 上要滚） */
+  /* :where() 压住特异度：手机 / 横屏那两档自己的格间、内距、字号要照样压得过它 */
+  :is(#runContent,#combatContent) :where(.end623-side:has(>.end623-luck)){gap:8px}
+  :is(#runContent,#combatContent) :where(.end623-side:has(>.end623-luck)) .end623-coin{padding:8px 16px}
+  :is(#runContent,#combatContent) :where(.end623-side:has(>.end623-luck)) .end623-cn{font-size:36px}
+  :is(#runContent,#combatContent) .end623-luck{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border:2px solid #d5dde8;border-radius:4px;background:#f6f9fc}
+  :is(#runContent,#combatContent) .lk662-hd{display:flex;align-items:baseline;gap:10px}
+  :is(#runContent,#combatContent) .lk662-hd>small{font-size:18px;color:#5a6679}
+  :is(#runContent,#combatContent) .lk662-hd>b{font-family:"HC",sans-serif;font-weight:normal;font-size:36px;line-height:1;color:#2b3448}
+  :is(#runContent,#combatContent) .lk662-hd>i{align-self:center;padding:1px 8px;font-style:normal;line-height:1.15;white-space:nowrap;color:#fff;background:#4a5568}
+  :is(#runContent,#combatContent) .lk662-sub{font-size:18px;line-height:1.25;color:#5a6679}
+  :is(#runContent,#combatContent) .end623-luck.lk662-top{background:var(--rar-gospel-bg,#ffe6a8);border-color:var(--rar-gospel-line,#e0b445)}
+  :is(#runContent,#combatContent) .end623-luck.lk662-top .lk662-hd>i{background:#7a5200}
+  :is(#runContent,#combatContent) .end623-luck.lk662-top :is(.lk662-hd>b,.lk662-sub){color:#5c3d00}
+  :is(#runContent,#combatContent) .end623-luck.lk662-good{background:#eef7f0;border-color:#a9d3b6}
+  :is(#runContent,#combatContent) .end623-luck.lk662-good .lk662-hd>i{background:#2f7a4f}
+  :is(#runContent,#combatContent) .end623-luck.lk662-low{background:#fff3e6;border-color:#e6c08a}
+  :is(#runContent,#combatContent) .end623-luck.lk662-low .lk662-hd>i{background:#a05c00}
+  :is(#runContent,#combatContent) .end623-luck.lk662-bad{background:#fdecec;border-color:#e3b4b4}
+  :is(#runContent,#combatContent) .end623-luck.lk662-bad .lk662-hd>i{background:#b3261e}
   :is(#runContent,#combatContent) .end623-stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
   :is(#runContent,#combatContent) .end623-tile{display:flex;flex-direction:column;gap:6px;padding:10px 14px;box-sizing:border-box;min-width:0;
     background:#f6f9fc;border:2px solid #d5dde8;border-radius:4px}
@@ -11150,6 +11251,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     :is(#runContent,#combatContent) .end623-up{padding:1px 4px}
     #runContent .clear624 .end623-side{justify-content:stretch}
     #runContent .clear624 .end623-coin{flex:1 1 0;min-width:0}
+    /* 福缘那一格自己占一行（右栏在手机上是横排） */
+    :is(#runContent,#combatContent) .end623-side:has(>.end623-luck){flex-wrap:wrap}
+    /* 手机：分数和第一句排一行、第二句接在下面，两行收完（三行时通关那一页的钮掉到折线下面 43px） */
+    :is(#runContent,#combatContent) .end623-luck{flex:1 0 100%;box-sizing:border-box;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:0 12px;padding:2px 10px}
+    :is(#runContent,#combatContent) .lk662-hd{gap:6px}
+    :is(#runContent,#combatContent) .lk662-hd>b{font-size:26px}
+    :is(#runContent,#combatContent) :is(.lk662-hd>small,.lk662-hd>i,.lk662-sub){font-size:14px;line-height:18px}
   }
   /* ---------- 战斗 · 指令菜单（v0.1.608，项目方 2026-11-10：「做成类似宝可梦游戏那种，按钮点进去二级菜单是战斗或者道具，而不是tab」；桌面手机都生效）----------
      顶层两颗大钮「战斗」（红）「道具」（黄，右上角一个数 = 身上的件数）；点进去是二级菜单，最上面一行「返回」+ 这一层叫什么。
@@ -14707,6 +14815,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       playedEvents.add(ev);
       this.advanceCombatVisualState(ev);
       if(banner)this.updateGroupBannerEffect(banner,ev);
+      // 带场景的事件（ev.fxScene = {kind,…}；演法登记在 UI.fxScenes[kind]，比如阴晴不定的八面骰子）：先把场景演完、再出浮字。
+      // 场景拿的是这里的 wait —— 演出倍速、点击加速、按住快进都认；它说演出被掐了（false）就跟着停。场景抛错不卡演出，照常往下走
+      const scene=ev.fxScene&&UI.fxScenes&&UI.fxScenes[ev.fxScene.kind];
+      if(scene){let ok=true;try{ok=await scene(ev.fxScene,wait,ev)}catch(err){console.error('演出场景',err)}if(ok===false||!alive())return false}
       for(const f of (ev.floats||[]))this.emitCombatFloat(f);
       return await wait(ev.floats?.length?900:820);
     };
@@ -15990,7 +16102,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const gain=Math.min(amt,Math.max(0,(Number(b.maxHp)||0)-b.hp));
     b.hp=Math.min(b.maxHp,b.hp+amt);
     Game.log(`${src?src.name+'被洗脑，':''}这次效果转化为对${b.name}的治疗，回复${gain}点生命。`);
-    if(gain>0)Game.attachLastCombatFx?.(b.id,`+${gain}`,'heal');
+    if(gain>0)Game.attachLastCombatFx?.(b.id,`+${gain}`,'heal','洗脑');   // 治疗浮字要带来源标签（fxgold316 的不变式）
     return gain;
   }
   // 混乱：目标在敌方与我方之间随机重抽。
@@ -16271,6 +16383,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 解除条件只统计「预兆回合」以内的行为：把 Boss 打过血线的那个回合里
   // 剩下的伤害、命中、debuff 都不计入，玩家要在下一回合（预兆回合）真正做出应对。
   const counting=(e,i)=>i>=0&&(e.specialState[i].phase==='imminent'||e.specialState[i].phase==='chanting');
+  // 最后一道锁血（硬锁血那一段）正在蓄力：血已经锁死了，解除进度照旧要到预兆才开始算、蓄力里也解除不了。
+  // 这一回合界面上**不亮解除条件**（项目方 2026-11-30：「只是打进蓄力只锁血不显示预兆条件而已，而不是可以直接解除」）——
+  // 锁着血又亮着一条不涨的进度，读起来像「这一回合在算、只是没算上」。只管界面，不碰计数（v0.1.657 试过蓄力里也算，已撤回）。
+  const hardArming=(e,i)=>i>=0&&e.specialState[i].phase==='telegraph'&&i===Game.hardLockIdx263?.(e);
   function trackBreak(e){
     const sp=specialOf(e),i=activeIndex(e);if(i<0)return;
     const stage=sp.stages[i],st=e.specialState[i];
@@ -16722,7 +16838,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         // v0.1.220：这一行原本直接扣血，既不过护盾也不过「异想 · 结界」的无敌判定，
         // 于是开场两回合无敌期间被禁足荆棘照样掉血。统一走 Game.absorbAllyShield。
         const left=Game.absorbAllyShield(p,d);
-        p.hp=Math.max(0,p.hp-left);if(left>0){ticked.push(`${p.name}禁足荆棘-${left}`);fx.push({unit:p,text:`-${left}`,kind:'damage'})}
+        p.hp=Math.max(0,p.hp-left);if(left>0){ticked.push(`${p.name}禁足荆棘-${left}`);fx.push({unit:p,text:`-${left}`,kind:'damage',src:'禁足荆棘'})}
         p.statuses.thorn--;
         if(p.statuses.thorn<=0){delete p.statuses.thorn;delete p.thornRound}
       }
@@ -16730,7 +16846,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       if((Number(p.shrineSin)||0)>0){
         const d0=Math.max(1,Math.round((Number(p.maxHp)||0)*p.shrineSin)),d=Game.tradeScale469?.(d0,'def')??d0;
         p.hp=Math.max(0,p.hp-Game.absorbAllyShield(p,d));ticked.push(`${p.name}罪人-${d}`);
-        fx.push({unit:p,text:`-${d}`,kind:'damage'});
+        // 伤害浮字要带来源标签（tests/fxgold316.js 的不变式）—— 这两条原来漏了，金线那几局以前没走到回合末的这两种持续伤害
+        fx.push({unit:p,text:`-${d}`,kind:'damage',src:'罪人'});
       }
     }
     if(ticked.length)this.logFloats(`神龛的诅咒结算：${ticked.join('、')}。`,fx);
@@ -18087,6 +18204,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       // 右边只剩吟唱的「还剩 N 回合」（一个数）。「本回合发动」「下回合预兆」v0.1.604 拿掉 ——
       // 项目方 2026-11-09：「类似于什么本回合不出手这种从prompt来的文案全部移除。不向玩家显示。」
       const when=ph==='chanting'?`还剩<b>${Number(st.chantLeft)||0}</b>回合`:'';
+      // 最后一道锁血蓄力时不画解除那一行（见 hardArming）。本来就没有解除条件的（星弦「神之子的试炼」）照旧写「无法解除」，那句不会误导。
+      const quiet=hardArming(e,i)&&!!stage.brk;
       let brk;
       if(!stage.brk){
         // v0.1.268：佩斯特的「预言」是反过来的判定（打得够多才会应验），给它自己的那句话（见 Game.unbreakBar268）
@@ -18104,7 +18223,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       // 外面那一层是 display:contents：牌 / 名字 / 什么时候 / 解除那一行直接当敌方区头那一行的格子排（解除那一行 order 排最后、独占第二行）
       out+=`<div class="om599 ${chant?'chant':'sp'} ph-${ph}" data-omen-unit="${e.id}" role="status" aria-label="${chant?'吟唱技':'特殊技'}预兆">`
         +`<span class="om599-k">${chant?'吟唱技':'特殊技'}</span><b class="om599-n">${stage.name}</b>${when?`<span class="om599-w">${when}</span>`:''}`
-        +`<div class="om599-l2">${brk}${sh&&sh.hp>0&&stage.brk?'<span class="om599-or">或打碎机制护盾</span>':''}</div></div>`;
+        +(quiet?'':`<div class="om599-l2">${brk}${sh&&sh.hp>0&&stage.brk?'<span class="om599-or">或打碎机制护盾</span>':''}</div>`)+`</div>`;
     }
     return out;
   };
@@ -18291,15 +18410,17 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         ? (ph==='chanting'?`吟唱技 · 预兆中 · 还剩${Number(e.specialState[i].chantLeft)||0}回合`:'吟唱技 · 蓄力中')
         : (arming?'特殊技 · 蓄力中':'特殊技 · 预兆中 · 本回合发动');
       const aimNames=stTarget(stage)==='multi'?multiTargets(e,i).map(x=>x.name).join('、'):'';
+      // 最后一道锁血蓄力时不亮解除方式和进度（和目标条 UI.omenBar599 同一条规矩，见 hardArming）；上面那句「那时才开始计算」照旧。
+      const quiet=hardArming(e,i)&&!!stage.brk;
       moveBlock=`<div class="special-detail focus${isChant?' chant':''}">
         <div class="special-detail-head"><b>${stage.name}</b><span class="tag">${tag}</span></div>
         ${arming?'<p><b>现在只是蓄力。</b>下一回合进入「预兆」，那时才开始计算解除进度，也才能被解除。</p>':''}
         ${aimNames?`<p><b>当前点名：</b>${aimNames}</p>`:''}
         <p>${Game.fmtDesc277?Game.fmtDesc277(stageDesc(e,stage)):stageDesc(e,stage)}</p>
-        <div class="special-detail-head"><b>解除方式</b></div>
+        ${quiet?'':`<div class="special-detail-head"><b>解除方式</b></div>
         ${pr?`<p>${Game.fmtDesc277?Game.fmtDesc277(brkDesc(stage)):brkDesc(stage)}</p>
         <div class="special-progress"><div class="special-progress-head"><span>${pr.label}</span><b>${pr.text}</b></div><div class="special-progress-bar"><i style="width:${pr.pct}%"></i></div>${pr.ok?'<div class="special-progress-ok">已达成，本回合将解除特殊技。</div>':''}</div>`
-        :'<p>这个特殊技<b>没有解除条件</b>，无论做什么都会在预兆回合结算，只能提前准备承受。</p>'}
+        :'<p>这个特殊技<b>没有解除条件</b>，无论做什么都会在预兆回合结算，只能提前准备承受。</p>'}`}
       </div>`;
     }
     return lockBlock+intelBlock+moveBlock;
@@ -18491,6 +18612,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         `受到的伤害降低 ${Math.round(unit.shrineGuard*100)}%。神龛血量跌到一半以下时这个减伤会减半，破坏翠木神龛即可完全取消。`));
       if(unit.intelKnown)buffs.push(statusRow('buff','情报解明','永久',`所有攻击的伤害提高到${runStageMul()}倍，持续到战斗结束，无法解除。部分特殊技在持有此增益时还会额外强化。`));
       if((Number(unit.curseGuard)||0)>0)buffs.push(statusRow('buff','诅咒庇护',`剩余 ${unit.curseGuard} 回合`,'以死亡诅咒为代价护住自身：受到的伤害降低75%。'));
+      // 没落下的形态（引信 / 回旋）：和卡上那枚小牌读同一份账（形态那一块的 Game.shapeChips650）
+      for(const c of (Game.shapeChips650?.(unit)||[]))debuffs.push(statusRow('debuff',c.name,c.turns,c.tip));
     }else{
       if(unit.copyReady&&unit.hp>0){
         const cp=Number(UI.passiveNums?.(unit)?.copy)||.50;
@@ -20974,6 +21097,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     {id:'g_shopCut',   r:'glow',name:'残光 · 议价',desc:'流动商店的售价降低。'},
     {id:'g_trainCut',  r:'glow',name:'残光 · 修习',desc:'训练消耗的团队经验降低。'},
     {id:'g_itemDouble',r:'glow',name:'残光 · 丰饶',desc:'获得道具时，有概率一次拿到两个。'},
+    // 形态类（docs/shape-rules.md）：只改「这一招打敌人的那一下」落在谁身上、什么时候落。
+    // 说明里的数字不在这里写 —— 形态那一块（文件末尾）的 SHAPE650 是唯一事实来源，那一块加载时把这几条 desc 重算一遍（和孤注同一招）。
+    // 占位文案只在「那个块还没跑」的极端情况下会被看到。
+    {id:'g_bounce',r:'glow',name:'残光 · 弹射',desc:'单体主动技打完主目标之后，再弹向生命百分比最低的另一名敌人。'},
+    {id:'g_boomerang',r:'glow',name:'残光 · 回旋',unique:true,desc:'主动技打出去的那一下，下一个我方回合开始时会绕回来再落一次。'},
+    {id:'r_fuse',r:'reverie',name:'异想 · 引信',unique:true,desc:'主动技打敌人的那一下当场不打，化作引信挂在它身上，下一个我方回合开始时引爆。'},
+    {id:'g_split',r:'glow',name:'残光 · 分裂',unique:true,desc:'单体主动技拆成三片，落在主目标和另外两名敌人身上。'},
+    {id:'r_pierce',r:'reverie',name:'异想 · 穿透',unique:true,desc:'主动技打主目标时少算一部分防御减伤，并穿过它打到后面的那一名敌人。'},
+    {id:'r_focus',r:'reverie',name:'异想 · 聚焦',unique:true,desc:'群体主动技改成选一名敌人、只打它，伤害提高；随机攻击改成每一下都打选的那一名。'},
+    {id:'p_omni',r:'gospel',name:'福音 · 万象',unique:true,desc:'本身不加伤害：回旋绕回来、引信炸开的那一下，再触发一次分裂 / 弹射 / 穿透。'},
     {id:'g_every10',r:'reverie',name:'异想 · 累积',
       desc:'我方每对敌方造成10次伤害（全体累计），就对随机一名敌人追加一次伤害，数值为该敌人最大生命的3%。'},
 
@@ -21003,7 +21136,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // ---- 福音 ----
     {id:'p_extraActive',r:'gospel',name:'福音 · 连祷',desc:'战斗中每个我方回合可以发动的主动技 +1。'},
     {id:'r_lowHpAuto',r:'gospel',name:'福音 · 濒死',
-      desc:'我方回合结束时（全员主动与被动都结算完之后），生命值低于25%的角色会追加发动一次主动技。'},
+      // 说明里的那条血线**不在这里写死** —— 濒死发动的那一块（挂在被动阶段入口）里的 LOWHP212 才是唯一事实来源，那个块加载时会把这一条 desc 重算一遍（和孤注同一招）。
+      // 时点也照实现写：主动技全部放完、被动结算**之前**（那一块就挂在被动阶段入口，原来这里写成了「被动都结算完之后」）。
+      desc:'我方主动技全部放完、被动结算之前，残血的角色会追加发动一次主动技。'},
     {id:'p_tide',r:'gospel',name:'福音 · 潮汐',unique:true,
       desc:'我方回合开始时，每个角色消耗当前护盾的20%，转化为等量治疗；治疗溢出的部分有25%变回护盾。'},
     {id:'p_overflowShield',r:'gospel',name:'福音 · 盈溢',unique:true,
@@ -21340,6 +21475,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   function grantExtra(tableName,reason){
     const b=rollOne(tableName,true,[]);
     if(!b)return;
+    luckNote(tableName,[b],'grant');
     Game.blessLog(`${reason}，额外获得一个赐福。`);
     grant(b.id);
   }
@@ -21382,6 +21518,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!on())return null;
     const b=rollOne(tableName,true,[]);
     if(!b)return null;
+    luckNote(tableName,[b],'grant');
     if(reason)Game.blessLog(reason);
     const got=grant(b.id);
     if(got)Game.blessFlushToast?.();
@@ -21405,7 +21542,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const table=s.queue.shift();
     const three=rollThree(table);
     if(!three.length){saveAdventureProgress?.();return openPicker()}
-    s.pick={table,ids:three.map(b=>b.id)};
+    luckNote(table,three,'pick');      // 本局福缘（见下面那一段）：记的是保底换牌**之前**掷出来的三张 —— 保底换进来的福音不算手气
+    const pity659=gospelPity(three);   // 福音保底（见下面那一段）：攒满了这一次换进一张福音
+    s.pick={table,ids:three.map(b=>b.id),pity659};
     run.inlineView={type:'bless'};
     saveAdventureProgress?.();
     UI.renderRun();
@@ -21413,6 +21552,89 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   }
   Game.blessOpenPicker=openPicker;
   Game.blessPending=()=>{const s=st();return !!(s&&(s.pick||s.queue.length))};
+
+  // ---------- 福音保底：「福音的气息」 ----------
+  // 每次三选一没见到福音攒一格，攒满了下一次三选一必有一张福音（换掉三张里最不值钱的那张）；见到福音就从头攒。
+  // 存在据点存档里（save），不在 run 上：这一局输了也不清零，带到下一局（项目方 2026-12-01「输了也不清零，带到下一局」）。
+  // 界面只给攒了几格、不给概率。格数量过：tests/tools/pity659.js —— 两次见到福音之间九成隔不到 9 次，10 格平均每 7 局兑现一次。
+  // 一张福音都给不出来（不能重复拿的都拿过了、能重复的被本局禁令禁了）就不换，保持攒满，等下一次。
+  const GOSPEL_PITY=10;
+  const pityNow=()=>{const v=Math.floor(Number(save?.gospelPity659));return Number.isFinite(v)?Math.max(0,Math.min(GOSPEL_PITY,v)):0};
+  function gospelPity(three){
+    const from=pityNow();
+    let forced=false;
+    if(from>=GOSPEL_PITY&&!three.some(b=>b.r==='gospel')){
+      const pool=rarityPool('gospel',false,three.map(b=>b.id));
+      if(pool.length){
+        const rank=b=>({frag:0,glow:1,reverie:2,subl:3,gospel:4}[b.r]??0);
+        let k=0;three.forEach((b,i)=>{if(rank(b)<=rank(three[k]))k=i});
+        const g=pick(pool);
+        if(three.length<3)three.push(g);else three[k]=g;
+        forced=true;
+        const L=luckState();if(L)L.pity=(Number(L.pity)||0)+1;
+      }
+    }
+    const to=three.some(b=>b.r==='gospel')?0:Math.min(GOSPEL_PITY,from+1);
+    if(save){save.gospelPity659=to;try{persist()}catch(e){}}
+    return {from,to,max:GOSPEL_PITY,forced};
+  }
+  Game.gospelPity659=()=>({n:pityNow(),max:GOSPEL_PITY});
+
+  // ---------- 本局福缘：这一局的手气（v0.1.662）----------
+  // 项目方 2026-12-01「本局运势给一个胡的程度的指数（但不要叫这个名字，叫个好听点的）」。
+  // 量的是**随机掷出来的赐福稀有度**：三选一的每一张、随机赐福（宝箱 / 事件 / 小游戏）、「额外获得」—— 每一张都是按它那张稀有度表独立掷的
+  // （rollOne：先掷稀有度、再在那一档里挑），所以每一张都知道「这张表平均会掷出什么」。稀有度记成 断片 0 / 残光 1 / 异想 2 / 昇华 3 / 福音 4，
+  // 一局里所有掷出来的加起来，和这些表的平均比、按波动大小折算（z = (实得 − 平均) ÷ 方差开方），再换成标准正态的百分位：
+  // 50 = 正好平均，越高手气越好；同样走法的局里大约有百分之几的手气不如你，就是几（界面上不写百分号，只写数和一支签）。
+  // 不算进去的：保底换进来的福音（那是攒出来的，不是手气 —— 换牌之前掷的那三张照算）、只有一种稀有度的表（谈不上手气）、
+  // 商店货架 / 以物换物 / 实验室（拿东西换的）。不吃随机数、不改任何结果，只记账；跟着 run 存档（纯数字）。
+  const LUCK_V={frag:0,glow:1,reverie:2,subl:3,gospel:4};
+  function luckState(){
+    if(!run)return null;
+    if(!run.luck662||typeof run.luck662!=='object')run.luck662={n:0,x:0,m:0,v:0,g:0,su:0,pity:0,first:null,best:null};
+    return run.luck662;
+  }
+  function luckNote(tableName,cards,kind){
+    if(!on()||!cards||!cards.length)return;
+    const L=luckState();if(!L)return;
+    const t=tableFor(tableName)||[];
+    let W=0;for(const x of t)W+=Math.max(0,Number(x.weight)||0);
+    if(!(W>0))return;
+    let e=0,e2=0;
+    for(const x of t){const p=Math.max(0,Number(x.weight)||0)/W,v=LUCK_V[x.id]??0;e+=p*v;e2+=p*v*v}
+    const va=e2-e*e;
+    if(!(va>1e-9))return;
+    let sum=0;
+    for(const b of cards){
+      const v=LUCK_V[b.r]??0;sum+=v;
+      L.n++;L.x+=v;L.m+=e;L.v+=va;
+      if(b.r==='gospel'){L.g++;if(!L.first)L.first={step:Number(run.totalStep)||0}}
+      if(b.r==='subl')L.su++;
+    }
+    // 手气最好的一次三选一：这一份三张比它那张表的平均高出几个标准差（不同的表之间比得了）
+    if(kind==='pick'){
+      const z=(sum-e*cards.length)/Math.sqrt(va*cards.length);
+      if(!L.best||z>L.best.z)L.best={z:Math.round(z*1000)/1000,step:Number(run.totalStep)||0,rs:cards.map(b=>b.r)};
+    }
+  }
+  // 标准正态的累积分布（Abramowitz–Stegun 7.1.26 的 erf 近似，误差 < 1.5e-7）
+  function phi662(z){
+    const t=1/(1+0.3275911*Math.abs(z)/Math.SQRT2);
+    const y=1-((((1.061405429*t-1.453152027)*t+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-z*z/2);
+    return z>=0?(1+y)/2:(1-y)/2;
+  }
+  // 签：上上签 90 起 / 上签 65 起 / 中签 35 起 / 下签 10 起 / 下下签。一张都没掷过（开局就倒下）返回 null，界面上不画。
+  const LUCK_TIERS=[[90,'上上签','top'],[65,'上签','good'],[35,'中签','mid'],[10,'下签','low'],[0,'下下签','bad']];
+  Game.luck662=function(){
+    const L=run&&run.luck662;
+    if(!L||!(Number(L.n)>0)||!(Number(L.v)>0))return null;
+    const z=(L.x-L.m)/Math.sqrt(L.v);
+    const i=Math.max(1,Math.min(99,Math.round(phi662(z)*100)));
+    const tier=LUCK_TIERS.find(([lo])=>i>=lo);
+    return {i,tier:tier[1],cls:tier[2],z:Math.round(z*1000)/1000,n:L.n,g:L.g,su:L.su,pity:Number(L.pity)||0,
+      first:L.first?{...L.first}:null,best:L.best?{...L.best,rs:L.best.rs.slice()}:null};
+  };
+  Game.luckTiers662=()=>LUCK_TIERS.map(x=>x.slice());
 
   UI.pickBless=function(i){
     const s=st();if(!s?.pick)return;
@@ -21899,7 +22121,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     c.usedActive={};          // 本场谁发动过主动技
     c.hitCount=Number(c.hitCount)||0;
     combat._blessInvuln=has('r_invuln2')?2:0;
-    combat._blessExtraActive=cnt('p_extraActive');
+    combat._blessExtraActive=cnt('p_extraActive');combat._extraSrc648=[];   // 追加次数是谁给的：见连祷那一层上面的 extraSrc648
 
     // 晨露的碎片：开场再生 2 回合，每回合固定 2000 点（按层数叠加）。
     // 再生的结算是按「最大生命的百分比」写死的，所以这里把固定值折算成每个人各自的比例。
@@ -21951,7 +22173,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 回合开始的那一批赐福单独拆出来，好让第1回合能推迟到开场赐福之后再跑。
   function blessRoundStart(){
     if(!on()||!combat||combat.finished)return;
-    combat._blessExtraActive=cnt('p_extraActive');   // 本回合还能多发动几次主动技
+    combat._blessExtraActive=cnt('p_extraActive');combat._extraSrc648=[];   // 本回合还能多发动几次主动技（谁给的另记，见 extraSrc648）
     combat._blessPassiveBlockUid=null;
 
     // 福音 · 涤净：净化我方全体减益。
@@ -22040,10 +22262,19 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.executeNewActive=function(actor,target,opts={}){
     if(!on())return exec193(actor,target,opts);
     const c=C();
-    if(actor&&!opts.copyCast){c.usedActive=c.usedActive||{};c.usedActive[actor.uid]=true}
+    // 玩家出手 = 不是复制、也不是自动出手（先手 / 濒死 / 昇华 · 喵酒，见 Game.autoCasting648）
+    const auto=!!Game.autoCasting648?.(),player=!opts.copyCast&&!auto;
+    if(actor&&player){c.usedActive=c.usedActive||{};c.usedActive[actor.uid]=true}
     // 残光 · 蓄势：这一次主动技吃 30% 增伤，用掉即消失。
-    const idleBoost=!!(actor&&actor._blessIdleBoost);
-    if(idleBoost)delete actor._blessIdleBoost;
+    // 只有玩家出手吃、用（项目方 2026-11-22）；这次出手带出来的复制（少诺复制、收割、同调里那一招）跟着原出手吃同一个倍率 ——
+    // 「以 X% 最终效果复制本次主动」，本次主动的最终效果里本来就有这 30%。原出手用没用掉，记在这次出手的上下文上（Game.act648，计次那一层开的）。
+    // 自动出手既不吃、也不用掉：以前先手 / 濒死抽到带着蓄势的人，一下就把它用掉了（docs/multi-action.md 第二节 ⑦）。
+    const act=Game.act648?.();
+    let idleBoost=false;
+    if(player){
+      idleBoost=!!(actor&&actor._blessIdleBoost);
+      if(idleBoost){delete actor._blessIdleBoost;if(act&&act.uid===actor.uid)act.idle=true}
+    }else if(opts.copyCast&&!auto&&act&&actor&&act.uid===actor.uid&&act.idle)idleBoost=true;
     // 月满免重放要用开打前的魔力层数，先记下来。
     const moonMagic=(actor?.charId==='moonrabbit'&&!opts.copyCast)?(Number(actor.statuses?.magic)||0):0;
     const prev=combat?._blessActiveBoost;
@@ -22080,7 +22311,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           if(list.length){
             Game.log?.(`「昇华 · 月满免」：魔力有${moonMagic}层，以同样的层数再释放一次主动技。`);
             actor.statuses.magic=moonMagic;
-            exec193(actor,pick(list),{...opts,_blessMoon:true,copyCast:true});
+            // 重放是一次独立的施放（目标另抽），形态在它自己那一份上结算。它直接调里层、绕过「残影的结算收口」那一层，
+            // 那一层套的施放框（Game.shapeCast650）套不住它，这里单独套一个。同调那一支不用：它里面那一招走的是最外层。
+            const t=pick(list),o={...opts,_blessMoon:true,copyCast:true};
+            if(Game.shapeCast650)Game.shapeCast650(actor,t,o,()=>exec193(actor,t,o));else exec193(actor,t,o);
             actor.statuses.magic=0;
           }
         }
@@ -22095,8 +22329,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!on())return passives193(selectedUid);
     const c=C();
     // 残光 · 蓄势：本回合没发动主动技的人，下次主动技增伤。
+    // 「发动过」看 Game.acted648（每次玩家出手记一笔）—— selectedUid 只是最后一个出手的人，连祷时先出手的那个会被漏掉。
     if(has('g_idleBoost'))for(const p of aliveAllies())
-      if(p.uid!==selectedUid&&!p._blessIdleBoost)p._blessIdleBoost=true;
+      if(p.uid!==selectedUid&&!Game.acted648?.(p)&&!p._blessIdleBoost)p._blessIdleBoost=true;
     const prev=combat?._blessPassive;
     if(combat)combat._blessPassive=true;
     try{
@@ -22127,6 +22362,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!has('r_followUp')||!(d>0))return;
     // v0.1.238：被动不再触发残影。被动每回合都发动，等于给了一个无条件的全局 +35%。
     if(combat&&combat._blessPassive)return;
+    // 形态里回合开头落下的那几下（回旋……）不是任何一次出手：不补残影（docs/shape-rules.md 第四节）
+    if(Game.shapeLanding650?.())return;
     const key=shadowKey()||'-';
     if(shadowAcc&&shadowAcc.key!==key)flushShadow();
     const ev=combat&&combat.fxQueue&&combat.fxQueue[combat.fxQueue.length-1];
@@ -22166,6 +22403,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     }finally{inFollow=false}
   }
   Game.blessFlushShadow=flushShadow;
+  // 形态（弹射……）当场多打出来的那几下算进这次出手的残影总数，但残影还是落在主目标上（docs/shape-rules.md 第四节）：
+  // 上面那一句按「最后记的那一下」定落点，形态那一块打完再把它指回主目标。
+  Game.blessShadowAim650=t=>{if(shadowAcc&&t&&t.hp>0)shadowAcc.target=t};
 
   // V196.multiHit 自己算伤害、完全不经过 newDamage，所以多段技能要单独把总伤喂给残影。
   if(window.V196&&typeof window.V196.multiHit==='function'){
@@ -22401,13 +22641,49 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     return r;
   };
 
+  // ---------- 追加主动次数是谁给的 ----------
+  // 追加次数（combat._blessExtraActive）有三个来源：连祷（回合开始）、连锁（主动技击杀）、溃散（击溃带毒的敌人）。
+  // 次数只有一个数，于是下面那一层的提示一律报成「福音 · 连祷」—— 没带连祷、靠连锁多出来的那一次也这么写（docs/multi-action.md 第二节 ⑧）。
+  // 这里另记一张表 combat._extraSrc648，和次数一一对上、先给先用，只用来写提示；次数本身还是那个数说了算。
+  // 对不上的时候（旧存档、哪条路改了次数没登记）以次数为准：多出来的当成已经用掉的，缺的当成连祷给的（原来的写法）。
+  const EXTRA_SRC648={p_extraActive:'福音 · 连祷',r_chain:'异想 · 连锁',r_venomRush:'异想 · 溃散'};
+  function extraSrc648(){
+    if(!combat)return [];
+    const n=Math.max(0,Number(combat._blessExtraActive)||0);
+    let list=Array.isArray(combat._extraSrc648)?combat._extraSrc648.slice():[];
+    if(list.length>n)list=list.slice(list.length-n);
+    while(list.length<n)list.unshift('p_extraActive');
+    combat._extraSrc648=list;
+    return list;
+  }
+  // 给追加次数：连锁 / 溃散那两处走这里（连祷是回合开始直接设的数，表在那里清空）
+  Game.extraGrant648=function(id,k=1){
+    if(!combat||!(k>0))return;
+    const list=extraSrc648();
+    for(let i=0;i<k;i++)list.push(id);
+    combat._blessExtraActive=(Number(combat._blessExtraActive)||0)+k;
+    combat._extraSrc648=list;
+  };
+  // 「「福音 · 连祷」「异想 · 连锁」」：现在还剩的这几次是哪几条给的（按先后，去重）
+  Game.extraLabel648=()=>[...new Set(extraSrc648())].map(id=>`「${EXTRA_SRC648[id]||EXTRA_SRC648.p_extraActive}」`).join('');
+
   // ---------- 福音 · 连祷：每回合多发动一次主动技 ----------
   const afterActive193=Game.afterActive.bind(Game);
   Game.afterActive=function(actor){
     if(on()&&combat&&!combat.finished&&(Number(combat._blessExtraActive)||0)>0&&foes().length){
       const left=aliveAllies().filter(p=>!p.guarding&&!p.statuses.frozen&&!p.statuses.stunned&&newSkillInfo?.(p.charId));
       if(left.length){
+        // 这一层要 return，里面那几层（羁绊、基础实现）这一次就轮不到了 —— 可它们里头有两样是「每一次玩家出手」都该做的：
+        // 雪地旧友、少诺瞬时吟唱的复制。照里面的顺序先做掉（docs/multi-action.md 第二节 ②）。
+        Game.bondSnowFriend648?.(actor);
+        Game.shaonuoAfterAction648?.(actor);
+        if(!combat||combat.finished)return;
+        // 复制那一下把最后一只收掉了：不再弹「还可以再发动」，直接结算
+        if(!foes().length){combat.selectedSkill=null;combat.targetMode=null;if(Game.checkWin())UI.playCombatFxQueue();return}
+        // 提示写「这几次是谁给的」：在用掉一次之前取 —— 面板代表的那一次也在里面（下面 _extraTotal357 那段注释的同一个道理）
+        const label=Game.extraLabel648();
         combat._blessExtraActive--;
+        { const list=Array.isArray(combat._extraSrc648)?combat._extraSrc648:[]; list.shift(); combat._extraSrc648=list; }   // 先给先用
         combat.selectedSkill=null;combat.targetMode=null;combat.selectedActorUid=null;
         /* v0.1.363：面板上那个提示报少了一次，而且最后一次干脆不显示。
            根因是**减一发生在渲染之前**：这个分支先把 `_blessExtraActive--`，
@@ -22420,7 +22696,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
            下面这一行的日志一直是对的（它就写着 `+1`），错的只有面板。
            这里把真值存下来给面板用，别让面板自己再去猜。 */
         combat._extraTotal357=(Number(combat._blessExtraActive)||0)+1;
-        Game.log?.(`「福音 · 连祷」：本回合还可以再发动${combat._blessExtraActive+1}次主动技。`);
+        combat._extraLabel648=label;   // 面板那一行「XX：追加次数用完之前不会进入被动阶段」用同一个
+        Game.log?.(`${label}：本回合还可以再发动${combat._blessExtraActive+1}次主动技。`);
         if(Game.checkWin()){UI.playCombatFxQueue();return}
         UI.renderCombat();UI.playCombatFxQueue();
         return;
@@ -22498,6 +22775,45 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      .bless-modal-grid / .bless-card 这两个类名留着：三选一的锁（closeModal 那一层）、测试的机器人、
      实验室那几把门都认它们。 */
   let sel619=-1;
+  /* 翻牌（项目方 2026-12-01：「三选一改成翻牌，高稀有度那张翻开前先抖一下、透出颜色」）：
+     三张背面朝上、依次翻开；福音 / 昇华那一张排到最后，翻开之前卡背先抖、透出那一档的颜色（卡上挂的 --bp-line / --bp-bg）。
+     只是演出：卡的内容一开始就在 DOM 里，背面是盖在上面的一层；点哪张都照常选中，顺手把还没翻的一起翻完（选中之后还要按主钮，误点没有代价）。
+     每一份三选一只翻第一次（s.pick.shown659：「暂时隐藏」回来、被别的窗盖掉再补回来都不重翻）；
+     跟「战斗特效」总闸走（Game.fxLevel331：完整才翻；精简 / 关 / 系统减弱动效直接摆正面，DOM 和原来一样）。全是 CSS 动画，不碰 Math.random。 */
+  const HI659=new Set(['gospel','subl']);
+  const FLIP659=.42,HI659T=1,STEP659=.22,START659=.15;
+  let flipTok659=0;
+  function flipPlan659(defs){
+    const hi=defs.map(b=>!!b&&HI659.has(b.r));
+    const order=defs.map((_,i)=>i).filter(i=>!hi[i]).concat(defs.map((_,i)=>i).filter(i=>hi[i]));
+    const at=[];let t=START659,end=0,normEnd=0;
+    for(const i of order){
+      if(hi[i])t=Math.max(t,normEnd+.12);           // 高稀有度的等普通那几张翻完再抖
+      at[i]=t;
+      const e=t+(hi[i]?HI659T:FLIP659);
+      end=Math.max(end,e);if(!hi[i])normEnd=Math.max(normEnd,e);
+      t+=hi[i]?HI659T*.6:STEP659;                    // 两张都高：第二张在第一张翻面时接着抖
+    }
+    return {hi,at,end};
+  }
+  // 「福音的气息」：三选一上面那一条保底（抽牌那一层 v0.1.193 块的 gospelPity 算好挂在 pick.pity659 上，这里只画）
+  function pityHTML659(p,anim,delay){
+    if(!p)return '';
+    const max=Math.max(1,Number(p.max)||1),to=Math.max(0,Math.min(max,Number(p.to)||0)),from=Number(p.from)||0;
+    // 攒满了、这一次有福音 = 兑现（不管是保底换进来的还是自己抽到的）：整条亮着，下一次从头攒
+    const due=from>=max&&to===0;
+    const lit=due?max:to;
+    const nw=!due&&to>from?to-1:-1;
+    const pips=Array.from({length:max},(_,k)=>`<i class="${k<lit?'on':''}${k===nw?' new':''}"></i>`).join('');
+    const 句=due?'攒满了 —— 这一次必有一张福音'
+      :to>=max?'攒满了 —— 下一次三选一必有一张福音'
+      :(from>0&&to===0)?'见到福音了，从头攒起'
+      :'没见到福音就攒一格，攒满必出';
+    return `<div class="bp659-pity${due?' forced':to>=max?' full':''}${anim?' anim':''}" style="--pd659:${delay}s"`
+      +` title="每次三选一没见到福音，就攒一格；攒满了，下一次三选一必有一张福音。见到福音就从头攒。这一局结束了也不清零。">`
+      +`<span class="bp659-pk">福音的气息</span><span class="bp659-pips" role="img" aria-label="攒了 ${lit} / ${max} 格">${pips}</span>`
+      +`<span class="bp659-pt">${句}</span></div>`;
+  }
   const 图619=b=>{
     const cid=b.r==='subl'&&/^s_/.test(b.id)?b.id.slice(2):null;
     const src=cid&&((Game.skinSprite370&&Game.skinSprite370(cid))||(typeof CHARACTER_SPRITES==='object'&&CHARACTER_SPRITES[cid]));
@@ -22509,14 +22825,22 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     sel619=-1;
     // 「穢土 · 吞噬」：这一次拿到的会被它吃掉（只在肉鸽；条数读 blessCount，和吞噬那一层结算读的是同一份）
     const 吞=on()&&(Number(Game.blessCount?.('d_eatNext'))||0)>0;
+    // 翻牌：这一份第一次画、而且特效是「完整」才翻（见上面 flipPlan659）
+    const flip=(typeof Game.fxLevel331==='function'?Game.fxLevel331():2)>=2&&!s.pick.shown659;
+    s.pick.shown659=true;
+    const plan=flipPlan659(s.pick.ids.map(id=>Game.blessDef(id)));
+    const tok=flip?++flipTok659:0;
     const cards=s.pick.ids.map((id,i)=>{
       const b=Game.blessDef(id);if(!b)return '';
-      return `<button type="button" role="radio" aria-checked="false" class="bless-card bp619-card ${RCLASS[b.r]||''}${吞?' bless-eaten225':''}"`
-        +` style="--bp-bg:var(--rar-${b.r}-bg);--bp-ink:var(--rar-${b.r}-ink);--bp-line:var(--rar-${b.r}-line)" onclick="UI.blessSel619(${i})">`
+      return `<button type="button" role="radio" aria-checked="false" class="bless-card bp619-card ${RCLASS[b.r]||''}${吞?' bless-eaten225':''}${flip&&plan.hi[i]?' bp659-hi':''}"`
+        +` style="--bp-bg:var(--rar-${b.r}-bg);--bp-ink:var(--rar-${b.r}-ink);--bp-line:var(--rar-${b.r}-line)${flip?`;--fd659:${plan.at[i]}s`:''}" onclick="UI.blessSel619(${i})">`
         +`<span class="bless-rarity bp619-band">${esc(Game.blessRarityName(b.r))}</span>`
         +`<span class="bp619-body"><span class="bp619-ic">${图619(b)}</span>`
-        +`<b>${esc(b.name)}</b><span class="bless-desc">${esc(b.desc)}</span></span></button>`;
+        +`<b>${esc(b.name)}</b><span class="bless-desc">${esc(b.desc)}</span></span>`
+        +(flip?`<span class="bp659-back" aria-hidden="true"><i></i></span>`:'')+`</button>`;
     }).join('');
+    // 翻完把动画摘掉（摘掉之后和不翻的那一份一模一样）；换了一份（「引」换一批）就不动新的那一份
+    if(flip)setTimeout(()=>{const g=document.querySelector(`#modalBox .bp619-grid[data-flip659="${tok}"]`);if(g)g.classList.add('bp659-done')},Math.ceil(plan.end*1000)+80);
     const logs=(s.log||[]).map(t=>`<p>${esc(t)}</p>`).join('');
     s.log=[];
     const 藏=typeof UI.hideBlessPicker258==='function'
@@ -22530,7 +22854,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       +(logs?`<div class="bless-log bp619-log">${logs}</div>`:'')
       +(吞?`<div class="bless-eat-warn225"><b>本次获得的赐福会被「${esc(吞名)}」吞噬</b>`
         +`<span>三条都一样：选中的那一条不会成形，这条诅咒也会随之消失。</span></div>`:'')
-      +`<div class="bless-modal-grid bp619-grid" role="radiogroup" aria-label="赐福" data-bp619="1"${吞?' data-eat225="1"':''}>${cards}</div>`
+      +pityHTML659(s.pick.pity659,flip,flip?plan.end:0)
+      +`<div class="bless-modal-grid bp619-grid${flip?' bp659-flip':''}" role="radiogroup" aria-label="赐福" data-bp619="1"${flip?` data-flip659="${tok}"`:''}${吞?' data-eat225="1"':''}>${cards}</div>`
       +`<div class="bp619-foot">${换}<span class="bp619-gap"></span>`
       +`<button type="button" class="dlg558-go bp619-go" aria-disabled="true" onclick="UI.blessGo619()">选 1 个</button></div>`
       +`</div>`;
@@ -22538,6 +22863,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 点卡 = 选中（再点一次取消）；主钮跟着写「选「名字」」。只改属性、不重画 —— 重画会把上面那几颗钮的状态一起冲掉
   UI.blessSel619=function(i){
     const box=document.getElementById('modalBox');if(!box||!box.querySelector('.bp619'))return;
+    box.querySelector('.bp619-grid.bp659-flip:not(.bp659-done)')?.classList.add('bp659-done');   // 还在翻：当场翻完，照常选中这一张
     const n=Number(i);sel619=(sel619===n)?-1:n;
     const s=Game.blessState?.(),id=sel619>=0?s?.pick?.ids?.[sel619]:null,b=id?Game.blessDef(id):null;
     if(!b)sel619=-1;
@@ -22925,6 +23251,45 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   #modalBox .bp619-foot{display:flex;align-items:center;gap:16px}
   #modalBox .bp619-gap{flex:1}
   #modalBox .btn.bp619-reroll{height:48px;padding:0 16px;width:auto;font-size:18px}
+  /* ---------- 翻牌（v0.1.659）：背面是盖在卡上的一层，翻到一半（侧面朝人）的那一刻藏掉；福音 / 昇华那张先抖、透出那一档的颜色再翻 ---------- */
+  #modalBox .bp659-flip .bless-card.bp619-card{position:relative;animation:bp659Flip .42s ease-in-out var(--fd659,0s) both}
+  #modalBox .bp659-flip .bless-card.bp619-card.bp659-hi{animation:bp659Hi 1s ease-in-out var(--fd659,0s) both}
+  #modalBox .bp659-back{position:absolute;inset:0;z-index:3;pointer-events:none;display:grid;place-items:center;box-sizing:border-box;
+    background:repeating-linear-gradient(45deg,#3a4763 0 10px,#323d56 10px 20px);border:2px solid #232b3d;
+    animation:bp659Hide .42s steps(1,end) var(--fd659,0s) both}
+  #modalBox .bp659-back i{width:30px;height:30px;transform:rotate(45deg);border:4px solid #c9d3e0;background:#47577a}
+  #modalBox .bp659-hi .bp659-back{animation:bp659Glow 1s ease-in var(--fd659,0s) both,bp659HideHi 1s steps(1,end) var(--fd659,0s) both}
+  #modalBox .bp659-hi .bp659-back i{animation:bp659Gem 1s ease-in var(--fd659,0s) both}
+  #modalBox .bp659-done .bless-card.bp619-card{animation:none!important}   /* 压过上面带 .bp659-hi 的那条（它多一个类） */
+  #modalBox .bp659-done .bp659-back{display:none}
+  @keyframes bp659Flip{0%{transform:perspective(2000px) rotateY(0)}50%{transform:perspective(2000px) rotateY(90deg)}100%{transform:perspective(2000px) rotateY(0)}}
+  @keyframes bp659Hide{0%,49%{visibility:visible}50%,100%{visibility:hidden}}
+  @keyframes bp659Hi{
+    0%{transform:perspective(2000px) translateX(0) rotate(0);filter:none}
+    8%{transform:perspective(2000px) translateX(-3px) rotate(-1.5deg)}
+    16%{transform:perspective(2000px) translateX(3px) rotate(1.5deg)}
+    24%{transform:perspective(2000px) translateX(-4px) rotate(-2deg)}
+    32%{transform:perspective(2000px) translateX(4px) rotate(2deg)}
+    40%{transform:perspective(2000px) translateX(-5px) rotate(-2.5deg)}
+    48%{transform:perspective(2000px) translateX(5px) rotate(2.5deg)}
+    56%{transform:perspective(2000px) translateX(0) rotate(0) rotateY(0);filter:drop-shadow(0 0 12px var(--bp-line,#e0b445))}
+    78%{transform:perspective(2000px) rotateY(90deg);filter:drop-shadow(0 0 18px var(--bp-line,#e0b445))}
+    100%{transform:perspective(2000px) rotateY(0);filter:none}
+  }
+  @keyframes bp659Glow{0%{box-shadow:inset 0 0 0 0 transparent}56%,100%{box-shadow:inset 0 0 44px 14px var(--bp-line,#e0b445)}}
+  @keyframes bp659HideHi{0%,77%{visibility:visible}78%,100%{visibility:hidden}}
+  @keyframes bp659Gem{0%{border-color:#c9d3e0;background:#47577a}56%,100%{border-color:var(--bp-line,#e0b445);background:var(--bp-bg,#ffe6a8)}}
+  /* 「福音的气息」：卡片上面那一条保底（十格），满了换成福音的底色 */
+  #modalBox .bp659-pity{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:0;padding:8px 12px;background:#fffbea;border:2px solid #ead9a8}
+  #modalBox .bp659-pk{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1;color:var(--rar-gospel-ink,#7a5200)}
+  #modalBox .bp659-pips{display:flex;gap:4px}
+  #modalBox .bp659-pips i{width:16px;height:16px;box-sizing:border-box;border:2px solid #d9c58f;background:#fff}
+  #modalBox .bp659-pips i.on{background:var(--rar-gospel-line,#e0b445);border-color:#b8902c}
+  #modalBox .bp659-pt{font-size:18px;line-height:1.3;color:#5a6679}
+  #modalBox .bp659-pity:is(.full,.forced){background:var(--rar-gospel-bg,#ffe6a8);border-color:var(--rar-gospel-line,#e0b445)}
+  #modalBox .bp659-pity:is(.full,.forced) .bp659-pt{color:var(--rar-gospel-ink,#7a5200)}
+  #modalBox .bp659-pity.anim .bp659-pips i.new{animation:bp659Pip .6s ease-out var(--pd659,0s) both}
+  @keyframes bp659Pip{0%{transform:scale(1);background:#fff;border-color:#d9c58f}45%{transform:scale(1.45)}100%{transform:scale(1);background:var(--rar-gospel-line,#e0b445);border-color:#b8902c}}
   /* ---------- 获得 / 失去 / 加深 / 购入的那一窗（设计稿 CurseGet，v0.1.620）：卡和三选一同一个样子，只是不能点 ---------- */
   #modalBox:has(> .gt620){width:min(640px,100%)}
   #modalBox .gt620{gap:14px}
@@ -23078,12 +23443,22 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 
   // ---------- 自动发动的主动技：单独成一段演出 ----------
   const autoBase=Game.blessAutoActive;
+  // 「这一下是不是自动出手」（残光 · 先手 / 福音 · 濒死 / 昇华 · 喵酒，三条都从这里进）。
+  // 自动出手不是玩家出手：不计本回合 / 本场次数、击杀不给连锁、不吃余劲、不吃也不用掉蓄势（项目方 2026-11-22），
+  // 它带出来的复制（收割、同调里那一招）也算在这一次里。光看 copyCast 分不出来 —— 抽到同调路线的月满免时不能带 copyCast
+  // （带了同调分支进不去），于是她那一下以前被当成了玩家出手（docs/multi-action.md 第二节 ⑤）。
+  // 用一个不进存档的计数，不挂在 combat 上：战斗中途存档会把 combat 整个存下来，
+  // 「正在自动出手」万一被存进去，读档之后每一次出手都会被当成自动出手。
+  let autoDepth648=0;
+  Game.autoCasting648=()=>autoDepth648>0;
   Game.blessAutoActive=function(p,reason){
     if(!on()||!p||!combat||combat.finished)return;
     const name=(typeof activeDisplayName==='function')?activeDisplayName(p):'主动技';
     const started=Game.beginCombatAction?.(p.name,`${name}（${reason}）`,'',"skill");
+    autoDepth648++;
     try{return autoBase.call(Game,p,reason)}
     finally{
+      autoDepth648--;
       if(started)Game.endCombatAction?.();
       // 自动主动技打死最后一只敌人时也要判一次胜利。
       // 玩家手动出手的路径上，afterActive 会顺手调 checkWin；
@@ -23360,11 +23735,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 残影按「一次主动 / 一次被动」结算，所以要在行动真正收尾的地方冲一次累计。
   // 这几个包装必须放在最外层：昇华改写过的主动（艾格莉特 / 伏此绎）会在更内层
   // 直接 return，挂在内层的包装根本不会被执行到。
+  // 形态类赐福（弹射 / 回旋……）也按「一次施放」结算，而且要在残影冲账之前打完 —— 残影算上形态那几下。
+  // 一次施放收尾的结算（Game.shapeCast650，形态那一块定义）就套在这一层的 base 外面：
+  // 这一层在昇华改写过的主动（艾格莉特）外面，又在连锁 / 溃散 / 收割里面 —— 当场那几下打出的击杀，那三样都认得。
   for(const name of ['executeNewActive','resolvePassives']){
     if(typeof Game[name]!=='function')continue;
     const base=Game[name].bind(Game);
+    const shaped=name==='executeNewActive';
     Game[name]=function(...a){
-      try{return base(...a)}finally{Game.blessFlushShadow?.()}
+      try{return shaped&&Game.shapeCast650?Game.shapeCast650(a[0],a[1],a[2]||{},()=>base(...a)):base(...a)}
+      finally{Game.blessFlushShadow?.()}
     };
   }
 
@@ -24531,13 +24911,19 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 // combat._blessPassive，如果在那之后才发动，这一击会被当成被动来结算。
 (function(){
   const on=()=>!!(run&&Game.isRoguelike?.());
+  // 生命低于这条线（占最大生命的比例）的角色追加发动。赐福说明从这个数生成 —— 同一个数字不许写两遍（根 CLAUDE.md）。
+  const LOWHP212=.25;
+  {
+    const d=Game.blessDef?.('r_lowHpAuto');
+    if(d)d.desc=`我方主动技全部放完、被动结算之前，生命值低于${Math.round(LOWHP212*100)}%的角色会追加发动一次主动技。`;
+  }
   const passives212=Game.resolvePassives.bind(Game);
   Game.resolvePassives=function(selectedUid){
     if(on()&&combat&&!combat.finished&&!combat._blessLowHpDone&&Game.blessHas?.('r_lowHpAuto')){
       combat._blessLowHpDone=true;   // 一个回合只判定一次，回合开始时清零
       if((combat.enemies||[]).some(e=>e.hp>0)){
         for(const p of (run?.party||[]))
-          if(p.hp>0&&p.hp/Math.max(1,Number(p.maxHp)||1)<.25)
+          if(p.hp>0&&p.hp/Math.max(1,Number(p.maxHp)||1)<LOWHP212)
             Game.blessAutoActive?.(p,'福音 · 濒死');
       }
     }
@@ -25441,13 +25827,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 
   // ================= 二、护盾流 / 主动技流赐福 =================
 
+  // 「这一次玩家出手」的上下文（下面计次那一层开的）：{seq, uid, idle}。只有复制读它（跟着原出手吃蓄势）。
+  Game.act648=()=>(combat&&combat._act648)||null;
+
   // ---- 主动技倍率：余劲的碎片 / 换手 / 壁垒共鸣 ----
   // 由 v0.1.193 的 executeNewActive 在设置 _blessActiveBoost 时调用（见那一块的注释）。
   Game.activeMul216=function(actor){
     if(!on()||!combat)return 1;
     let mul=1;
     // 断片 · 余劲：本场第一个主动技。计数在下面的 executeNewActive 钩子里先加过，所以这里是 1。
-    if(has('f_firstActive')&&(Number(combat._blessBattleActs)||0)<=1)mul*=1+.40*cnt('f_firstActive');
+    // 只给玩家出手（和它带出来的复制）；自动出手（先手 / 濒死 / 昇华 · 喵酒）不吃 —— 它们不计数，
+    // 以前到第二次玩家出手之前，这几下全都吃到 ×1.4（项目方 2026-11-22，docs/multi-action.md 第二节 ⑥）。
+    if(has('f_firstActive')&&!Game.autoCasting648?.()&&(Number(combat._blessBattleActs)||0)<=1)mul*=1+.40*cnt('f_firstActive');
     // 残光 · 换手：本回合每已经发动过一次主动技，之后的主动技就更强一点，本回合内封顶。
     if(has('g_relay')){
       const prior=Math.max(0,(Number(combat._blessRoundActs)||0)-1);
@@ -25469,9 +25860,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.executeNewActive=function(actor,target,opts={}){
     if(!on()||!combat)return exec216(actor,target,opts);
     // 复制/追加发动（少诺的瞬时吟唱、濒死、先手…）不计数，否则「换手」会被技能复制刷满。
-    if(!opts.copyCast){
+    // 自动出手要单独看 Game.autoCasting648：抽到同调路线的月满免时那一下不带 copyCast，以前被当成玩家出手计了数。
+    const auto=!!Game.autoCasting648?.();
+    if(!opts.copyCast&&!auto){
       combat._blessBattleActs=(Number(combat._blessBattleActs)||0)+1;
       combat._blessRoundActs=(Number(combat._blessRoundActs)||0)+1;
+      // 这一次玩家出手的上下文：它带出来的复制（少诺复制、收割、同调里那一招）读它，跟着原出手吃同一个蓄势（v0.1.193 那一层）。
+      combat._act648={seq:(Number(combat._act648?.seq)||0)+1,uid:actor?.uid??null,idle:false};
     }
     const before=foes().length;
     const r=exec216(actor,target,opts);
@@ -25479,7 +25874,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // afterActive 是在 executeNewActive 之后单独调的，所以这里加的次数它一定看得到。
     // 复制/追加发动打出来的击杀不算数：否则少诺的瞬时吟唱、濒死、先手都会喂给连锁，
     // 「追加一次主动 → 又击杀 → 再追加」有可能一直转下去，回合就再也结束不了。
-    if(has('r_chain')&&combat&&!combat.finished&&!opts.copyCast){
+    // 自动出手的击杀也不算（项目方 2026-11-22）：濒死在回合末那一下给的次数根本用不上，下一回合开头就清掉了。
+    if(has('r_chain')&&combat&&!combat.finished&&!opts.copyCast&&!auto){
       const killed=before-foes().length;
       const pending=Number(combat._blessExtraActive)||0;
       if(killed>0&&foes().length&&pending<3){
@@ -25487,7 +25883,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         const add=Math.min(killed,2-used);
         if(add>0){
           combat._blessChain=used+add;
-          combat._blessExtraActive=(Number(combat._blessExtraActive)||0)+add;
+          Game.extraGrant648('r_chain',add);   // 次数 +add，顺手记下这几次是连锁给的（提示要写对来源）
           Game.log?.(`「异想 · 连锁」：本回合可以再发动${add}次主动技。`);
         }
       }
@@ -25624,7 +26020,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 于是小怪那一行一动，强敌就被连带着一起变。2026-11-16 调小怪时拆开了：
   // 这里直接存强敌的绝对倍率，每一格写成「那之前的 MOB_FIX × 那之前的 ELITE_FIX」，两个乘数照原样留着，一个数没动；
   // fixEnemies216 对强敌直接用它，不再经过 MOB_FIX。以后调小怪，强敌不跟着走；要调强敌就改这里。
-  const ELITE_ABS=[{hp:1.37*1.15,at:1.16*1.35},{hp:1.51*1.07,at:1.10*1.06},{hp:0.87*0.70,at:0.73*0.70}];
+  // 第 1 地区那一格末尾的 ×0.95 是 2026-11-17 项目方「一层的强敌有点太难了，稍微削弱一些」：
+  // 强敌的胜率跟着数值变得很快 —— tests/tools/elitegrind.js（真 AI、二到三人、Lv.1~2、赐福 2~4 条，每档 400 场）
+  // 现状胜率 29%，血攻 ×0.95 → 42%，×0.90 就到 52%（那已经不是「稍微」了）。
+  const ELITE_ABS=[{hp:1.37*1.15*0.95,at:1.16*1.35*0.95},{hp:1.51*1.07,at:1.10*1.06},{hp:0.87*0.70,at:0.73*0.70}];
   // v0.1.280：ELITE_N_FIX 退休。它是「按地区 × 按只数」再修一层的表，
   // 而 v0.1.216 的 ELITE_SHAPES 里已经写死了一层只数补偿，同一件事有两层。
   // 现在只数这件事只在下面的 MOB_N_FIX 里做一次，普通战斗和强敌战斗共用，
@@ -26274,6 +26673,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const held=ownedSplit229();
     rec.blessIds=held.bless;rec.curseIds=held.curse;
     rec.blessGain=held.bless.length;rec.curseGain=held.curse.length;
+    // 本局福缘（赐福那一块的 Game.luck662）：只存数和签，详情里写一行；没掷过赐福（简单 / 困难、开局就倒下）不存
+    const lk=Game.luck662?.();
+    if(lk)rec.luck662={i:lk.i,tier:lk.tier,n:lk.n,g:lk.g,su:lk.su,pity:lk.pity};
     return rec;
   }
   Game.runRecNow623=function(result){
@@ -26488,7 +26890,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const rogue=r.diff==='roguelike'
       ? `<h3 class="rec225-h3">结算时身上的赐福与诅咒</h3>`
         +`<p class="rec225-hint">点一条看它的具体效果。中途被吞噬、被重铸或换掉的不计入。</p>`
-        +`<div class="rec225-lines">${line('赐福',blessN(r))}${line('诅咒',curseN(r))}</div>`
+        +`<div class="rec225-lines">${line('赐福',blessN(r))}${line('诅咒',curseN(r))}${r.luck662?line('福缘',`${Number(r.luck662.i)||0} · ${esc(r.luck662.tier||'')}`):''}</div>`
         +`<div class="rec225-sec-title">赐福</div>${blessChips(r.blessIds)}`
         +`<div class="rec225-sec-title">诅咒</div>${blessChips(r.curseIds)}`
       : '';
@@ -27806,25 +28208,42 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     }
   }
 
+  // 形态里回合开头落下的那一下（回旋……）不在任何一次出手里：沁毒加层凑满 10 的引爆、打死带毒层的那只的弥散，
+  // 都等不到出手收尾那两处（下面的 executeNewActive / afterActive），落下之后从这里结一次。
+  Game.venomSettle650=function(){flushBursts();venomSpread()};
+
   // ---------- 异想 · 溃散：主动技击败带毒层的敌人 → 本回合主动技 +1（每回合 1 次）----------
   let preAlive=null;
   const exec239=Game.executeNewActive.bind(Game);
   Game.executeNewActive=function(actor,target,opts){
-    if(on()&&combat){
+    // 溃散对账用的「出手前谁活着、带不带毒」只在**玩家出手**开头记：
+    // 吉萝丝收割的再释放、同调里那一招（复制）也走这里，以前每进来一次就重记一遍 ——
+    // 原出手刚打死的那只已经不在新表里，对账时找不到它，亲手杀了带毒的敌人溃散反而不发（docs/multi-action.md 第二节 ④）。
+    // 不能按「这一层的嵌套深度」判：收割是更外面那一层（v0.1.296）在原出手整个返回之后才放的，到这里深度又是 0。
+    // 自动出手（Game.autoCasting648）也不记：它不走 afterActive，本来就不对账。
+    if(on()&&combat&&!opts?.copyCast&&!Game.autoCasting648?.()){
       preAlive={};
       for(const e of (combat.enemies||[])){
         if(e&&e.hp>0)preAlive[e.id]={stack:stackOf(e),poison:Number(e.statuses?.poison)||0};
       }
-      combat._venomCast=true;   // 沁毒的计数窗口：只在主动技结算期间开着
     }
-    const r=exec239(actor,target,opts);
-    flushBursts();   // 这一招最后一刀加层凑满 10 的，扣完血在这里炸
-    return r;
+    // 沁毒的计数窗口：只在主动技结算期间开着，这一招（连同它里面嵌套的复制）结算完就关。
+    // 以前只在 afterActive 里关：先手 / 濒死不走 afterActive，少诺的复制在 afterActive 关完窗口之后才放 ——
+    // 窗口一直开到下一次玩家出手，被动、敌方回合的毒伤反伤全按「主动技命中」加层（docs/multi-action.md 第二节 ③）。
+    const had=!!combat?._venomCast;
+    if(on()&&combat)combat._venomCast=true;
+    try{
+      const r=exec239(actor,target,opts);
+      flushBursts();   // 这一招最后一刀加层凑满 10 的，扣完血在这里炸
+      return r;
+    }finally{
+      if(combat&&!had)delete combat._venomCast;
+    }
   };
   const after239=Game.afterActive.bind(Game);
   Game.afterActive=function(actor){
     // 先关掉沁毒的窗口，再进基础实现 —— afterActive 内部会跑被动阶段，
-    // 被动伤害不算「主动技命中」，不该加层。
+    // 被动伤害不算「主动技命中」，不该加层。（窗口在上面 executeNewActive 结算完就关了，这一句只是兜底。）
     if(combat)delete combat._venomCast;
     flushBursts();
     if(on()&&combat&&preAlive&&has('r_venomRush')&&combat._venomRushRound!==combat.round){
@@ -27832,7 +28251,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         (preAlive[e.id].stack>0||preAlive[e.id].poison>0));
       if(killed){
         combat._venomRushRound=combat.round;
-        combat._blessExtraActive=(Number(combat._blessExtraActive)||0)+1;
+        Game.extraGrant648('r_venomRush',1);   // 次数 +1，顺手记下这一次是溃散给的（提示要写对来源）
         Game.log(`「异想 · 溃散」：击溃了带毒的敌人，本回合可以再发动1次主动技。`);
       }
     }
@@ -28636,7 +29055,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(e.holy){Game.log(`${e.name}的「圣洁」挡下了${label||'即死'}。`);return false}
     e.hp=0;
     Game.log(`${label||'即死'}生效：${e.name}被直接抹除。`);
-    Game.attachLastCombatFx?.(e.id,'即死','damage');
+    // 来源标签（tests/fxgold316.js 的棘轮：伤害 / 治疗浮字都要带）—— 这一枚原来没带，录下来的几局里从没掷出过即死，一直没被看见
+    Game.attachLastCombatFx?.(e.id,'即死','damage',label||'即死');
     Game.sweepSpecial?.();
     return true;
   };
@@ -29461,6 +29881,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 每一层的地图在生成时快照一份文本存下来。存文本而不是存对象：
   // 导出的时候 run 可能已经没了（一局结束回到据点再导出），文本能活到刷新页面为止。
   const MAPS={};
+  // 每一层最后见到的那张图（对象本身），导出时从它重画（v0.1.656）。只存文本的话，快照停在「最后一次有人问地图」那一刻 ——
+  // 而第 9 步点完之后就是 Boss，没人再画地图，接着换地区时那张图被整张换掉：走完的地区第 9 步永远没有 ★
+  // （项目方日志：第 1、2 地区第 9 步都是空的，只有当前那一区有）。对象在被换掉之后没人再改它，留着就是它最后的样子
+  const MAPOBJ={};
   function mapText(m,stage){
     if(!m||!Array.isArray(m.size))return '';
     const rows=[];
@@ -29486,6 +29910,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     try{
       if(m&&run){
         const key='S'+run.stage;
+        MAPOBJ[key]=m;
         const txt=mapText(m,run.stage);
         if(txt&&MAPS[key]!==txt){
           const first=!MAPS[key];
@@ -29496,9 +29921,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     }catch(e){}
     return m;
   };
-  Game.runMapsText259=()=>Object.keys(MAPS).sort().map(k=>MAPS[k]).join('\n\n');
+  Game.runMapsText259=()=>Object.keys(MAPS).sort().map(k=>{let t='';try{if(MAPOBJ[k])t=mapText(MAPOBJ[k],Number(k.slice(1)))}catch(e){}return t||MAPS[k]}).join('\n\n');
   // 开新的一局时把上一局的地图快照清掉（v0.1.260 的 Game.startRun 包装会调它）。
-  Game.runLogResetMaps260=()=>{for(const k of Object.keys(MAPS))delete MAPS[k]};
+  Game.runLogResetMaps260=()=>{for(const k of Object.keys(MAPS))delete MAPS[k];for(const k of Object.keys(MAPOBJ))delete MAPOBJ[k]};
 
   /* ---------------- 三、导出：把地图接到正文后面 ---------------- */
   const baseText=Game.exportRunLogText258;
@@ -29640,6 +30065,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     for(const u of units())if(!u.alive)s.add(u.name);
     return s;
   }
+  // 「已经倒下的」从哪儿起算（v0.1.656）：这一场第一次看的时候已经倒下的不是「这一刻被击败」——
+  // 上一场倒下、还没复活的队友（项目方日志：2-10 / 3-1 开战第一行就是「—— 入隐 被击败。 ——」），
+  // 以及读档接着打时早就倒下的（combat._dead 是 Set，存档存成 {}，读回来又从空集合起算，会把它们全报一遍）。只记下来，不报
+  function deadBefore(){
+    if(!(combat._dead instanceof Set))combat._dead=deadSet();
+    return combat._dead;
+  }
   const log261=Game.log.bind(Game);
   // v0.1.304b：抽成独立一步。绝大多数伤害路径是「先扣血再写日志」，阵亡行自然跟在
   // 致命那一刀后面；但「先写日志再扣血」的路径（福音 · 剧变就是）在写日志那一刻血还没扣，
@@ -29648,7 +30080,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   function flushDeaths(){
     if(!combat)return;
     if(!Array.isArray(combat.logLines))combat.logLines=[];
-    const before=combat._dead instanceof Set?combat._dead:new Set();
+    const before=deadBefore();
     const now=deadSet();
     for(const name of now)if(!before.has(name)){
       const side=(combat.enemies||[]).some(e=>e&&e.name===name&&e.hp<=0)?'e':'p';
@@ -29663,7 +30095,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     try{
       if(!combat)return r;
       if(!Array.isArray(combat.logLines))combat.logLines=[];
-      const before=combat._dead instanceof Set?combat._dead:new Set();
+      const before=deadBefore();
       combat.logLines.push({t:String(t??''),round:combat.round,phase,dead:new Set(before)});
       // 这一行写完之后有谁刚刚归零 → 就地补一条阵亡记录，位置正好在「致命那一刀」后面。
       flushDeaths();
@@ -29758,9 +30190,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!show)return;
     const tip=document.createElement('div');
     tip.className='extra261';
+    // 「谁给的」跟着连祷那一层写日志时取的那一个（连祷 / 连锁 / 溃散，combat._extraLabel648）；
+    // 取不到（ACT_CEIL 清零那条路之类）就现算 —— 以前这里一律写「福音 · 连祷」，靠连锁多出来的那一次也这么写。
+    const label=((Number(combat?._extraTotal357)||0)>0&&combat?._extraLabel648)||Game.extraLabel648?.()||'「福音 · 连祷」';
     tip.innerHTML=`<b>本回合还能再发动 ${real} 次主动技</b>`
       +`<span>本回合总共可以发动 ${used+real} 次（已发动 ${used} 次）。`
-      +`「福音 · 连祷」：追加次数用完之前不会进入被动阶段。</span>`;
+      +`${esc(label)}：追加次数用完之前不会进入被动阶段。</span>`;
     choice.parentNode.insertBefore(tip,choice);
   }
   const render261=UI.renderCombat.bind(UI);
@@ -31207,7 +31642,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // copyCast 的一律不记：少诺的瞬时吟唱、月满兔的再释放、以及
     // 「残光 · 先手」「福音 · 濒死」这类**自动发动**的主动技走的都是 copyCast:true
     //（Game.blessAutoActive），玩家没有「出这一手」，不该为它挨下一回合的封印。
-    if(combat&&actor&&actor.uid!=null&&!(opts&&opts.copyCast)){
+    // 自动出手另看 Game.autoCasting648：抽到同调路线的月满免时那一下不带 copyCast，以前漏进了这张表。
+    const player=!(opts&&opts.copyCast)&&!Game.autoCasting648?.();
+    if(combat&&actor&&actor.uid!=null&&player){
       if(!Array.isArray(combat.actedUids))combat.actedUids=combat.actedUids?[combat.actedUids]:[];
       if(!combat.actedUids.includes(actor.uid))combat.actedUids.push(actor.uid);
     }
@@ -31215,10 +31652,14 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 古野旭二周目「双极展开」之后：我方谁出完这一手谁翻一次（复制发动不算）——
     // 说明写「每名我方角色在自己的回合结束时各自翻转一次，逐人错位」（项目方 2026-09-25 定按说明改）。
     const xu=foe(XU);
-    if(combat&&xu&&polOn(xu)&&xu.dual268&&!xu.storm268&&actor?.pol268&&actor.uid!=null&&!(opts&&opts.copyCast))
+    if(combat&&xu&&polOn(xu)&&xu.dual268&&!xu.storm268&&actor?.pol268&&actor.uid!=null&&player)
       actor.pol268=flip(actor.pol268);
     return r;
   };
+  // 「这个人这回合按下去出过手没有」：读上面那张表（每回合开头清空）。
+  // 被动阶段里「没发动主动技才有」的那几条、残光 · 蓄势都看它 —— 传给 resolvePassives 的 selectedUid 只是最后一个出手的人，
+  // 连祷 / 连锁 / 溃散一回合几个人出手时，先出手的那几个会被当成没出手（docs/multi-action.md 第二节 ①）。
+  Game.acted648=p=>!!(p&&combat&&Array.isArray(combat.actedUids)&&combat.actedUids.includes(p.uid));
   const choose268=Game.chooseActiveActor.bind(Game);
   Game.chooseActiveActor=function(uidx){
     if(sealedUids().includes(uidx)){
@@ -32376,6 +32817,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      ================================================================ */
   const after285=Game.afterActive.bind(Game);
   Game.afterActive=function(actor){flushSpread();return after285(actor)};
+  // 形态里回合开头落下的那一下（回旋……）不走 afterActive：蔓延的 Power 补抄从这里结一次。
+  Game.decaySettle650=()=>flushSpread();
   const turn285=Game.enemyTurn.bind(Game);
   Game.enemyTurn=function(...a){
     const r=turn285(...a);
@@ -34615,8 +35058,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           if(e._omenSaid296===k)continue;
           e._omenSaid296=k;
           // 第一次亮出来的那一回合由特殊技自己的日志负责，这里只补「又拖了一回合」的情况。
-          if(o.st.omenRound296==null){o.st.omenRound296=combat.round;continue}
+          if(o.st.omenRound296==null){o.st.omenRound296=combat.round;o.st.omenLeft657=Number(o.st.chantLeft)||0;continue}
           if(o.st.omenRound296===combat.round)continue;
+          // 吟唱技每个吟唱回合本来就挂着（phase 一直是 chanting），那是在照常倒数，不是「没能出手」——
+          // v0.1.657 之前每个吟唱回合都补这一句（项目方的日志：「…预兆仍然挂着 —— 上一回合它没能出手」紧跟着就「发动吟唱技」）。
+          // 倒数这一回合往下走了 = 上一回合出过手；没走（冻住 / 麻痹 / 黑色玩笑 / 摇篮曲跳过）才补，而且说的是吟唱停了。
+          if(o.st.phase==='chanting'){
+            const left=Number(o.st.chantLeft)||0,moved=left!==o.st.omenLeft657;
+            o.st.omenLeft657=left;
+            if(moved)continue;
+            Game.log?.(`${e.name}的「${o.stage?.name||'吟唱技'}」还在吟唱 —— 上一回合它没能出手，吟唱停了一回合（还剩${left}回合）。`);
+            continue;
+          }
           Game.log?.(`${e.name}的「${o.stage?.name||'特殊技'}」预兆仍然挂着 —— 上一回合它没能出手，这一回合才轮到结算。`);
         }
       }
@@ -40479,12 +40932,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      ① 四列八张卡，名字 HC 33 + 一枚流派标签 + 说明，一屏读完，不再是一列长条；
      ② **先选中、再按「和「X」同行」**。原来点卡就定下，而这是一局不能改的决定 ——
         v0.1.565 给选主角补确认是同一件事（项目方那一版的原话：「原来点名字就直接开局，没有确认」）；
-     ③ 稿上新加的「合拍 / 被压」小标：拿上一步禁令的结果对一下这位引路人吃的那套体系。
-        **只给三位挂**（疫→毒素、霜→霜结、垒→护盾）—— 它们各自只吃一套赐福，
-        禁令压了那套这条就接不上后续。蚀吃的是「敌人身上有几种减益」，不挑体系；
+     ③ 稿上新加的小标：拿上一步禁令的结果对一下这位引路人吃的那套体系（就是卡上标签写的那一套）。
+        整套都在池子里 →「合拍」；那一套里有被禁的（体系压制、一般禁令都算，口径就是 Game.banAllIds288）
+        →「<体系>被禁 N 条」，**点它才展开**是哪几条（项目方 2026-12-01：「如果这个引路人相关赐福被禁用了 做个提示
+        并且可以看到哪些相关赐福被禁用（点开才能看详细）」）。原来只认「整套被压」，一般禁令零散禁掉两三条时卡上什么都不写。
+        挂四位：疫→毒素、霜→霜结、蚀→衰亡（标签「衰亡 / 弱化」，代码里的「弱化流」就是衰亡那一套）、垒→护盾。
         贾 / 牧 / 测 / 引 根本不碰赐福池 —— 给它们挂标是假信息，所以不挂。
+        「被禁 N 条」那一枚不在卡里面：卡本身是一颗单选钮，钮里不能再套一颗钮。它是卡旁边的一颗钮，盖在卡的底边上
+        （卡底留一条同高的空，.g660-room）；展开的名单在卡里面（纯文字），卡跟着长高。
      说明文字照旧从 GUIDES 读（稿上那份是从这里抄过去的，不反抄）。 */
-  const GUIDE_SYS567={yi:'venom',shuang:'frost',lei:'shield'};
+  const GUIDE_SYS567={yi:'venom',shuang:'frost',shi:'decay',lei:'shield'};
   // 选中态只活在这一窗开着的时候，不进存档：真正落下来的是 run.guide419.id（UI.pickGuide419）。
   let sel567=null;
   function guideNote567(id){
@@ -40492,23 +40949,34 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!key)return null;
     const b=Game.banState288?.();
     if(!b)return null;
-    const nm=Game.banSystems288?.()[key]?.name||key;
+    const S=Game.banSystems288?.()||{};
     if((b.safe||[]).indexOf(key)>=0)return {good:true,t:'合拍'};
-    if((b.crush||[]).some(c=>c.key===key))return {good:false,t:nm+'被压'};
-    return null;
+    // 数**这一局真有的**那几条：v0.1.427 删掉定义的旧 id 还留在体系表里，blessDef 返回 null
+    const banned=new Set(Game.banAllIds288?.()||[]);
+    const ids=(S[key]?.ids||[]).filter(x=>banned.has(x)&&Game.blessDef?.(x));
+    return ids.length?{good:false,t:`${S[key]?.name||key}被禁 ${ids.length} 条`,ids}:null;
   }
+  const banChip660=x=>{
+    const d=Game.blessDef?.(x);
+    return d?`<span class="g660-li r-${esc419(d.r)}" title="${esc419(d.desc||'')}">${esc419(d.name)}</span>`:'';
+  };
   function guideHTML(){
     const okIds=new Set(Game.guideUnlocked419());
     sel567=null;
     const cards=GUIDES.filter(g=>okIds.has(g.id)).map(g=>{
-      const n=guideNote567(g.id);
-      return `<button type="button" class="dlg558-opt g567-card" role="radio" aria-checked="false"`
-        +` data-g="${esc419(g.id)}" onclick="UI.guideSel567('${esc419(g.id)}')">`
+      const n=guideNote567(g.id),ban=!!(n&&!n.good),gid=esc419(g.id);
+      return `<div class="g660-cell"><button type="button" class="dlg558-opt g567-card" role="radio" aria-checked="false"`
+        +` data-g="${gid}" onclick="UI.guideSel567('${gid}')">`
         +`<span class="g567-h">${UI.iconImg623?.('guide',g.id,'g624')||''}<span class="g567-name">${esc419(g.name)}</span>`
         +`<span class="g567-tag">${esc419(g.tag)}</span></span>`
         +`<span class="g567-desc">${md419(g.desc)}</span>`
-        +(n?`<span class="g567-note ${n.good?'g567-ok':'g567-bad'}">${esc419(n.t)}</span>`:'')
-        +`</button>`;
+        +(n&&n.good?`<span class="g567-note g567-ok">${esc419(n.t)}</span>`:'')
+        +(ban?`<span class="g660-list" id="g660-${gid}" hidden><small>这一局不会出现</small>${n.ids.map(banChip660).join('')}</span>`
+          +`<span class="g660-room" aria-hidden="true"></span>`:'')
+        +`</button>`
+        +(ban?`<button type="button" class="g567-note g567-bad g660-ban" aria-expanded="false" aria-controls="g660-${gid}"`
+          +` onclick="UI.guideBan660(this)">${esc419(n.t)}</button>`:'')
+        +`</div>`;
     }).join('');
     return `<div class="dlg558 dlg-run558 guide567">`
       +`<div class="dlg558-head"><h2>同行的引路人</h2>${Game.openSteps566('引路人')}</div>`
@@ -40534,6 +41002,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // aria-disabled 而不是 disabled：读屏要念得到「选 1 位」这颗钮为什么点不动，
   // 而 disabled 的按钮在不少读屏里直接跳过去了。所以这里自己挡一道。
   UI.guideGo567=function(){ if(sel567)UI.pickGuide419(sel567) };
+  // 「被禁 N 条」：只开合那一份名单，不选卡、不重画（重画会把选中和别的卡已经点开的名单一起收回去）
+  UI.guideBan660=function(btn){
+    const box=document.getElementById('modalBox');
+    const id=btn&&btn.getAttribute('aria-controls');
+    const list=id&&box?box.querySelector('#'+id):null;
+    if(!list)return;
+    const open=list.hidden;
+    list.hidden=!open;
+    btn.setAttribute('aria-expanded',String(open));
+  };
 
   function openGuide(){
     if(!needGuide())return false;
@@ -40566,20 +41044,44 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   stG.textContent=`
   /* v0.1.567：照设计稿 B2。外框 / 标题 / 进度条走共用的 .dlg558 + .dlg-run558（见文件头上那一段）。 */
   .g567-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-  /* 卡本身的样子走共用的 .dlg558-opt（文件头上那一段），这里只定这一窗的高度 */
-  .g567-card{height:184px}
+  /* 卡本身的样子走共用的 .dlg558-opt（文件头上那一段），这里只定这一窗的高度。
+     v0.1.660 起卡外面套了一层 .g660-cell（网格的格子是它），卡撑满格子；高度从定死 184 改成至少 184 ——
+     「被禁 N 条」点开之后名单在卡里，卡要跟着长，同一行的卡一起拉齐。 */
+  .g660-cell{position:relative;min-width:0;display:flex;flex-direction:column}
+  .g660-cell>.g567-card{flex:1 1 auto;min-height:184px}
+  /* 「被禁 N 条」盖在卡的底边上（离格子边 14 = 描边 2 + 内边距 12，选中时 3 + 11 也是 14），卡底留一条同高的空给它 */
+  .g660-room{flex:none;height:30px;margin-top:auto}
+  #modalBox .g660-ban{position:absolute;left:14px;bottom:14px;max-width:calc(100% - 28px);min-height:30px;box-sizing:border-box;
+    display:flex;align-items:center;gap:8px;padding:1px 8px;border:0;border-radius:2px;line-height:1.15;text-align:left;color:#fff!important}
+  #modalBox .g660-ban:hover{background:#874d00}
+  /* 开合的箭头画成三角（不用字：字体子集里没有箭头字），点开转下来 */
+  .g660-ban::after{content:"";flex:none;width:0;height:0;border-left:7px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .12s}
+  .g660-ban[aria-expanded="true"]::after{transform:rotate(90deg)}
+  .g660-list:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .g660-list>small{flex-basis:100%}
+  .g660-li{max-width:100%;padding:1px 8px;box-sizing:border-box;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 稀有度的底色 / 字色读 :root 那一份（全文件唯一的一份），和禁令那一窗的芯片同色 */
+  .guide567 .g660-li.r-frag{background:var(--rar-frag-bg);color:var(--rar-frag-ink)}
+  .guide567 .g660-li.r-glow{background:var(--rar-glow-bg);color:var(--rar-glow-ink)}
+  .guide567 .g660-li.r-reverie{background:var(--rar-reverie-bg);color:var(--rar-reverie-ink)}
+  .guide567 .g660-li.r-gospel{background:var(--rar-gospel-bg);color:var(--rar-gospel-ink)}
+  .guide567 .g660-li.r-subl{background:var(--rar-subl-bg);color:var(--rar-subl-ink)}
   .g567-h{max-width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   .g567-name{font-family:"HC",sans-serif;font-size:33px;line-height:1}
   .g567-tag{padding:0 6px;line-height:1.2;white-space:nowrap;background:#eef3f8;border:2px solid #b8c6d6}
   .g567-desc{min-width:0;line-height:1.3}
   .g567-note{align-self:flex-start;padding:1px 8px;line-height:1.15;color:#fff}
-  .g567-ok{background:#2f7a4f}
+  /* 「合拍」和「被禁 N 条」都贴卡底（v0.1.660 起被禁那一枚盖在卡底边上，合拍跟着下去，一排卡的小标在同一条线上） */
+  .g567-ok{margin-top:auto;background:#2f7a4f}
   /* #b36800 白字 4.29:1 不过线（health360 棘轮），压到 #a05c00（5.22:1），和 .g567-ok 的绿同一档 */
   .g567-bad{background:#a05c00}
   @media(max-width:760px){
     /* 手机 390：四列放不下 HC 33 的名字 —— 一列，卡高跟着内容走 */
     .g567-grid{grid-template-columns:1fr;gap:10px}
-    .g567-card{height:auto;min-height:96px}
+    .g660-cell>.g567-card{min-height:96px}
+    /* 手指点的钮至少 44 高（health360 的触摸口径），卡底那条空跟着加高 */
+    #modalBox .g660-ban{min-height:44px}
+    .g660-room{height:44px}
   }
   `;
   document.head.appendChild(stG);
@@ -46109,6 +46611,449 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 })();
 </script>
 
+<script>
+/* 形态类赐福（docs/shape-rules.md；判定项目方 2026-11-25 照建议定）。
+   形态只改「这一招打敌人的那一下」落在谁身上、什么时候落；附带效果（全队回复 / 减伤 / 复活 / 施加状态）在出手时照原样结算一次。
+   多出来的每一下 = 主目标那一下的威力（技能倍率 × 条件倍率 × 我方那几乘）× 形态的比例，对落到的那一只重新结算：
+   走和普通命中同一个入口（newDamage）—— 吃那一只的减伤、算一次正常的命中（凝霜 / 沁毒 / 衰弱 / 累积 / Boss 解除 / 荆棘 / 孤注）、1 段。
+   条件倍率（「目标生命低于 50% 时 1.45 倍」这类）在主目标身上算好带过去，不按新目标重算；威力按算出来的、不按实际扣掉的血。
+   这一块放：
+     · 数值表 SHAPE650（说明从它生成）；
+     · 记账（纯记账，伤害入口的最外层）：这一次施放打在谁身上、多大威力。必须在最外层记 —— 外面那几层
+       （古野旭的极性、引路人、蛰伏、钝锋）都按目标改威力，在里面记、再从最外层打一次，就会乘两遍；
+     · 一次施放收尾的结算 Game.shapeCast650（套在「残影的结算收口」那一层和月满免重放那一句上）：弹射当场打，回旋记下来；
+     · 回合开头落下（Game.roundStartTail）：回旋。
+   当场那几下打出的击杀是原来那次出手的一部分：连锁 / 溃散 / 收割（外面那几层）自己认得，嗜血的吸血和击杀回复这里补一次。
+   回合开头落下的那几下不是任何一次出手：不给连锁 / 溃散 / 收割 / 嗜血、不补残影，只算「敌人死了」本身（弥散、胜负照常）。 */
+(function(){
+  if(typeof Game!=='object'||!Game)return;
+  const live=()=>typeof combat!=='undefined'&&!!combat;
+  const on=()=>!!(typeof run!=='undefined'&&run&&Game.isRoguelike?.()&&live());
+  const cnt=id=>Number(Game.blessCount?.(id))||0;
+  const has=id=>cnt(id)>0;
+  const nameOf=id=>Game.blessDef?.(id)?.name||id;
+  const party=()=>(typeof run!=='undefined'&&run?.party)||[];
+  const alive=()=>(live()?combat.enemies||[]:[]).filter(e=>e&&e.hp>0);
+
+  /* ---------------- 数值表（说明从它生成）---------------- */
+  const SHAPE650={
+    g_bounce:{ratio:.50},       // 残光 · 弹射：主目标那一下的 50%；每层多弹一只
+    g_boomerang:{ratio:.60},    // 残光 · 回旋：下一个我方回合开头再落一次，60%
+    r_fuse:{ratio:1.70},        // 异想 · 引信：这一下当场不打，下一个我方回合开头炸 170%
+    g_split:{piece:.45,two:.90},// 残光 · 分裂：三片各 45%（主目标一片、另外两只各一片）；只剩两只时主目标留 90%、另一只 45%
+    r_pierce:{dr:.70,ratio:.70},// 异想 · 穿透：防御换算的减伤只算 70%；单体技再打后面那一只 70%
+    r_focus:{mul:1.80},         // 异想 · 聚焦：群体技收成一只 ×1.8；随机技每一下都打选的那只（不乘）
+    p_omni:{}                   // 福音 · 万象：没有自己的数（回旋 / 引信落下那一下再走一次分裂 / 弹射 / 穿透，各按各的）
+  };
+  Game.shapeTable650=()=>JSON.parse(JSON.stringify(SHAPE650));
+  {
+    const P=x=>pctText(x);
+    const D={
+      g_bounce:`单体主动技打完主目标之后，再弹向生命百分比最低的另一名敌人（不会弹到翠木神龛），造成主目标那一下${P(SHAPE650.g_bounce.ratio)}的伤害（按它自己的防御重新计算）。群体、随机攻击不会弹射。（可叠加，每多一层多弹一名不同的敌人）`,
+      g_boomerang:`主动技打出去的那一下，下一个我方回合开始时会绕回来再落一次，伤害为${P(SHAPE650.g_boomerang.ratio)}：单体技落回同一名敌人（它已倒下就换生命百分比最低的另一名），群体技落在当时活着的全体敌人身上，随机攻击重新随机。绕回来的那一下打倒敌人不算「主动技击败」。`,
+      g_split:`单体主动技拆成三片，每片是原来那一下的${P(SHAPE650.g_split.piece)}：主目标留一片，另外两片落向生命百分比最低的两名敌人（按各自的防御结算，不会落到翠木神龛上）。只剩两名敌人时第三片落回主目标（主目标${P(SHAPE650.g_split.two)}）；只剩一名时不拆。群体、随机攻击不会分裂。`,
+      r_pierce:`主动技打主目标时，被它的防御抵掉的那一部分只算${P(SHAPE650.r_pierce.dr)}（防御姿态、神龛庇护、锁血这类减伤照旧）；单体技还会穿过它，打到它后面的那一名敌人，造成那一下${P(SHAPE650.r_pierce.ratio)}的伤害。「后面」：同一排从左到右，Boss 战里从小怪到 Boss；它已经是最后一个就只有前半句。群体、随机攻击对每一名敌人都只算前半句。`,
+      r_focus:`群体主动技改成选一名敌人、只打它，伤害变为${P(SHAPE650.r_focus.mul)}；随机攻击改成每一下都打选的那一名（伤害不变）。单体技没有变化。全队回复、施加状态这些附带效果照常。`,
+      // v0.1.656 改成大白话（项目方 2026-11-30「目前的描述看不懂」）：先说它本身不加伤害、要两边都拿着才有用 —— 原来那句「算作一次新的主目标那一下」读不出这两件事
+      p_omni:`本身不加伤害。「残光 · 回旋」绕回来的那一下、「异想 · 引信」炸开的那一下，会像又出手打了一次一样，再触发你手上的「残光 · 分裂」「残光 · 弹射」「异想 · 穿透」。要同时拿着回旋 / 引信 和 分裂 / 弹射 / 穿透 才有效果，缺一边就什么都不做。（再触发出来的那几下不会生出新的回旋 / 引信；群体技、随机攻击绕回来的那一下不触发。）`,
+      r_fuse:`主动技打敌人的那一下当场不打，化作一颗引信挂在它身上，下一个我方回合开始时引爆，造成那一下${P(SHAPE650.r_fuse.ratio)}的伤害（全队回复、施加状态这些附带效果照常当场生效）。群体技、随机攻击打到的每一名敌人各挂一颗，同一名敌人身上的几颗合成一颗。引信不算减益，驱散不掉；它先倒下的话，炸给生命百分比最低的另一名敌人。引爆打倒敌人不算「主动技击败」。`
+    };
+    for(const id in D){const b=Game.blessDef?.(id);if(b)b.desc=D[id]}
+  }
+
+  /* ---------------- 记账：这一次施放打在谁身上、多大威力（纯记账；带引信的那一下在这里拦住 —— 闸门）---------------- */
+  const frames=[];   // 施放框：一次施放一个，可嵌套（同调里那一招、月满免重放）
+  let depth=0;       // 伤害入口的嵌套深度：只记最外面那一次 —— 命中里面再打出来的（累积、刃纹）不是这一招自己的那一下
+  let busy=0;        // 形态自己打出来的那几下不记
+  let landing=0;     // 回合开头落下的那几下：残影那一句读它（不补残影）
+  Game.shapeLanding650=()=>landing>0;
+  // 一下的「威力」—— 落到别人身上重新结算要的全部。回旋要进存档（战斗中途存档会把 combat 整个存下来），所以只放纯数据
+  const plain=c=>{try{return c&&typeof c==='object'?JSON.parse(JSON.stringify(c)):{}}catch(_){return {}}};
+  function note(actor,target,type,power,name,ctx,rand){
+    const f=frames[frames.length-1];
+    // 不看 _blessPassive：施放框只在一次施放里开着，框里记到的都是这一招的伤害（机器人 / 门把演出换成当场播完时，整条
+    // 「被动 → 敌方回合 → 回合开始」嵌在被动阶段那一层里面，回合末的昇华 · 喵酒照样是一次施放）
+    if(!f||busy||depth>0||!live())return;
+    if(!actor||actor!==f.actor||!target||!(target.hp>0)||!(combat.enemies||[]).includes(target))return;
+    let pw=Number(power)||0;if(!(pw>0))return;
+    // 聚焦（顺序里排第一）：群体技只打选的那一只、×1.8，别的那几下不打也不记（附带效果在技能里照给）；随机技每一下改落到选的那一只（不乘）。
+    // 按「这一下」认，不按「这一招」认（v0.1.656）：梦夜星河是群体主刀 + 随机追击（rand），一招里两样都有 ——
+    // 按这一招认的话追击也当成「群体技没打在选的那只身上的那几下」整段拿掉（项目方日志：辉光 8 层，三只敌人时追击只剩一两下、有时一下都没有）。
+    // 随机落点在出招那一刻就交给 Game.focusPick650 定了（下面），这里的 target=chosen 只是兜底
+    if(f.focus){
+      const chosen=mainT(f,target);
+      if(f.baseKind==='allEnemies'&&!rand){
+        if(target!==chosen)return {drop:true};
+        pw*=SHAPE650.r_focus.mul;
+      }else target=chosen;
+    }
+    // boost：「这一次出手」的我方倍率（余劲 / 换手 / 蓄势 / 壁垒共鸣，executeNewActive「记录谁发动过主动技」那一层放在 _blessActiveBoost 上）；mc：月满免同调强制魔攻
+    const rec={t:target,power:pw,orig:pw,type:String(type||'physical'),name:String(name||''),ctx:plain(ctx),
+      boost:Number(combat._blessActiveBoost)||1,mc:!!combat._moonCopy};
+    // 顺序写死（聚焦 → 分裂 → 弹射 → 穿透 → 回旋 / 引信），后面的形态只改主目标那一下（「甲」）：
+    // 单体技只动主目标那一下；群体 / 随机技每一下都是「那一下」（穿透的减伤那半条、引信对它们每一只都算）
+    const main=f.kind==='enemy'?target===mainT(f,target):true;
+    if(main&&f.split&&f.kind==='enemy'){
+      // 分裂：主目标那一下压成一片（段数不变）。几片落在别人身上，第一下打主目标之前就定：另外活着的（不算神龛）有两只以上 45%、只有一只 90%、没有不拆
+      if(f.splitMul==null){
+        const others=(combat.enemies||[]).filter(e=>e&&e.hp>0&&!e.isShrine&&e!==target).length;
+        f.shards=Math.min(2,others);
+        f.splitMul=f.shards>=2?SHAPE650.g_split.piece:f.shards===1?SHAPE650.g_split.two:1;
+      }
+      rec.power=pw*f.splitMul;
+    }
+    if(main&&f.pierce)rec.ctx.drMul650=SHAPE650.r_pierce.dr;   // 穿透：防御换算的那一段减伤只算 70%（dmgBase427）
+    if(main&&f.fuse)rec.fused=true;                            // 引信：这一下当场不打
+    // 打出去的那一下用改过的威力 / ctx（原来的 ctx 对象照传，只在要加穿透时拷一份）
+    rec.call={target,power:rec.power,ctx:rec.ctx.drMul650!=null?Object.assign({},ctx||{},{drMul650:rec.ctx.drMul650}):ctx};
+    f.hits.push(rec);
+    if(!f.action&&combat.fxAction)f.action=combat.fxAction;
+    return rec;
+  }
+  // 单体技的主目标：出手时点的那一只（还活着、在场上）；没点（自动出手）就是这一招打到的第一只
+  function mainT(f,t){
+    if(!f.mainT)f.mainT=(f.target&&f.target.hp>0&&(combat.enemies||[]).includes(f.target))?f.target:t;
+    return f.mainT;
+  }
+  if(typeof newDamage==='function'){
+    const nd650=newDamage;
+    newDamage=function(actor,target,type,power,name,ctx){
+      const rec=frames.length?note(actor,target,type,power,name,ctx):null;
+      // 引信（这一下当场不打）/ 聚焦拿掉的那几下：在最外层拦住，里面几层（命中计数、荆棘、钝锋……）一层都不走，它根本没打出去
+      if(rec&&(rec.fused||rec.drop))return 0;
+      depth++;
+      try{return rec?nd650(actor,rec.call.target,type,rec.call.power,name,rec.call.ctx):nd650(actor,target,type,power,name,ctx)}finally{depth--}
+    };
+  }
+  if(window.V196&&typeof window.V196.multiHit==='function'){
+    const mh650=window.V196.multiHit;
+    window.V196.multiHit=function(actor,hits,options){
+      let list=hits;
+      if(frames.length&&Array.isArray(hits)){
+        list=[];
+        for(const h of hits){
+          const rec=h?note(actor,h.target,h.type,h.power,h.name,h.ctx,!!h.rand):null;
+          // 引信挂上的那几段当场不打：从这一招里拿掉；那一段自己的附带效果（伏此绎第一击的施毒这类，挂在 afterHit 上）照给，
+          // 口径和基础实现里「目标已经倒下、这一段跳过」那一句一样（skipped）
+          if(rec&&(rec.fused||rec.drop)){if(typeof h.afterHit==='function'){try{h.afterHit({damage:0,target:h.target,skipped:true})}catch(err){console.error(err)}}continue}
+          list.push(rec&&(rec.call.target!==h.target||rec.call.power!==Number(h.power)||rec.call.ctx!==h.ctx)?Object.assign({},h,{target:rec.call.target,power:rec.call.power,ctx:rec.call.ctx}):h);
+        }
+        if(!list.length)return {total:0,kills:0};
+      }
+      depth++;
+      try{return mh650.call(this,actor,list,options)}finally{depth--}
+    };
+  }
+
+  /* ---------------- 一次施放收尾 ---------------- */
+  // 「打谁」按 activeTargetFor（选目标的界面、同调的转发都走它）。月满免同调路线被复制 / 重放时（带 copyCast、没有 owner）
+  // 进不了同调那一支，打出来的是基础魔力释放（单体），按单体算。同调本身不变形：被复制的那一招是里面另一次施放，按它自己的打法变形。
+  function kindOf(f,base){
+    const k=(base?Game.activeTargetBase650?.(f.owner):Game.activeTargetFor?.(f.owner))||'enemy';
+    if(k==='copyAlly')return (f.opts.copyCast&&!f.opts.owner)?'enemy':'copyAlly';
+    return k;
+  }
+  // 聚焦：群体 / 随机技改成选一只（选目标的界面、同调第二步、自动出手、机器人都读 activeTargetFor，跟着走）。
+  // 改了之后这一招就是「单体」：后面的分裂 / 弹射 / 穿透 / 回旋按单体算（聚焦 + 分裂 = 先收成一发，再拆成三片）
+  const inRun=()=>!!(typeof run!=='undefined'&&run&&Game.isRoguelike?.());
+  const FOCUSABLE=new Set(['allEnemies','random3','randomEnemies']);
+  Game.focusTarget650=(p,t)=>(inRun()&&has('r_focus')&&FOCUSABLE.has(t))?'enemy':t;
+  // 随机落点（v0.1.656）：技能里「随机挑一只」的那几下都从这里取。带聚焦的那一次施放落在选的那一只身上，否则照样随机。
+  // 落点要在出招那一刻定，不能留到记账那一层事后改：随机技自己带「打同一只」的加成 —— 梦夜星河 Lv5「全部命中同一目标 → 最后一次 ×1.5」、
+  // 霜月连奏「连续命中同一目标递增」—— 出招时看到的是掷出来的那几只，事后改的话落点对了、加成照旧按掷出来的算。
+  // 随机数照样先掷一次再决定用不用（消耗和没有聚焦时一样：别的随机事件不跟着挪位，同种子的局只差落点这一件事）；
+  // 选的那一只已经倒下 / 不在候选里，就用掷出来的那一只
+  Game.focusPick650=function(actor,ts){
+    const r=pick(ts);
+    const f=frames[frames.length-1];
+    if(!f||!f.focus||!actor||actor!==f.actor||!live())return r;
+    const c=mainT(f,r);
+    return (c&&c.hp>0&&ts.includes(c))?c:r;
+  };
+  Game.shapeCast650=function(actor,target,opts,fn){
+    if(!on()||!actor||!party().includes(actor))return fn();
+    const f={actor,owner:(opts&&opts.owner)||actor,target:target||null,opts:opts||{},hits:[],action:null};
+    f.kind=kindOf(f);
+    f.baseKind=kindOf(f,true);
+    f.focus=has('r_focus')&&FOCUSABLE.has(f.baseKind);
+    // 同调本身不变形：被复制的那一招（里面那一次施放）按它自己的打法变形
+    f.fuse=has('r_fuse')&&f.kind!=='copyAlly';
+    f.split=has('g_split')&&f.kind==='enemy';     // 分裂只认单体技
+    f.pierce=has('r_pierce')&&f.kind!=='copyAlly';
+    frames.push(f);
+    let r;
+    try{r=fn()}
+    finally{const i=frames.lastIndexOf(f);if(i>=0)frames.splice(i,1)}
+    try{settle(f)}catch(err){console.error('形态结算失败',err)}
+    return r;
+  };
+  // 一只身上挨的全部算一份（多段技几段合计）；类型 / 名字 / 我方倍率取第一段
+  function byTarget(hits){
+    const m=new Map();
+    for(const h of hits){const g=m.get(h.t);if(g){g.power+=h.power;g.orig+=(h.orig??h.power)}else m.set(h.t,{...h,orig:h.orig??h.power})}
+    return [...m.values()];
+  }
+  // 主目标：出手时点的那一只（它真挨到了的话）；没点（自动出手、目标先倒下换了人）就是这一招打得最重的那一只
+  function mainOf(f){
+    const gs=byTarget(f.hits);
+    let g=gs.find(x=>x.t===(f.mainT||f.target))||null;
+    if(!g)for(const x of gs)if(!g||x.power>g.power)g=x;
+    return g;
+  }
+  // 自动选目标：活着、不是神龛（被动 / 形态不替玩家决定拆不拆神龛，同引爆卡牌 / 细雪 / 围猎）；
+  // 「生命最低」按百分比（召唤物、浮游炮按绝对值永远最低），平局按卡的顺序
+  function lowest(exclude,n){
+    return (live()?combat.enemies||[]:[]).map((e,i)=>({e,i}))
+      .filter(x=>x.e&&x.e.hp>0&&!x.e.isShrine&&!exclude.includes(x.e))
+      .sort((a,b)=>a.e.hp/Math.max(1,a.e.maxHp)-b.e.hp/Math.max(1,b.e.maxHp)||a.i-b.i)
+      .slice(0,Math.max(0,n)).map(x=>x.e);
+  }
+  function tmp(obj,k,v){const had=Object.prototype.hasOwnProperty.call(obj,k),old=obj[k];obj[k]=v;return ()=>{if(had)obj[k]=old;else delete obj[k]}}
+  // 落一下：记下来的那一份威力 × 比例，从伤害入口的最外层打。「这一次出手」的我方倍率照施放那一刻的带过去（回旋也是）
+  function strike(actor,t,rec,ratio){
+    if(!actor||!t||!(t.hp>0)||!live()||!rec)return 0;
+    const undo=[tmp(combat,'_blessActiveBoost',Number(rec.boost)||1)];
+    if(rec.mc)undo.push(tmp(combat,'_moonCopy',true));
+    busy++;
+    try{return Number(newDamage(actor,t,rec.type,(Number(rec.power)||0)*ratio,rec.name,plain(rec.ctx)))||0}
+    finally{busy--;for(const u of undo.reverse())u()}
+  }
+  function settle(f){
+    if(!on()||combat.finished||!f.hits.length||!alive().length)return;
+    const kind=f.kind;
+    if(kind==='copyAlly')return;
+    const main=kind==='enemy'?mainOf(f):null;
+    if(kind==='enemy'&&!main)return;
+    const splitN=kind==='enemy'&&f.split?(Number(f.shards)||0):0;
+    const bounceN=kind==='enemy'?cnt('g_bounce'):0;   // 弹射只认单体技（群体技全场都打到了；随机技本来就是每一下一只）
+    const pierce=kind==='enemy'&&f.pierce;           // 穿过去打后面那一只：只有单体技（群体 / 随机只有减伤那半条，打的时候已经算了）
+    const boom=has('g_boomerang');
+    const fuse=f.hits.some(h=>h.fused);
+    if(!splitN&&!bounceN&&!pierce&&!boom&&!fuse)return;
+    // 当场那几下归回这一次施放的演出分组（施放那一层已经收了组）：横幅不多开一组，残影按同一次出手累计
+    const prevAct=combat.fxAction;
+    if(!prevAct&&f.action)combat.fxAction=f.action;
+    try{
+      // 顺序写死：分裂 → 弹射 → 穿透（当场）→ 引信 / 回旋（下一个我方回合开头）；后面的都从主目标那一下出发（「甲」）
+      if(splitN||bounceN||pierce)immediate(f,main,splitN,bounceN,pierce);
+      if(fuse&&live()&&!combat.finished)queueFuse(f);
+      if(boom&&live()&&!combat.finished&&alive().length)queueBoomerang(f,kind,main);
+    }finally{if(live()&&!prevAct&&f.action)combat.fxAction=prevAct}
+  }
+
+  /* ---------------- 当场的那几下：残光 · 分裂 / 残光 · 弹射 / 异想 · 穿透 ---------------- */
+  // 穿透的减伤折扣只给主目标那一下本身（回旋 / 引信落下的就是那一下，带着）；分裂的另两片、弹射、穿过去那一下各自按落点重算，不带
+  const bare=r=>{const c={...(r.ctx||{})};delete c.drMul650;return {...r,ctx:c}};
+  // 读顺序里「后面那一只」：同一排从左到右（combat.enemies 的顺序就是卡的顺序）；Boss 房里从小怪到 Boss（小怪在下面那排、Boss 独占上面一排），跳过神龛和倒下的
+  function readingOrder(){
+    const es=(live()?combat.enemies||[]:[]).filter(e=>e&&!e.isShrine);
+    return es.filter(e=>!e.boss).concat(es.filter(e=>e.boss));
+  }
+  Game.shapeReadingOrder650=()=>readingOrder().map(e=>e.id);
+  function nextAfter(t){
+    const o=readingOrder(),i=o.indexOf(t);if(i<0)return null;
+    for(let k=i+1;k<o.length;k++)if(o[k].hp>0)return o[k];
+    return null;
+  }
+  function immediate(f,main,splitN,bounceN,pierce,delayed){
+    const before=alive(),skill=main.name||'主动技';
+    let total=0;
+    const hit=(t,rec,ratio)=>{if(live()&&!combat.finished&&t&&t.hp>0)total+=strike(f.actor,t,rec,ratio)};
+    // 分裂：另外几片按原来那一下（没压成一片之前）的威力 × 45%，落向生命百分比最低的几只
+    if(splitN){
+      const ts=lowest([main.t],splitN);
+      if(ts.length){
+        Game.log?.(`「${nameOf('g_split')}」：${f.actor.name}的${skill}裂成三片——${ts.length>1?`主目标留一片，另外两片落向${ts.map(t=>t.name).join('、')}`:`两片留在${main.t.name}身上，另一片落向${ts[0].name}`}。`);
+        const piece={...bare(main),power:main.orig};
+        for(const t of ts)hit(t,piece,SHAPE650.g_split.piece);
+      }
+    }
+    // 弹射：每层多弹一只不同的，按生命百分比从低到高（主目标那一下 × 50%）
+    if(bounceN)for(const t of lowest([main.t],bounceN)){
+      if(!live()||combat.finished||!(t.hp>0))continue;
+      Game.log?.(`「${nameOf('g_bounce')}」：${f.actor.name}的${skill}弹向${t.name}。`);
+      hit(t,bare(main),SHAPE650.g_bounce.ratio);
+    }
+    // 穿透：读顺序里主目标后面那一只（主目标那一下 × 70%）；主目标是最后一只就只有减伤那半条
+    if(pierce&&live()&&!combat.finished){
+      const t=nextAfter(main.t);
+      if(t){
+        Game.log?.(`「${nameOf('r_pierce')}」：${f.actor.name}的${skill}穿过${main.t.name}，打在后面的${t.name}身上。`);
+        hit(t,bare(main),SHAPE650.r_pierce.ratio);
+      }
+    }
+    if(delayed)return;   // 回合开头落下的（万象）不是任何一次出手：没有嗜血、没有残影
+    // 嗜血只认那一招自己结算的伤害和击杀 —— 当场多出来的这几下是同一次出手，吸血和击杀回复补一次
+    if(live())Game.jieluosiSteal650?.(f.actor,f.owner,total,before.filter(e=>!(e.hp>0)).length);
+    Game.blessShadowAim650?.(main.t);
+  }
+  // 回合开头落下的那一下（引信炸开、单体回旋）。有福音 · 万象：它是一次新的「主目标那一下」，再走一次分裂 / 弹射 / 穿透 ——
+  // 只这一代（immediate 不排新的回旋 / 引信）。分裂照样把这一下压成一片、穿透照样给这一下打折扣
+  function landHit(actor,t,rec,ratio){
+    const splitOn=has('g_split'),bounceN=cnt('g_bounce'),pierceOn=has('r_pierce');
+    if(!has('p_omni')||!(splitOn||bounceN||pierceOn))return strike(actor,t,rec,ratio);
+    let shards=0,mul=1;
+    if(splitOn){
+      shards=Math.min(2,alive().filter(e=>!e.isShrine&&e!==t).length);
+      mul=shards>=2?SHAPE650.g_split.piece:shards===1?SHAPE650.g_split.two:1;
+    }
+    const base=(Number(rec.power)||0)*ratio;
+    const main={...rec,t,power:base*mul,orig:base,ctx:pierceOn?{...(rec.ctx||{}),drMul650:SHAPE650.r_pierce.dr}:{...(rec.ctx||{})}};
+    Game.log?.(`「${nameOf('p_omni')}」：落下的这一下再走一次${[splitOn&&'分裂',bounceN&&'弹射',pierceOn&&'穿透'].filter(Boolean).join(' / ')}。`);
+    const d=strike(actor,t,main,1);
+    immediate({actor,owner:actor},main,shards,bounceN,pierceOn,true);
+    return d;
+  }
+
+  /* ---------------- 残光 · 回旋：记下来，下一个我方回合开头落 ---------------- */
+  const recOf=h=>({power:h.power,type:h.type,name:h.name,ctx:plain(h.ctx),boost:h.boost,mc:!!h.mc});
+  function queueBoomerang(f,kind,main){
+    const q=Array.isArray(combat.shape650)?combat.shape650:(combat.shape650=[]);
+    const base={k:'boomerang',uid:f.actor.uid,round:Number(combat.round)||0};
+    if(kind==='enemy')q.push({...base,at:'one',tid:main.t.id,hit:recOf(main)});
+    // 群体：每只各一份（它自己那一份的威力）；随机：每一下各一份，落下时重新随机
+    else if(kind==='allEnemies')q.push({...base,at:'all',per:byTarget(f.hits).map(g=>({tid:g.t.id,...recOf(g)}))});
+    else q.push({...base,at:'rnd',hits:f.hits.map(recOf)});
+    Game.log?.(`「${nameOf('g_boomerang')}」：${f.actor.name}的${(main||f.hits[0]).name||'主动技'}飞了出去，下一个我方回合开始时绕回来。`);
+  }
+  /* ---------------- 异想 · 引信：这一下当场不打，挂上去，下一个我方回合开头炸 ---------------- */
+  // 一只身上一颗：同一回合里挂到同一只身上的（连祷、复制、别人也挂了）合成一颗 —— 账上是同一条、几份各记各的（谁挂的、多大威力），
+  // 炸的时候一下落下、算 1 段 1 次命中（docs/shape-rules.md 第三节）。不进 statuses：不算减益、驱散 / 净化 / 解除条件都看不见它。
+  function queueFuse(f){
+    const fused=f.hits.filter(h=>h.fused);if(!fused.length)return;
+    const q=Array.isArray(combat.shape650)?combat.shape650:(combat.shape650=[]);
+    const round=Number(combat.round)||0,nm=nameOf('r_fuse');
+    const gs=byTarget(fused);
+    for(const g of gs){
+      const part={uid:f.actor.uid,...recOf(g)};
+      const x=q.find(y=>y&&y.k==='fuse'&&y.tid===g.t.id&&(Number(y.round)||0)===round);
+      if(x)x.parts.push(part);else q.push({k:'fuse',tid:g.t.id,round,parts:[part]});
+    }
+    const skill=fused[0].name||'主动技';
+    const where=gs.length===1?`${gs[0].t.name}身上`:`被打到的${gs.length}名敌人身上（各一颗）`;
+    Game.logFloats?.(`「${nm}」：${f.actor.name}的${skill}没有当场打下去，化作引信挂在${where}，下一个我方回合开始时引爆。`,
+      gs.map(g=>({unit:g.t,text:'引信',kind:'status',src:nm})));
+  }
+  function enemyById(id){return (live()?combat.enemies||[]:[]).find(e=>e&&e.id===id)||null}
+  // 「1 威力打它是多少」：几个人挂在同一只身上的引信折成挂得最重的那个人的威力（各自的攻击 / 类型 / 极性不一样），一下打出去。
+  // 用的是多段技预估血线那一份正式公式（V196.previewDamage）；这一次出手的那几乘（boost）各自先乘进威力里
+  function unitOf(actor,t,p){
+    const pv=window.V196?.previewDamage;if(typeof pv!=='function')return 0;
+    const undo=[tmp(combat,'_blessActiveBoost',1)];
+    if(p.mc)undo.push(tmp(combat,'_moonCopy',true));
+    try{return (Number(pv(actor,t,p.type,1000,plain(p.ctx)))||0)/1000}catch(_){return 0}
+    finally{for(const u of undo.reverse())u()}
+  }
+  function landFuse(x){
+    let t=enemyById(x.tid);
+    if(!t||!(t.hp>0))t=lowest([],1)[0]||null;   // 挂着的那一只先倒下了：炸给生命百分比最低的另一只；没有就作废
+    if(!t)return;
+    const parts=(x.parts||[]).map(p=>({p,a:party().find(m=>m&&m.uid===p.uid)})).filter(z=>z.a);
+    if(!parts.length)return;
+    for(const z of parts){z.u=unitOf(z.a,t,z.p);z.w=(Number(z.p.power)||0)*(Number(z.p.boost)||1)}
+    const lead=parts.reduce((a,b)=>(b.w*(b.u||1)>a.w*(a.u||1)?b:a));
+    // 同一个人挂的：威力直接相加（一模一样的公式）；不同的人：按「1 威力打它是多少」折成 lead 的威力
+    const power=parts.reduce((sum,z)=>sum+(z.a===lead.a||!(lead.u>0)||!(z.u>0)?z.w:z.w*z.u/lead.u),0);
+    const nm=nameOf('r_fuse'),skill=lead.p.name||'主动技';
+    const act=!combat.fxAction?Game.beginCombatAction?.(lead.a.name,nm,`挂在${t.name}身上的引信炸开了（${parts.length}份合成一颗）。`,'skill'):null;
+    try{
+      Game.log?.(`「${nm}」：${t.name}身上的引信炸开了${parts.length>1?`（${parts.length}份合成一颗）`:''}。`);
+      landHit(lead.a,t,{...lead.p,power,boost:1},SHAPE650.r_fuse.ratio);
+    }finally{if(act&&live())Game.endCombatAction?.()}
+  }
+  function landBoomerang(x){
+    // 施放者倒下 / 冰冻 / 封印了照样落（招已经出手了）
+    const actor=party().find(p=>p&&p.uid===x.uid);
+    if(!actor)return;
+    const nm=nameOf('g_boomerang'),ratio=SHAPE650.g_boomerang.ratio;
+    const first=x.at==='one'?x.hit:x.at==='all'?(x.per||[])[0]:(x.hits||[])[0];
+    if(!first)return;
+    const skill=first.name||'主动技';
+    const act=!combat.fxAction?Game.beginCombatAction?.(actor.name,nm,`「${skill}」绕了回来，按落下这一刻的防御结算。`,'skill'):null;
+    try{
+      if(x.at==='one'){
+        let t=enemyById(x.tid);
+        if(!t||!(t.hp>0))t=lowest([],1)[0]||null;   // 那一只先倒下了：换生命百分比最低的另一只；没有就作废
+        if(!t)return;
+        Game.log?.(`「${nm}」：${actor.name}的${skill}绕了回来，落在${t.name}身上。`);
+        landHit(actor,t,x.hit,ratio);
+      }else if(x.at==='all'){
+        const ts=alive();if(!ts.length)return;
+        Game.log?.(`「${nm}」：${actor.name}的${skill}绕了回来，落在全体敌人身上。`);
+        for(const e of ts)strike(actor,e,x.per.find(p=>p.tid===e.id)||first,ratio);   // 施放时不在场的（新召唤出来的）按第一份
+      }else{
+        if(!alive().length)return;
+        Game.log?.(`「${nm}」：${actor.name}的${skill}绕了回来，重新随机落下${x.hits.length}次。`);
+        for(const h of x.hits){const ts=alive();if(!ts.length)break;strike(actor,ts[Math.floor(Math.random()*ts.length)],h,ratio)}
+      }
+    }finally{if(act&&live())Game.endCombatAction?.()}
+  }
+
+  /* ---------------- 回合开头落下 ---------------- */
+  // 落在下一个我方回合开头、回合开始链跑完之后：新预兆已经亮起、按回合统计的解除进度已经清零，落下的那一下算进新回合。
+  // 全灭先判（敌方回合里全灭了就没有下一个我方回合，没落下的跟着这一场作废）。
+  // 落下的那一下算「主动技命中」（沁毒 / 衰弱 / 刃纹那几个窗口），这里替它开、落完关。
+  const ORDER650=['fuse','boomerang'];   // 同一刻落：先引信、后回旋
+  function land(){
+    if(!on()||combat.finished)return;
+    const q=Array.isArray(combat.shape650)?combat.shape650:null;
+    if(!q||!q.length)return;
+    const now=Number(combat.round)||0;
+    const due=q.filter(x=>x&&(Number(x.round)||0)<now);
+    if(!due.length)return;
+    const keep=q.filter(x=>x&&(Number(x.round)||0)>=now);
+    if(keep.length)combat.shape650=keep;else delete combat.shape650;
+    due.sort((a,b)=>ORDER650.indexOf(a.k)-ORDER650.indexOf(b.k));
+    landing++;
+    // 落下的是主动技的那一下，不是被动：_blessPassive 明确关掉。游戏里回合开头它本来就是关的（演出是异步播的，
+    // 被动阶段那一层早就收了）；机器人 / 门把演出换成当场播完时，回合开头嵌在被动阶段那一层里面，不关就按被动算（不吃施放那一刻的倍率）
+    const undo=[tmp(combat,'_blessPassive',false),tmp(combat,'_venomCast',true),tmp(combat,'_decayCast',true),tmp(combat,'_edgeCast',(Number(combat._edgeCast)||0)+1)];
+    try{
+      for(const x of due){
+        if(!live()||combat.finished)break;
+        if(x.k==='fuse')landFuse(x);
+        else if(x.k==='boomerang')landBoomerang(x);
+      }
+    }finally{
+      landing--;
+      if(live())for(const u of undo.reverse())u();
+    }
+    if(!live()||combat.finished)return;
+    Game.venomSettle650?.();
+    Game.decaySettle650?.();
+    // 回合开头把最后一只打死了：这里就要结算（不变式：敌人全死了战斗必须已经结算）—— 同引爆卡牌。链尾之后的收尾见 finished 就不播，所以这里播
+    if(Game.checkWin()){UI.playCombatFxQueue();return}
+    if(!party().some(p=>p&&p.hp>0))Game.checkLose?.();   // 荆棘反弹把最后一个人打倒了：和回合开始的基础实现同一句
+  }
+  (Game.roundStartTail=Game.roundStartTail||[]).push(land);
+
+  /* ---------------- 敌人卡上的小牌 / 状态一览里的那一行（基础那两处读这里）---------------- */
+  // 没落下的引信 / 回旋落在谁身上，就挂在谁的卡上，带倒数（都是下一个我方回合开头落：1）。群体回旋挂在每一只活着的身上；随机回旋不挂（落点要到时候才掷）
+  Game.shapeChips650=function(unit){
+    if(!on()||!unit||!Array.isArray(combat.shape650))return [];
+    const out=[],P=x=>pctText(x),now=Number(combat.round)||0;
+    const turns=x=>Math.max(1,(Number(x.round)||0)+1-now);   // 挂上的那一回合 +1 落下
+    const booms=[];
+    for(const x of combat.shape650){
+      if(!x)continue;
+      if(x.k==='fuse'&&x.tid===unit.id){
+        const n=(x.parts||[]).length;
+        out.push({text:`引信 ${turns(x)}`,name:nameOf('r_fuse')+(n>1?` ×${n}`:''),turns:'下一个我方回合开始时',
+          tip:`下一个我方回合开始时引爆，造成挂上它的那一下 ${P(SHAPE650.r_fuse.ratio)} 的伤害${n>1?`（${n}份合成一颗，一下落下）`:''}。不算减益：净化、驱散都去不掉。它先倒下的话，炸给生命百分比最低的另一名敌人。`});
+      }
+      if(x.k==='boomerang'&&((x.at==='one'&&x.tid===unit.id)||(x.at==='all'&&unit.hp>0)))booms.push(x);
+    }
+    // 回旋各落各的（不合成），但一只身上只挂一枚小牌：几个人的写在一行里
+    if(booms.length){
+      const what=booms.map(x=>{const who=party().find(p=>p&&p.uid===x.uid),skill=(x.at==='one'?x.hit:(x.per||[])[0])?.name||'主动技';return `${who?who.name+'的':''}${skill}`});
+      out.push({text:`回旋 ${turns(booms[0])}`,name:nameOf('g_boomerang')+(booms.length>1?` ×${booms.length}`:''),turns:'下一个我方回合开始时',
+        tip:`下一个我方回合开始时，${what.join('、')}绕回来再落一次（各 ${P(SHAPE650.g_boomerang.ratio)}）。`});
+    }
+    return out;
+  };
+})();
+</script>
+
 
 <!-- ================================================================
      v0.1.461　皮肤 +11：吉萝丝 / 入隐 / 月满免 / 艾格莉特 / 芙蕾莱特
@@ -46356,6 +47301,22 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   body.land637 #screen-combat #combatContent .enemy-card .unit-name-row{flex-wrap:nowrap!important;min-width:0}
   body.land637 #screen-combat #combatContent .enemy-card .unit-name-row b{min-width:0;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
   body.land637 #screen-combat #combatContent .enemy-grid:not(.flank-pair) .unit-name-row b{font-size:14px!important}
+  /* Boss 带两只（教主 + 两个信徒）：电脑那一档 Boss 一栏到底（v0.1.605）、两只在下面一排，这一档上下两排加我方一排要翻 110；
+     这一档三张排一行 —— Boss 宽一点（血条上那几道线要看得清）、两只各占一份 */
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide){grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr))!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide)>.boss-wide{grid-column:1!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide)>.flank-left{grid-column:2!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide)>.flank-right{grid-column:3!important}
+  /* 三张一排每张窄了：血量那串数 10 号、不折行（「166,773/166,773」三行时卡高 163；11 号时比两只那一栏宽 8px、伸出卡外）；两只的立绘框贴着 1 倍原图 */
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide) .unit-name-row>span{font-size:10px!important;white-space:nowrap!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide) .unit-copy{min-width:0!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide)>:is(.flank-left,.flank-right) .enemy-combat-portrait{width:44px!important;min-width:44px!important;padding:0!important}
+  /* 教主的融合条那一行（「融合条」+ 小条 + 「1 / 20 10:00」）14 号时比 Boss 那一栏宽 17px，压到 11 号、间距 4 */
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide) .fu605{font-size:11px!important;gap:4px!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide) .fu605>*{font-size:11px!important}
+  /* 名字和血量那串数分两行（一行放不下：两只的数会伸出卡外、Boss 的名字被挤成「教…」） */
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide) .unit-name-row{flex-wrap:wrap!important;row-gap:0!important}
+  body.land637 #screen-combat #combatContent .enemy-grid.flank-pair:has(>.boss-wide) .unit-name-row>b{flex:1 0 100%}
   /* 「战斗」二级菜单：一人一行压矮 —— 头像 32、名字 16、范围牌 12，说明照旧折着（点「展开技能说明」看） */
   body.land637 #screen-combat #combatContent .combat-action-dock .sub608{gap:6px!important}
   body.land637 #screen-combat #combatContent .combat-action-dock .b608{min-height:36px!important;padding:0 8px!important;font-size:14px!important}
@@ -46385,6 +47346,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   body.land637 :is(#runContent,#combatContent) .end623-coin{gap:8px;padding:6px 10px}
   body.land637 :is(#runContent,#combatContent) .end623-coin>svg{width:28px;height:28px}
   body.land637 :is(#runContent,#combatContent) .end623-cn{font-size:26px}
+  /* 福缘那一格（合并进来的 v0.1.662）：右栏 200 宽里三格竖排，数 26、两行小字 13 */
+  body.land637 :is(#runContent,#combatContent) .end623-luck{padding:4px 10px;gap:0}
+  body.land637 :is(#runContent,#combatContent) .lk662-hd{gap:6px}
+  body.land637 :is(#runContent,#combatContent) .lk662-hd>small{font-size:13px}
+  body.land637 :is(#runContent,#combatContent) .lk662-hd>b{font-size:26px}
+  body.land637 :is(#runContent,#combatContent) .lk662-hd>i{font-size:13px;padding:0 6px}
+  body.land637 :is(#runContent,#combatContent) .lk662-sub{font-size:13px;line-height:16px}
+  /* 多了这一格右栏就比立绘那一列高一截，整页出屏；而立绘那一列右边空着一大块 —— 这一档右栏放宽成两列：
+     全灭 = 打倒队伍的那几只在左（占两行）、金币 / 福缘在右；通关 = 金币 / 扭蛋券在左、福缘在右（占两行） */
+  body.land637 :is(#runContent,#combatContent) .end623-side:has(>.end623-luck){flex:0 0 380px;width:380px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:center}
+  body.land637 :is(#runContent,#combatContent) .wipe623 .end623-side:has(>.end623-luck)>.end623-foes{grid-row:1/3}
+  body.land637 :is(#runContent,#combatContent) .clear624 .end623-side>.end623-luck{grid-column:2;grid-row:1/3;justify-content:center}
   body.land637 :is(#runContent,#combatContent) .end623-stats{gap:6px}
   body.land637 :is(#runContent,#combatContent) .end623-tile{gap:1px;padding:3px 8px}
   body.land637 :is(#runContent,#combatContent) .end623-tile>small{font-size:12px;line-height:1.05}
@@ -46588,6 +47561,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   body.land637 #runContent .ev584-text{font-size:14px;line-height:1.35}
   body.land637 #runContent .ev584-opts{gap:6px;margin-top:2px}
   body.land637 #runContent .ev584-opt{min-height:40px;padding:4px 12px!important;gap:8px}
+  /* 三个以上的选项两两一排（三个一列时 860×390 那一档窗里要滚 7px；四个更多）—— 选项是整行宽的条，一半宽也放得下字和花费那一枚 */
+  body.land637 #runContent .ev584-opts:has(>:nth-child(3)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   body.land637 #runContent .ev584-opt b{font-size:18px}
   body.land637 #runContent :is(.ev584-who,.ev584-cost){font-size:13px;padding:1px 6px}
   body.land637 #runContent .ev584-res{margin-top:2px;padding:8px 10px;gap:8px}
@@ -47122,10 +48097,120 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   body.land637 #modalBox .pr634-gap{display:none}
   body.land637 #modalBox :is(.pr634-go,.pr634-on,.pr634-wip){grid-area:go}
   body.land637 #modalBox .pr634-opt p{font-size:14px;line-height:1.4}
+  /* 宝箱开出道具 / 金币那一页（.ch583）：宝箱图 144 + 奖励那一张在 398 高里差 11~15px（v0.1.663 才量到 —— land639 的宝箱一直随机开，
+     那之前一直开到获得武器那一页）。这一档同手机：宝箱 12px 原图 8 倍 96、奖励卡压矮 */
+  body.land637 #runContent .ch583-mid{gap:10px;padding:0}
+  body.land637 #runContent .ch583-box{width:112px;height:112px}
+  body.land637 #runContent .ch583-box img{width:96px;height:96px}
+  body.land637 #runContent .ch583-card{padding:8px 12px;gap:12px}
+  /* 图格 64 宽、74 高：伙伴的立绘按原图 1 倍 56×70 整张放得下（手机那一档缩成 40×50 是 0.71 倍，点阵会糊，这一档不照搬） */
+  body.land637 #runContent .ch583-art{width:64px;height:74px;flex:0 0 64px}
+  body.land637 #runContent .ch583-glyph{font-size:33px}
+  body.land637 #runContent .ch583-h b{font-size:22px}
+  body.land637 #runContent .btn.ch583-go{height:44px;font-size:18px}
   `;
   document.head.appendChild(st);
   apply();
   try{matchMedia('(orientation: landscape)').addEventListener('change',apply)}catch(e){}
   addEventListener('resize',apply);
+})();
+</script>
+
+<style>
+  /* 芙蕾莱特「阴晴不定」的八面骰子（演法在下面那一块，UI.fxScenes.d8）。
+     固定定位挂在 body 上：演出期间战斗屏会整块重画，挂在卡片里面会被一起换掉、动画演到一半就没了。 */
+  /* --d8-face-*：点数叠在骰子正面的哪儿（按图量的：32×32 里骰子本体是 x 9~23、y 9~23，正中在 16, 16.5） */
+  .d8-654{position:fixed;left:0;top:0;z-index:72;pointer-events:none;will-change:transform,opacity;--d8-face-x:50%;--d8-face-y:52%}
+  .d8-654 img{display:block;width:100%;height:100%;image-rendering:pixelated}
+  .d8-654 b{position:absolute;left:var(--d8-face-x,50%);top:var(--d8-face-y,50%);transform:translate(-50%,-50%);
+    font:400 var(--d8-num,22px)/1 "HC",sans-serif;color:#2f2338;letter-spacing:0;-webkit-font-smoothing:none;
+    text-shadow:1px 0 0 #fff8ef,-1px 0 0 #fff8ef,0 1px 0 #fff8ef,0 -1px 0 #fff8ef}
+  .d8-654.landed b{color:#8e3b62}
+  .d8-654 i{position:absolute;left:var(--d8-face-x,50%);top:var(--d8-face-y,50%);width:6px;height:6px;margin:-3px 0 0 -3px;
+    background:#fff2b8;box-shadow:0 0 0 2px #2f2338;opacity:0}
+</style>
+
+<script>
+/* ===== 芙蕾莱特「阴晴不定」的八面骰子 =====
+   被动那一块（moodGlow635）把掷出来的点数挂在「辉光变为N层」那一条事件上（ev.fxScene = {kind:'d8', uid, n}）；
+   演出协程播到它时先调这里（UI.fxScenes.d8，协程里那一句「带场景的事件先演场景、再出浮字」），演完才出「辉光N」。
+   · 点数只认事件上的 n，演出自己不掷：翻滚时脸上跳的是写死的一串数，**不碰 Math.random** ——
+     门和 golden310 的随机数是播种的，演出多吃一个数，后面整局都会变。
+   · 等待一律走协程给的 wait（演出倍速 / 点击加速 / 按住快进都认）；动画时长按同一个折法算（dur），两边对得上。
+   · 卡不在屏上（换了屏、卡还没画出来）就不演，照常出浮字。
+   · 跟着「战斗特效」那个总闸走（v0.1.331 那一块，Game.fxLevel331）：关 → 不演，只出浮字；精简 → 不抛，只亮一下结果；完整 → 整套。
+     系统设了「减少动态效果」、玩家又没选过档位时，总闸自己会降到精简 —— 这里不另判。
+   图是 assets/dice/fairy-d8.png（PixelLab 出、照项目方图标的画法，做法见 assets/dice/README.md），这里是它的副本。 */
+(function(){
+  const D8_SRC='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACTElEQVR4AeyUL0glURTGr5aFTcaNC7tlkwsbnm2DsGxQMRi0CYogJoNFzILBaBEEmwaDosFisPlEQZMgCkajRcHik9/FbzxzvPN8zigaFL4553zn33fvvLE9vPPfp4DPG/g4N9D5o6th8dofB7Pr25dxh52du4HFhfUg0GALq/jMYi4zsMT4ICcAQqAQxYrLWpYxq6i/UIAaGCDfW3LA84rJNVtO3bMCGMAgii3g6ofLAeDbHD4cvfjNkBMwNtGfrGUQA5XEP9rpURjw4UTg06PYWnYcn++1icsJEJmyDGTwYHetwUJfA6c8tT5vY+oUZwKsKiVTdmWpN0VHDhEnF9nhImcfnB5xdlcmgEISFOF7wLNA/G3HgNxg/V/fG4HaLPngiKv9/5ZTmBNArUR0dl0RRtBsl0ey4MENUUuPSuQzW5zsEwEkKKz9GcaNp2FgDJo87C1QRo8WEzMT65EU4IveMk4K4FfKj4XF2KGRTdwM/rRKjJ6GIPzu3or/1skxg5n4HkkBvmhyaiMwUPyXq7UAFE/srwWg+GD8cbm4IpsUwPuy7w8fzopgICLsYrjruc1ALT3EAB8O3yMpgCIaaAT44vzrgBc4+epOPX5m9NAL8FXjbaEACmkE+AIL/E2QY7mvJQbki9BUQFETQ62I1PKiXs+XEsAQLwLu7/psA/sSlBagJZy+Y74vlFnOjEoCWAx+fr0LgIEvRSUBLLOLrU+uFVQWoCVnN+1h6d9M/ATFtWIrCdjtn25jKcBvZaGvqSTADysTv7mA50TdAwAA//+zgiv/AAAABklEQVQDANvbE1DMb59BAAAAAElFTkSuQmCC';
+  UI.d8Sprite654=()=>D8_SRC;
+  const SEQ=[3,6,1,8,4,7,2,5];   // 翻滚时脸上依次跳的数（固定一串，见上面第一条）
+  const speed=()=>Math.max(1,Number(Game.battleSpeedValue?.())||1);
+  // 和演出协程的 sleep 同一个折法（那一份是协程里的局部函数，拿不到）：点击加速 → 0；按住快进至少 ÷5；最短 24ms
+  const dur=ms=>Game.fxRushOn377?.()?0:Math.max(24,Math.round(ms/Math.max(speed(),Game.fxHoldOn381?.()?5:1)));
+  const reduce=()=>{try{return !!matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
+  const level=()=>Game.fxLevel331?Number(Game.fxLevel331()):(reduce()?1:2);   // 总闸那一块没装上时照它的口径兜一个
+  function unitEl(uid){
+    const k=String(uid??'');if(!k)return null;
+    const sel=(window.CSS&&CSS.escape)?CSS.escape(k):k.replace(/["\\]/g,'\\$&');
+    return document.querySelector(`#combatContent [data-fx-unit="${sel}"]`);
+  }
+  function sparks(el,ms){
+    for(const [dx,dy] of [[-30,-22],[30,-22],[-26,24],[26,24]]){
+      const s=document.createElement('i');el.appendChild(s);
+      s.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${dx}px,${dy}px) scale(.4)`,opacity:0}],{duration:ms,easing:'ease-out',fill:'forwards'});
+    }
+  }
+  UI.fxScenes=UI.fxScenes||{};
+  UI.fxScenes.d8=async function(sc,wait){
+    document.querySelectorAll('.d8-654').forEach(x=>x.remove());   // 上一颗没收干净（演出被掐过）的先收掉
+    const lv=level();
+    if(!(lv>0))return true;
+    const card=unitEl(sc&&sc.uid);
+    if(!card||UI.currentScreen!=='combat')return true;
+    const r=card.getBoundingClientRect();
+    if(!(r.width>0&&r.height>0))return true;
+    const n=Number(sc.n)||0;
+    // 32×32 的图按整数倍画（像素对齐）：卡片够宽 3 倍，窄卡（手机）2 倍
+    const k=r.width>=150?3:2,SIZE=32*k;
+    const el=document.createElement('div');
+    el.className='d8-654';el.setAttribute('aria-hidden','true');el.dataset.n=String(n);
+    el.style.width=el.style.height=SIZE+'px';el.style.setProperty('--d8-num',(k*8-2)+'px');
+    el.innerHTML=`<img src="${D8_SRC}" alt=""><b>${SEQ[0]}</b>`;
+    const face=el.querySelector('b');
+    // 落点：卡片右上角、大半截悬在卡片上沿外面 —— 只压卡片最上面一条（立绘头顶以上），不挡脸，也不挡浮字（浮字在卡片中线上）。
+    // 卡片有多宽都一样：桌面 167px 的卡放不下「立绘 + 一颗 96px 的骰子」并排，手机 80px 的更放不下。起点：立绘中间，像是她抛出去的
+    const vw=innerWidth,vh=innerHeight,cx=x=>Math.max(4,Math.min(vw-SIZE-4,x)),cy=y=>Math.max(4,Math.min(vh-SIZE-4,y));
+    const ex=cx(r.right-SIZE),ey=cy(r.top-Math.round(SIZE*.7));
+    const sx=cx(r.left+r.width/2-SIZE/2),sy=cy(r.top+r.height*.32-SIZE/2);
+    const px=(sx+ex)/2,py=cy(Math.min(sy,ey)-Math.max(36,r.height*.22));
+    const at=(x,y,sx2=1,sy2=1)=>`translate(${Math.round(x)}px,${Math.round(y)}px) scale(${sx2},${sy2})`;
+    el.style.transform=at(sx,sy);
+    document.body.appendChild(el);
+    const bail=()=>{el.remove();return false};
+    if(lv<2){
+      face.textContent=String(n);el.classList.add('landed');el.style.transform=at(ex,ey);
+      if(!await wait(520))return bail();
+    }else{
+      // 一、抛：沿一条弧线飞到落点，一路横着翻（宽度收到一条线再张开 = 绕竖轴转，不镜像，脸上的字不会反过来），点数一直在跳
+      let i=0;const tick=setInterval(()=>{face.textContent=String(SEQ[(++i)%SEQ.length])},Math.max(30,dur(60)));
+      const F=(x,y,w,o)=>({transform:at(x,y,w,1),opacity:o});
+      const a1=el.animate([F(sx,sy,.6,0),F((sx+px)/2,(sy+py)/2-10,.15,1),F(px,py,1,1),F((px+ex)/2,(py+ey)/2-8,.15,1),F(ex,ey,1,1)],
+        {duration:dur(640),easing:'linear',fill:'forwards'});
+      const ok=await wait(640);
+      clearInterval(tick);try{a1.finish()}catch(_){}
+      face.textContent=String(n);el.classList.add('landed');
+      if(!ok)return bail();
+      // 二、落：压扁一下、弹一下，结果亮出来，四颗小星往外散
+      el.animate([{transform:at(ex,ey+k*2,1.12,.84)},{transform:at(ex,ey-k*4,.96,1.06)},{transform:at(ex,ey)}],{duration:dur(300),easing:'ease-out',fill:'forwards'});
+      sparks(el,dur(520));
+      if(!await wait(600))return bail();
+    }
+    // 三、退：「辉光N」浮出来的同时淡掉（不再占演出时间）
+    const kill=()=>el.remove();
+    try{el.animate([{opacity:1},{opacity:0}],{duration:dur(380),fill:'forwards'}).finished.then(kill,kill)}catch(_){kill()}
+    setTimeout(kill,dur(380)+150);
+    return true;
+  };
 })();
 </script>
