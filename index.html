@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.663</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.665</title>
 <style>
 
   *{box-sizing:border-box}
@@ -109,6 +109,8 @@
     width:min(1040px,100%);max-height:min(700px,92vh);box-sizing:border-box;padding:18px 22px;
     background:var(--d558-bg)!important;border:3px solid var(--d558-line)!important;outline:0!important;border-radius:4px;box-shadow:4px 4px 0 var(--d558-sh)!important;
     color:var(--d558-ink)!important;font-family:"HB","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:18px;line-height:1.3;letter-spacing:0;-webkit-font-smoothing:none}
+  /* 局内（region-themed）那一层给 .modal-box 挂了 0.18s 的描边过渡：新外框换颜色时会先闪一下淡紫再变蓝灰（frame632 量到过），和旧窗那一套一样关掉 */
+  #modalBox:has(> .dlg558){transition:none!important}
   #modalBox:has(> .dlg-run558){--d558-bg:#fffef9;--d558-line:#4a5568;--d558-btnline:#687189;--d558-ink:#2b3448;--d558-muted:#5a6679;--d558-sh:rgba(43,52,72,.25);--d558-btnsh:#c7d4df}
   .dlg558{display:flex;flex-direction:column;gap:14px}
   .dlg558 button{font:inherit;letter-spacing:0;cursor:pointer;margin:0}
@@ -322,6 +324,134 @@
   /* 钮尾的三角用边框画（那个字符不在字体子集里） */
   #modalBox .ab628-go{gap:8px}
   #modalBox .ab628-go::after{content:"";width:0;height:0;border-left:7px solid currentColor;border-top:6px solid transparent;border-bottom:6px solid transparent}
+  /* 道具使用（.it664，v0.1.664 起，果糖 / 复苏之水 / 奶酪 / 护符 / 药丸 / 花 / 罗盘 / 冰灯共用）：顶上道具图标 + 「使用 X」+ 持有几个；
+     队伍那一排是休息屏那张卡（.rs582-m，样式在休息屏那一块，选择器带着 #modalBox），能点的那几张整张是钮（.rs582-pick） */
+  #modalBox:has(> .it664){width:min(1100px,100%)}
+  #modalBox .it664-ic{width:56px;height:56px;flex:0 0 56px;box-sizing:border-box;display:grid;place-items:center;background:#fff3d6;border:2px solid #e0b45a;border-radius:4px}
+  #modalBox .it664-ic .ic623{width:48px;height:48px}
+  #modalBox .it664-n{flex:none;padding:2px 10px;background:#f6f9fc;border:2px solid #d5dde8;line-height:1.2;white-space:nowrap;color:#2b3448}
+  #modalBox .it664-d{margin:0;line-height:1.45}
+  #modalBox .it664-d b{font-weight:normal;padding:0 3px;background:#fff3d6;color:#7a4b00}
+  #modalBox .it664-tip{flex:1;min-width:0;color:#5a6679}
+  #modalBox .dlg558-btn.it664-x{height:56px;padding:0 22px;font-family:"HC",sans-serif;font-size:22px}
+  /* 卡是 <button>：全局那几条 .btn / button 的渐变底、位移、描边都要压掉（它们带 !important） */
+  #modalBox .rs582-m.rs582-pick{width:100%;min-height:0;margin:0;padding:8px!important;text-align:left;font:inherit;cursor:pointer;
+    color:#2b3448!important;background:#fffef9!important;background-image:none!important;border:2px solid #9aa6b8!important;border-radius:4px!important;
+    box-shadow:2px 2px 0 #c7d4df!important;outline:0!important;transform:none!important;filter:none!important;text-shadow:none!important}
+  #modalBox .rs582-m.rs582-pick:not(:disabled):hover{background:#fff6e3!important;border-color:#e08a00!important}
+  #modalBox .rs582-m.rs582-pick:focus-visible{outline:3px solid #2f6fc4!important;outline-offset:2px}
+  #modalBox .rs582-m.rs582-pick:disabled{cursor:not-allowed;background:#f1f3f6!important;border:2px dashed #b8c2d0!important;box-shadow:none!important}
+  #modalBox .rs582-m.rs582-pick:disabled .rs582-face img{filter:grayscale(1);opacity:.55}
+  /* 「→ 多少」整段一起换行（窄卡上原来会把箭头留在上一行、数字掉到下一行） */
+  :is(#runContent,#modalBox) .rs582-to{white-space:nowrap}
+  #modalBox .rs582-note{display:inline-block;margin-left:6px;padding:0 6px;font-style:normal;line-height:1.3;white-space:nowrap;background:#eef3f8;border:2px solid #d5dde8;color:#2b3448}
+  /* 冰灯那一窗：节点一格一张卡（.option 留着给对拍器认，全局 .option 那几条带 !important 的皮压掉） */
+  #modalBox .it664-opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  /* 新窗里还带着旧类名 .option 的选项卡（对拍器认这个类名；冰灯 / 技能路线）：全局 .option 那几条皮带 !important，在这里压回 .dlg558-opt 的样子 */
+  #modalBox .dlg558 .option.dlg558-opt{position:static!important;min-height:0;padding:12px!important;
+    background:#fffef9!important;background-image:none!important;border:2px solid #9aa6b8!important;box-shadow:2px 2px 0 #c7d4df!important;
+    outline:0!important;transform:none!important;filter:none!important;border-radius:4px!important;color:#2b3448!important;text-align:left!important}
+  #modalBox .dlg558 .option.dlg558-opt:hover{background:#fff6e3!important;border-color:#e08a00!important}
+  #modalBox .dlg558 .option.dlg558-opt[aria-checked="true"]{padding:11px!important;background:#fff6e3!important;border:3px solid #e08a00!important;box-shadow:0 0 0 4px rgba(240,166,60,.3)!important}
+  #modalBox .dlg558 .option.dlg558-opt:focus-visible{outline:3px solid #2f6fc4!important;outline-offset:2px}
+  #modalBox .it664 .option.it664-node{flex-direction:row;align-items:center;gap:12px}
+  #modalBox .it664-node.it664-held{flex-direction:row;align-items:center;gap:12px}
+  #modalBox .it664-nic{width:56px;height:56px;flex:0 0 56px;box-sizing:border-box;display:grid;place-items:center;background:#eef3f8;border:2px solid #c9d3e0}
+  #modalBox .it664-nic img{width:48px;height:48px;image-rendering:pixelated}
+  #modalBox .it664-nt{min-width:0;display:flex;flex-direction:column;gap:4px}
+  #modalBox .it664-nt>b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1.1;color:#2b3448!important}
+  @media(max-width:760px){
+    #modalBox .it664-ic{width:44px;height:44px;flex-basis:44px}#modalBox .it664-ic .ic623{width:32px;height:32px}
+    #modalBox :is(.it664-head,.tu664-head) h2{font-size:26px}
+    #modalBox .it664-x{flex:1}#modalBox .it664-tip{flex:1 0 100%;order:-1}
+    #modalBox .it664 .dlg558-foot{flex-wrap:wrap;gap:8px 12px}
+    #modalBox .it664-opts{grid-template-columns:minmax(0,1fr);gap:8px}
+    /* 手机上两列放不下「4,720/11,800」（卡里只剩 110 宽）：一人一行 */
+    #modalBox .rs582-team.it664-team{grid-template-columns:minmax(0,1fr)}
+  }
+  /* 技能路线（.rc665，v0.1.665 起，UI.routeDlgHTML665）：首次技能强化 / 改变强化路线 —— 两张路线卡先选再按（和训练屏那一栏同一个做法）；技能路线重构 —— 一人一张卡 */
+  #modalBox:has(> .rc665){width:min(900px,100%)}
+  #modalBox .rc665-d{margin:0;line-height:1.45}
+  #modalBox .rc665-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+  #modalBox .rc665-oh{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;width:100%}
+  #modalBox .rc665-oh>b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1.1;color:#2b3448!important}
+  #modalBox .rc665-tag{padding:1px 8px;line-height:1.2;background:#eef3f8;border:2px solid #d5dde8;color:#2b3448}
+  #modalBox .rc665-badge{margin-left:auto;padding:1px 8px;line-height:1.2;border:2px solid #9aa6b8;color:#4a5568}
+  #modalBox .rc665-opt[aria-checked="true"] .rc665-badge{background:#e08a00;border-color:#e08a00;color:#ffffff}
+  #modalBox .rc665-opt small{line-height:1.45}
+  #modalBox .rc665-gap{flex:1}
+  #modalBox .dlg558-btn.rc665-skip{height:56px;padding:0 22px;font-family:"HC",sans-serif;font-size:22px}
+  #modalBox .rc665 .option.rc665-man{flex-direction:row;align-items:center;gap:12px}
+  #modalBox .rc665-mt{display:flex;flex-direction:column;gap:4px;min-width:0}
+  #modalBox .rc665-mt>b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1.1;color:#2b3448!important}
+  /* 一句话的提示 / 结果窗（.nt665，v0.1.665 起，UI.noticeHTML665） */
+  #modalBox:has(> .nt665){width:min(560px,100%)}
+  #modalBox .nt665-body{line-height:1.5}
+  #modalBox .nt665-body b{font-weight:normal;font-family:"HC",sans-serif;font-size:22px}
+  #modalBox .nt665 .dlg558-foot{border-top:0}
+  #modalBox .dlg558-btn.nt665-b{height:56px;padding:0 22px;font-family:"HC",sans-serif;font-size:22px}
+  #modalBox .dlg558-btn.nt665-danger{margin-right:auto;border-color:#b3261e;color:#a3201b!important;box-shadow:none}
+  #modalBox .nt665-body em{font-style:normal;padding:0 3px;background:#fff3d6;color:#7a4b00}
+  #modalBox .nt665-body small{color:var(--d558-muted)!important}
+  #modalBox .nt665-body :is(.fg448-list,.fg448-none,.fg448-cost){margin:6px 0 0;font-size:16px;opacity:1}
+  #modalBox .nt665-body .fg448-cost{color:var(--d558-muted)}
+  @media(max-width:760px){
+    #modalBox .rc665-opts{grid-template-columns:minmax(0,1fr);gap:8px}
+    #modalBox .rc665-gap{display:none}
+    #modalBox .rc665-skip,#modalBox .nt665-b{flex:1}
+    /* 「选定「四个字」」加上左边那颗在 390 宽里会差几个像素，flex-end 一挤就从左边掉出窗外 —— 放不下就各占一行 */
+    #modalBox :is(.rc665,.nt665) .dlg558-foot{flex-wrap:wrap}
+    #modalBox .rc665-head h2{font-size:26px}
+  }
+  /* 状态一览（v0.1.665 起，标题挂 .su665）：DOM 照旧平铺（外面几层往「关闭」前面插段落、对拍器逐块读），外框是上面 frame632 那一套；
+     这里把里面排成和敌人卡下面那个气泡（.sb598，稿 StatusBubble）同一套：字大一档、每一条是一张卡（左边一道红 / 蓝）。
+     外面几层补进来的段落（教主的机制 / 自身强化 / 灵力与神之子 …）包在没类名的 div 里，所以按后代写 */
+  #modalBox:has(> h2.su665){width:min(680px,100%);display:flex;flex-direction:column;gap:12px}
+  #modalBox:has(> h2.su665) > h2.su665{margin:0}
+  #modalBox:has(> h2.su665) > div:not([class]){display:flex;flex-direction:column;gap:10px}
+  #modalBox:has(> h2.su665) .status-section{margin:0;font-size:16px;font-weight:normal;letter-spacing:0;color:#5a6679}
+  #modalBox:has(> h2.su665) .status-row{margin:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px;border:2px solid #d5dde8;border-radius:4px;background:#fffef9}
+  #modalBox:has(> h2.su665) .status-row.buff{border-left:6px solid #b0455b}
+  #modalBox:has(> h2.su665) .status-row.debuff{border-left:6px solid #41689f}
+  #modalBox:has(> h2.su665) .status-row-head{gap:8px}
+  #modalBox:has(> h2.su665) .status-row-head .status{padding:0 8px;font-size:16px;line-height:1.4;border-width:2px}
+  #modalBox:has(> h2.su665) .status-row-turns{margin-left:auto;font-size:16px;color:#5a6679}
+  #modalBox:has(> h2.su665) .status-row p{margin:0;font-size:16px;line-height:1.5;color:#2b3448}
+  #modalBox:has(> h2.su665) .status-row p+p{color:#5a6679}
+  #modalBox:has(> h2.su665) .special-detail{margin:0;padding:10px 12px}
+  #modalBox:has(> h2.su665) .special-detail p{margin:4px 0 0;font-size:16px;line-height:1.5}
+  #modalBox:has(> h2.su665) .affix240-sec .affix240-counter{opacity:1;font-size:16px;margin-top:0}
+  #modalBox:has(> h2.su665) .status-empty-note{margin:0;font-size:18px;color:#5a6679}
+  #modalBox:has(> h2.su665) > .m412-foot{margin-top:0!important}
+  @media(max-width:760px){
+    #modalBox:has(> h2.su665) :is(.status-row-head .status,.status-row-turns,.status-row p,.special-detail p,.status-empty-note){font-size:15px}
+  }
+  /* 实验室「重铸成功」二选一（.lp665，v0.1.665 起）：卡是赐福三选一那一张（.bp619-card，样式在三选一那一块），两张一排；先选再按 */
+  #modalBox:has(> .lp665){width:min(900px,100%)}
+  #modalBox .lp665-d{margin:0;line-height:1.45}
+  #modalBox .lp665 .bp619-grid.lp665-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* 「暂时隐藏」那一条（Game.hideBar299）放进新外框里：钮是旧的 .btn，全局那套渐变皮带 !important，这里压回 .dlg558-btn 的样子 */
+  #modalBox .dlg558 .hide299-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:0;border:0}
+  #modalBox .dlg558 .hide299-bar .btn{height:44px;min-height:44px;padding:0 16px;box-sizing:border-box;font:inherit;font-size:18px;letter-spacing:0;
+    background:var(--d558-bg)!important;background-image:none!important;border:2px solid var(--d558-btnline)!important;border-radius:4px!important;
+    box-shadow:2px 2px 0 var(--d558-btnsh)!important;outline:0!important;color:var(--d558-ink)!important;text-shadow:none!important;transform:none!important;filter:none!important}
+  #modalBox .dlg558 .hide299-bar small{flex:1;min-width:0;font-size:16px;opacity:1;color:var(--d558-muted)!important}
+  @media(max-width:760px){
+    #modalBox .lp665 .bp619-grid.lp665-grid{grid-template-columns:minmax(0,1fr)}
+  }
+  /* 说明 / 教程（.tu664，v0.1.664 起，UI.tipHTML664）：图标格 + 标题 + 一枚「X说明」的深底牌子；正文 18 号，关键词琥珀底 */
+  #modalBox:has(> .tu664){width:min(680px,100%)}
+  #modalBox .tu664-ic{width:64px;height:64px;flex:0 0 64px;box-sizing:border-box;display:grid;place-items:center;background:#eef3f8;border:2px solid #c9d3e0;border-radius:4px}
+  #modalBox .tu664-ic img{width:48px;height:48px;image-rendering:pixelated}
+  #modalBox .dlg558 .tu664-tag{flex:none;margin:0;padding:2px 10px;font-size:18px;line-height:1.2;white-space:nowrap;background:#4a5568;color:#ffffff!important}
+  #modalBox .tu664-body{margin:0;padding:0;font-size:18px;line-height:1.6;color:#2b3448;background:none;border:0;outline:0}
+  #modalBox .tu664-body b{font-weight:normal;padding:0 3px;background:#fff3d6;color:#7a4b00}
+  #modalBox .tu664-note{margin:0;line-height:1.45;color:#5a6679}
+  #modalBox .tu664 .dlg558-foot{border-top:0}
+  @media(max-width:760px){
+    #modalBox .tu664-ic{width:56px;height:56px;flex-basis:56px}
+    #modalBox .tu664-head{flex-wrap:wrap;gap:8px 12px}
+  }
   .option{padding:13px;cursor:pointer;background:#312541}
 
   .mini-zone{height:36px;border:3px solid var(--line);outline:2px solid #65567f;position:relative;overflow:hidden;margin:16px 0;box-shadow:0 4px 0 #120d1f}
@@ -3436,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.663</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.665</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3454,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.663</div>
+          <div class="title-version">Demo v0.1.665</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -3945,7 +4075,9 @@ const SKINS=[
   {id:'fuleilait_snow_branch',char:'fuleilait',name:'枯枝白雪',owned:false},
   {id:'fuleilait_rain_mushroom',char:'fuleilait',name:'雨后蘑菇',owned:false}
 ];
-const ITEMS={potion:{name:'果糖',desc:'回复一名存活队友40%最大生命，可在冒险中随时使用。'},revive:{name:'复苏之水',desc:'队友倒下时自动消耗，回复35%最大生命；也可主动对已倒下队友使用。肉鸽难度下改为在下一个我方回合开始时才自动消耗，每回合最多一瓶（但如果全队都倒下了会立刻消耗，避免直接团灭）。自动使用可以在设置里关掉。'}};
+/* 道具回复 / 护盾的比例：说明、使用弹窗里的预览、真用的那一下都读这一张（同一个数原来在三处各写一遍）。 */
+const ITEM_PCT={potion:.4,revive:.35,charm:.25,cheese:.12};
+const ITEMS={potion:{name:'果糖',desc:`回复一名存活队友${pctText(ITEM_PCT.potion)}最大生命，可在冒险中随时使用。`},revive:{name:'复苏之水',desc:`队友倒下时自动消耗，回复${pctText(ITEM_PCT.revive)}最大生命；也可主动对已倒下队友使用。肉鸽难度下改为在下一个我方回合开始时才自动消耗，每回合最多一瓶（但如果全队都倒下了会立刻消耗，避免直接团灭）。自动使用可以在设置里关掉。`}};
 
 const REGION_DATA={
   city:{name:'明日之城',enemies:[
@@ -4180,7 +4312,7 @@ function chantCapOf(p){const c=Number(Game.chantCap?.(p));return c>0?c:3}
 function unlockHint(id){const c=CHARACTERS[id];if(c.gachaRequiresBoss&&!gachaEligible(id)){const names={shiruini:'史瑞妮',li:'戾'};return `击败${names[c.gachaRequiresBoss]||'指定Boss'}后进入扭蛋池`}return '通过扭蛋获得'}
 
 const Game={
- resetSave(){UI.modal(`<h2>重置 Demo 存档</h2><p>这会清除当前浏览器中的角色、装备和通关记录。</p><div class="row"><button class="btn danger" onclick="Game.doResetSave()">确定重置</button><button class="btn" onclick="UI.closeModal()">取消</button></div>`)},doResetSave(){localStorage.removeItem(SAVE_KEY);clearAdventureProgress();save=structuredClone(DEFAULT_SAVE);run=null;combat=null;persist();UI.closeModal();UI.showScreen('hq');UI.toast('Demo存档已重置。')},
+ resetSave(){UI.modal(UI.noticeHTML665({题:'重置 Demo 存档',句:'这会清除当前浏览器中的角色、装备和通关记录。',钮:[{字:'确定重置',点:'Game.doResetSave()',危:true},{字:'取消',点:'UI.closeModal()',主:true}]}))},doResetSave(){localStorage.removeItem(SAVE_KEY);clearAdventureProgress();save=structuredClone(DEFAULT_SAVE);run=null;combat=null;persist();UI.closeModal();UI.showScreen('hq');UI.toast('Demo存档已重置。')},
  startRun(){
    const main=save.selectedMain;
    /* v0.1.420：主角**在 run 换过去之后**才造。
@@ -4388,12 +4520,20 @@ try{
  },
  toast(msg){document.getElementById('hqNotice').textContent=msg},
  modal(html){document.getElementById('modalBox').innerHTML=html;document.getElementById('modal').classList.add('show')},closeModal(){document.getElementById('modal').classList.remove('show');if(miniTimer){clearInterval(miniTimer);miniTimer=null}},
- buyExclusive(id){const item=CHARACTERS[id].exclusive;if(!item||save.ownedExclusive.includes(item.id))return;if(save.metaCoins<item.price)return this.modal('<h2>金币不足</h2><button class="btn" onclick="UI.closeModal()">返回</button>');save.metaCoins-=item.price;save.ownedExclusive.push(item.id);save.equippedExclusive[id]=item.id;persist();this.refreshHQShop()},
- buyGear(id){const g=gearById(id);if(save.ownedGear.includes(id))return this.chooseGearOwner(id);if(save.metaCoins<g.price)return this.modal('<h2>金币不足</h2><p>购买'+g.name+'需要'+g.price+'据点金币。</p><button class="btn" onclick="UI.closeModal()">返回</button>');save.metaCoins-=g.price;save.ownedGear.push(id);persist();this.refreshHQShop();this.chooseGearOwner(id)},
- chooseGearOwner(id){this.modal(`<h2>装备${gearById(id).name}</h2><p>选择角色后才会替换原有通用装备。</p><div class="option-list">${save.unlocked.map(c=>`<button class="option" onclick="save.equippedGear['${c}']='${id}';persist();UI.closeModal();UI.refreshHQShop()"><b>${CHARACTERS[c].name}</b><br><small>当前：${gearById(save.equippedGear[c])?.name||'无通用装备'} → ${gearById(id).name}</small></button>`).join('')}</div>`)},
+ buyExclusive(id){const item=CHARACTERS[id].exclusive;if(!item||save.ownedExclusive.includes(item.id))return;if(save.metaCoins<item.price)return this.modal(this.noticeHTML665({题:'金币不足',句:`购买${item.name}需要${item.price}据点金币。`,钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));save.metaCoins-=item.price;save.ownedExclusive.push(item.id);save.equippedExclusive[id]=item.id;persist();this.refreshHQShop()},
+ buyGear(id){const g=gearById(id);if(save.ownedGear.includes(id))return this.chooseGearOwner(id);if(save.metaCoins<g.price)return this.modal(this.noticeHTML665({题:'金币不足',句:`购买${g.name}需要${g.price}据点金币。`,钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));save.metaCoins-=g.price;save.ownedGear.push(id);persist();this.refreshHQShop();this.chooseGearOwner(id)},
+ /* v0.1.665：一人一张卡（立绘 + 名字 + 「现在 → 换上」），点谁给谁装（.rc665-man 那一套卡，局外淡紫） */
+ chooseGearOwner(id){const g=gearById(id);this.modal(`<div class="dlg558 rc665 rc665-who" role="group" aria-label="装备${g.name}"><div class="dlg558-head"><h2>装备${g.name}</h2></div>`
+   +`<p class="rc665-d">选一个人换上，原来那件通用装备会被替换。</p><div class="option-list rc665-opts">`
+   +save.unlocked.map(c=>{const art=(Game.skinSprite370&&Game.skinSprite370(c))||CHARACTER_SPRITES[c]||'';
+     return `<button type="button" class="option dlg558-opt rc665-opt rc665-man" onclick="save.equippedGear['${c}']='${id}';persist();UI.closeModal();UI.refreshHQShop()"><span class="rs582-face" aria-hidden="true">${art?`<img src="${art}" alt="" draggable="false">`:''}</span>`
+       +`<span class="rc665-mt"><b>${CHARACTERS[c].name}</b><small>现在：${gearById(save.equippedGear[c])?.name||'无'} → ${g.name}</small></span></button>`}).join('')
+   +`</div><div class="dlg558-foot"><button type="button" class="dlg558-btn rc665-skip" onclick="UI.closeModal()">取消</button></div></div>`)},
  watchAdGacha(){
-   this.modal(`<div class="ad-demo-box"><h2>感谢游玩！请支持本游戏！</h2><p>当前 Demo 尚未接入正式广告服务，以下为广告奖励流程演示。</p><button id="adRewardBtn" class="btn good" disabled>观看中…</button><div style="margin-top:10px"><button class="btn small" onclick="UI.closeModal()">取消</button></div></div>`);
-   setTimeout(()=>{const b=document.getElementById('adRewardBtn');if(b){b.disabled=false;b.textContent='完成观看并免费扭蛋';b.onclick=()=>UI.finishAdGacha()}},3000);
+   /* v0.1.665：一句话那一套（UI.noticeHTML665）；主钮先挡着（aria-disabled），三秒后才点得了 */
+   this.modal(this.noticeHTML665({题:'感谢游玩！请支持本游戏！',句:'当前 Demo 尚未接入正式广告服务，以下为广告奖励流程演示。',钮:[{字:'取消',点:'UI.closeModal()'},{字:'观看中…',点:'',主:true}]}));
+   const 钮=document.querySelector('#modalBox .nt665 .dlg558-go');if(钮){钮.id='adRewardBtn';钮.setAttribute('aria-disabled','true')}
+   setTimeout(()=>{const b=document.getElementById('adRewardBtn');if(b){b.removeAttribute('aria-disabled');b.textContent='完成观看并免费扭蛋';b.onclick=()=>UI.finishAdGacha()}},3000);
  },
  finishAdGacha(){
    this.closeModal();
@@ -4407,7 +4547,7 @@ try{
      }
    },50);
  },
- gacha(useCoins,free=false){if(!free){if(useCoins){if(save.metaCoins<GACHA_RULES.coinCost)return this.modal('<h2>金币不足</h2><p>使用据点金币扭蛋需要'+GACHA_RULES.coinCost+'金币，当前持有'+save.metaCoins+'。</p><button class="btn" onclick="UI.closeModal()">返回</button>');save.metaCoins-=GACHA_RULES.coinCost}else{if(save.tickets<1)return this.modal('<h2>没有扭蛋券</h2><p>可以改用据点金币，或看广告免费扭蛋。</p><button class="btn" onclick="UI.closeModal()">返回</button>');save.tickets--}}
+ gacha(useCoins,free=false){if(!free){if(useCoins){if(save.metaCoins<GACHA_RULES.coinCost)return this.modal(this.noticeHTML665({题:'金币不足',句:`使用据点金币扭蛋需要${GACHA_RULES.coinCost}金币，当前持有${save.metaCoins}。`,钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));save.metaCoins-=GACHA_RULES.coinCost}else{if(save.tickets<1)return this.modal(this.noticeHTML665({题:'没有扭蛋券',句:'可以改用据点金币，或看广告免费扭蛋。',钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));save.tickets--}}
    let rewardId='',rewardType='',rewardChar='',rewardName='',rewardCoins=0;const locked=GACHA_CHARACTER_IDS.filter(id=>!save.unlocked.includes(id)&&gachaEligible(id));/* v0.1.461：`owned:true` 的皮肤**不进扭蛋池**。v0.1.370 的注释写着「池子里已经抽不到皮肤了」，但代码里这一行只看 `save.skins` —— 而常驻皮肤从来不写进那个数组，所以它们一直在池子里，抽到了也只是重复通知一次「获得皮肤」。两张的时候只是个小瑕疵；v0.1.461 一次加到 13 张之后，这一支会**排在金币之前**连中十一次空，所以在这一版一并按注释里说的改回去。将来接通行证/扭蛋时：把新皮肤的 `owned` 写成 false，它自己就回到池子里。 */
    const unownedSkins=SKINS.filter(s=>!s.owned&&!save.skins.includes(s.id)&&save.unlocked.includes(s.char));
    const r=Math.random();if(locked.length&&r<GACHA_RULES.charRate){const id=weightedPick(locked.map(id=>({id,weight:GACHA_RULES.weight(id)}))).id;save.unlocked.push(id);rewardId=id;rewardType='char'}
@@ -5171,14 +5311,55 @@ Object.assign(UI,{
    if(run?.pendingRouteUpgrade?.source==='training'&&run?.inlineView?.type==='training'){
      run.routePick577=null;return this.openTraining();
    }
-   const info=newSkillInfo(p.charId);this.modal(`<h2>${p.name} · 首次技能强化</h2><p>选一条路线，这一局都按它强化。</p><div class="option-list">${options.map(i=>{const r=info.routes[i];return `<button class="option" onclick="UI.chooseRoute('${p.uid}',${i})"><b>${r.name}</b>　${r.tag}<br><small>${newSkillInfo(p.charId).routes[i].desc}</small></button>`}).join('')}</div>${run.pendingRouteUpgrade?.source==='free'?'':`<button class="btn small" onclick="UI.cancelRouteChoice()">暂不强化</button>`}`)},
+   /* v0.1.665：窗照训练屏那一栏的做法 —— 先选一条（选中的卡琥珀框），再按「选定「X」」（UI.routeDlgHTML665） */
+   const k=`first:${p.uid}:${options.join(',')}`;if(this.route665?.k!==k)this.route665={k,sel:null};
+   const sel=this.route665.sel;
+   this.modal(this.routeDlgHTML665({p,题:`${p.name} · 首次技能强化`,句:`「${activeDisplayName(p)}」选一条路线，这一局都按它强化。`,选项:options,sel,
+     点:i=>`UI.chooseRoute('${p.uid}',${i})`,退:run.pendingRouteUpgrade?.source==='free'?null:{字:'暂不强化',点:'UI.cancelRouteChoice()'}}))},
+ /* 技能路线那几窗共用（v0.1.665，.rc665）：顶上立绘 + 标题、一句话、两张路线卡（.option 留着 —— 对拍器 godot/spec/training.js / chestui.js 认它）、
+    窗底「退」那一颗 + 主钮。路线卡点一下是选中（UI.routePick665 记下来再把这一窗重画一遍），主钮才真选。
+    o：{p, 题, 句, 选项（路线下标）, sel, 点（i => 选定的 onclick）, 退（{字, 点} 或 null）} */
+ routeDlgHTML665(o){const p=o.p,info=newSkillInfo(p.charId)||{},sel=Number.isFinite(o.sel)?o.sel:null;
+   const art=(Game.skinSprite370&&Game.skinSprite370(p.charId))||CHARACTER_SPRITES[p.charId]||'';
+   const 卡=o.选项.map(i=>{const r=(info.routes||[])[i]||{},on=sel===i;
+     return `<button type="button" class="option dlg558-opt rc665-opt" role="radio" aria-checked="${on}" onclick="UI.routePick665(${i})">`
+       +`<span class="rc665-oh"><b>${r.name||''}</b><span class="rc665-tag">${r.tag||''}</span><span class="rc665-badge">${on?'已选':'选择'}</span></span>`
+       +`<small>${r.desc||''}</small></button>`}).join('');
+   const 名=sel!=null?((info.routes||[])[sel]?.name||''):'';
+   return `<div class="dlg558 dlg-run558 rc665" role="group" aria-label="${o.题}">`
+     +`<div class="dlg558-head rc665-head"><span class="rs582-face rc665-face" aria-hidden="true">${art?`<img src="${art}" alt="" draggable="false">`:''}</span><h2>${o.题}</h2></div>`
+     +`<p class="rc665-d">${o.句}</p>`
+     +`<div class="option-list rc665-opts" role="radiogroup" aria-label="强化路线">${卡}</div>`
+     +`<div class="dlg558-foot">${o.退?`<button type="button" class="dlg558-btn rc665-skip" onclick="${o.退.点}">${o.退.字}</button>`:''}<span class="rc665-gap"></span>`
+     +`<button type="button" class="dlg558-go" aria-disabled="${sel==null}" onclick="${sel==null?'':o.点(sel)}">${sel==null?'选 1 条':`选定「${名}」`}</button></div></div>`},
+ routePick665(i){const r=this.route665;if(!r)return;r.sel=i;const [mode,uid]=r.k.split(':');
+   if(mode==='change')return this.chooseNewRoute(uid);
+   const pend=run?.pendingRouteUpgrade,p=run?.party?.find(x=>x.uid===uid);if(pend&&p)this.showRouteChoice(p,pend.options)},
+ /* 一句话的提示 / 结果窗（v0.1.665，.nt665）：标题 + 一段话 + 窗底的钮。局内（跑局 / 战斗屏开着）用蓝灰那一套，局外用淡紫。
+    o：{题, 句（HTML）, 尾（正文和窗底之间再挂一块，「暂时隐藏」那一条用它）, 钮（[{字, 点, 主（琥珀主钮）, 危（红字描边，会丢东西的那一颗）}]，缺省一颗「知道了」）} */
+ noticeHTML665(o){const 局内=!!document.querySelector('#screen-run.active,#screen-combat.active');
+   const 钮=(o.钮&&o.钮.length?o.钮:[{字:'知道了',点:'UI.closeModal()',主:true}])
+     .map(b=>`<button type="button" class="${b.主?'dlg558-go':'dlg558-btn nt665-b'}${b.危?' nt665-danger':''}" onclick="${b.点}">${b.字}</button>`).join('');
+   return `<div class="dlg558${局内?' dlg-run558':''} nt665" role="group" aria-label="${String(o.题).replace(/"/g,'&quot;')}">`
+     +`<div class="dlg558-head"><h2>${o.题}</h2></div><div class="nt665-body">${o.句}</div>${o.尾||''}`
+     +`<div class="dlg558-foot">${钮}</div></div>`},
  cancelRouteChoice(){const pend=run?.pendingRouteUpgrade,source=pend?.source;run.pendingRouteUpgrade=null;this.closeModal();if(source==='chest')this.renderRun();/* v0.1.509：商店的强化许可点「暂不强化」= 这一次不买 —— 退钱、那一格放回货架（原来钱扣了、许可也没了） */if(source==='shop'){const o=run.shopStock?.[pend.shopIndex];if(o&&o.type==='upgrade'&&o.sold){run.coins+=o.price;o.sold=false}this.renderRunShop()}},
  openTraining(){if(run.inlineView?.type!=='training')run.trainingFeedback='';run.inlineView={type:'training'};this.renderRun()},
  buyRunStock(i){const o=run.shopStock[i];if(!o||o.sold||run.coins<o.price)return;if(o.type==='recruit'&&run.party.length>=Game.partyCap216()){this.partyFull629({charId:o.charId,price:o.price,go:uid=>UI.confirmRecruitReplace(i,uid),out:{label:'不买了',go:'UI.closeModal()'}});return}/* v0.1.509：重构没有人可改（队里没人选过路线）就不收钱 —— 原来先扣钱、再说「暂时无法重构」，72 金币白给 */if(o.type==='reroute'&&!run.party.some(p=>!p.temporaryBattles&&p.skillRoute!=null)){this.chooseRerouteCharacter();return}run.coins-=o.price;o.sold=true;if(o.type==='recruit'||o.type==='guest'){const joined=this.addPartner(o.charId);this.renderRunShop();if(joined)this.joined629(joined,this.recruitSummary(joined));return}if(o.type==='item')run.inventory[o.id]=(run.inventory[o.id]||0)+1;if(o.type==='upgrade'){const p=pick(run.party.filter(p=>!p.temporaryBattles&&newSkillLevel(p)<5));this.renderRunShop();if(p)this.requestFreeUpgrade(p,'shop');/* v0.1.509：首次强化的二选一里点「暂不强化」要能退回来（见 cancelRouteChoice），记下是货架哪一格 */if(run.pendingRouteUpgrade?.source==='shop')run.pendingRouteUpgrade.shopIndex=i;return}if(o.type==='reroute'){this.renderRunShop();this.chooseRerouteCharacter();return}this.renderRunShop()},
- requestFreeUpgrade(p,source='shop'){ensureNewMember(p);if(p.activeSkillLevel>=5)return;if(p.skillRoute==null){let options;if(source==='chest'&&run?.chestReward?.type==='upgrade'){const draft=run.chestReward.upgradeDraft;if(draft?.uid===p.uid&&Array.isArray(draft.options)&&draft.options.length===ROUTE_PICK)options=draft.options.slice();else{options=shuffle([0,1,2]).slice(0,ROUTE_PICK);run.chestReward.upgradeDraft={uid:p.uid,options:options.slice()}}}else options=shuffle([0,1,2]).slice(0,ROUTE_PICK);run.pendingRouteUpgrade={uid:p.uid,cost:0,options,source};this.showRouteChoice(p,options)}else{const old=p.activeSkillLevel;this.applyNewUpgrade(p);const msg=`<b>${p.name} · ${activeDisplayName(p)}</b> Lv.${old} → Lv.${p.activeSkillLevel}<br>${upgradeChangeText(p,old,p.activeSkillLevel)}`;if(source==='chest'){run.chestReward=null;this.closeModal();Game.completeNode(msg)}else this.modal(`<h2>技能强化完成</h2><p>${msg}</p><button class="btn" onclick="UI.closeModal()">继续</button>`)}},
- chooseRerouteCharacter(){const list=run.party.filter(p=>!p.temporaryBattles&&p.skillRoute!=null);if(!list.length){this.modal('<h2>暂时无法重构</h2><p>队伍里还没有已经选择强化路线的角色。</p><button class="btn" onclick="UI.closeModal()">返回</button>');return}this.modal(`<h2>技能路线重构</h2><p>选择角色。改变路线后保留当前技能等级。</p><div class="option-list">${list.map(p=>`<button class="option" onclick="UI.chooseNewRoute('${p.uid}')"><b>${p.name}</b><br><small>当前：${routeFor(p).name} Lv.${p.activeSkillLevel}</small></button>`).join('')}</div>`)},
- chooseNewRoute(uidx){const p=run.party.find(x=>x.uid===uidx);if(!p||p.skillRoute==null)return;const info=newSkillInfo(p.charId),choices=[0,1,2].filter(i=>i!==p.skillRoute);this.modal(`<h2>${p.name} · 改变强化路线</h2><p>当前Lv.${p.activeSkillLevel}会完整继承。</p><div class="option-list">${choices.map(i=>`<button class="option" onclick="UI.confirmNewRoute('${p.uid}',${i})"><b>${info.routes[i].name}</b><br><small>${newSkillInfo(p.charId).routes[i].desc}</small></button>`).join('')}</div>`)},
- confirmNewRoute(uidx,route){const p=run.party.find(x=>x.uid===uidx);if(!p)return;p.skillRoute=route;this.closeModal();this.renderRunShop();this.modal(`<h2>路线重构完成</h2><p>${p.name}现在使用「${routeFor(p).name}」Lv.${p.activeSkillLevel}，等级已继承。</p><button class="btn" onclick="UI.closeModal()">继续</button>`)},
+ requestFreeUpgrade(p,source='shop'){ensureNewMember(p);if(p.activeSkillLevel>=5)return;if(p.skillRoute==null){let options;if(source==='chest'&&run?.chestReward?.type==='upgrade'){const draft=run.chestReward.upgradeDraft;if(draft?.uid===p.uid&&Array.isArray(draft.options)&&draft.options.length===ROUTE_PICK)options=draft.options.slice();else{options=shuffle([0,1,2]).slice(0,ROUTE_PICK);run.chestReward.upgradeDraft={uid:p.uid,options:options.slice()}}}else options=shuffle([0,1,2]).slice(0,ROUTE_PICK);run.pendingRouteUpgrade={uid:p.uid,cost:0,options,source};this.showRouteChoice(p,options)}else{const old=p.activeSkillLevel;this.applyNewUpgrade(p);const msg=`<b>${p.name} · ${activeDisplayName(p)}</b> Lv.${old} → Lv.${p.activeSkillLevel}<br>${upgradeChangeText(p,old,p.activeSkillLevel)}`;if(source==='chest'){run.chestReward=null;this.closeModal();Game.completeNode(msg)}else this.modal(this.noticeHTML665({题:'技能强化完成',句:msg,钮:[{字:'继续',点:'UI.closeModal()',主:true}]}))}},
+ chooseRerouteCharacter(){const list=run.party.filter(p=>!p.temporaryBattles&&p.skillRoute!=null);if(!list.length){this.modal(this.noticeHTML665({题:'暂时无法重构',句:'队伍里还没有人选过强化路线。',钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));return}
+   /* v0.1.665：一人一张卡（立绘 + 名字 + 现在的路线和等级），点谁就去改谁（.option 留着给对拍器认） */
+   this.modal(`<div class="dlg558 dlg-run558 rc665 rc665-who" role="group" aria-label="技能路线重构"><div class="dlg558-head"><h2>技能路线重构</h2></div>`
+     +`<p class="rc665-d">选一个人换路线，现在的等级原样保留。</p><div class="option-list rc665-opts">`
+     +list.map(p=>{const art=(Game.skinSprite370&&Game.skinSprite370(p.charId))||CHARACTER_SPRITES[p.charId]||'';
+       return `<button type="button" class="option dlg558-opt rc665-opt rc665-man" onclick="UI.chooseNewRoute('${p.uid}')"><span class="rs582-face" aria-hidden="true">${art?`<img src="${art}" alt="" draggable="false">`:''}</span>`
+         +`<span class="rc665-mt"><b>${p.name}</b><small>现在：${routeFor(p).name} Lv.${p.activeSkillLevel}</small></span></button>`}).join('')
+     +`</div><div class="dlg558-foot"><button type="button" class="dlg558-btn rc665-skip" onclick="UI.closeModal()">取消</button></div></div>`)},
+ chooseNewRoute(uidx){const p=run.party.find(x=>x.uid===uidx);if(!p||p.skillRoute==null)return;const choices=[0,1,2].filter(i=>i!==p.skillRoute);
+   const k=`change:${p.uid}:${choices.join(',')}`;if(this.route665?.k!==k)this.route665={k,sel:null};
+   this.modal(this.routeDlgHTML665({p,题:`${p.name} · 改变强化路线`,句:`现在是「${routeFor(p).name}」Lv.${p.activeSkillLevel}，换过去等级原样保留。`,选项:choices,sel:this.route665.sel,
+     点:i=>`UI.confirmNewRoute('${p.uid}',${i})`,退:{字:'换别人',点:'UI.chooseRerouteCharacter()'}}))},
+ confirmNewRoute(uidx,route){const p=run.party.find(x=>x.uid===uidx);if(!p)return;p.skillRoute=route;this.route665=null;this.closeModal();this.renderRunShop();this.modal(this.noticeHTML665({题:'路线重构完成',句:`${p.name}现在是「${routeFor(p).name}」Lv.${p.activeSkillLevel}，等级原样保留。`,钮:[{字:'继续',点:'UI.closeModal()',主:true}]}))},
  claimChest(type,arg){if(!run||run.pendingNode!=='chest'||!run.chestReward)return;const r=run.chestReward;run.chestReward=null;if(type==='partner'||type==='guest'){const joined=this.addPartner(r.charId);Game.completeNode(type==='guest'?`${CHARACTERS[r.charId].name}将同行三场战斗。`:`${this.recruitSummary(joined)}`)}else if(type==='coins'){run.coins+=45;Game.completeNode('获得45金币。')}else if(type==='upgrade'){const candidates=run.party.filter(p=>!p.temporaryBattles&&newSkillLevel(p)<5);if(!candidates.length){Game.completeNode('队伍技能均已满级，本次强化许可转化为20金币。');run.coins+=20}else this.requestFreeUpgrade(pick(candidates),'chest')}else if(type==='item'){const ex=Number(Game.itemGainExtra431?.(r.itemId,1))||0;run.inventory[r.itemId]=(run.inventory[r.itemId]||0)+1+ex;Game.completeNode(`获得${ITEMS[r.itemId].name}${ex?`×${1+ex}`:''}。`)}},
  renderRunView(view){
    if(view.type==='training'){const feedback=run.trainingFeedback?`<div class="feedback-box">${run.trainingFeedback}</div>`:'';const cards=run.party.filter(p=>!p.temporaryBattles).map(p=>{ensureNewMember(p);const info=newSkillInfo(p.charId),lv=newSkillLevel(p),cost=10+(lv-1)*4,r=routeFor(p);return `<div class="card"><div class="row space"><b>${p.name} Lv.${p.level}</b><span>可用经验 ${p.xp}</span></div><div class="skill-list"><div class="skill-row"><b>${activeDisplayName(p)} Lv.${lv}</b><br>${activeDisplayDesc(p)}<span class="training-preview">${newSkillGrowthText(p)}</span><div class="row space" style="margin-top:6px"><span>${lv>=5?'已满级':'消耗 '+cost+' 经验'}</span><button class="btn small" ${lv>=5||p.xp<cost?'disabled':''} onclick="UI.trainSkill('${p.uid}')">强化</button></div></div><div class="skill-row"><b>被动「${info?.passive.name||'无'}」</b><br>${info?.passive.desc||''}</div></div></div>`}).join('');return `<div class="run-view"><div class="run-view-head"><div><h2>训练</h2><p>首次强化会随机出现2条路线并选择1条；之后固定沿该路线升级，技能满级Lv.5。</p></div><button class="btn primary small" onclick="Game.completeNode('完成训练，队伍继续前进。')">结束</button></div>${feedback}<div class="training-cards">${cards}</div></div>`}
@@ -6376,11 +6557,11 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     // 弹窗只剩一句「当前没有需要治疗的存活角色」，果糖直接用不出去 ——
     // 但「发动一次治疗」本身是有意义的（星弦风之灵加护之靴、赛斯看穿这类解除条件按
     // 治疗次数算），玩家被挡住的是一个战术动作，不只是几点血。
-    if(id==='potion')UI.modal(`<h2>使用果糖</h2><p>可在战斗内外随时回复40%最大生命。满血时也可以使用（用于触发「本回合治疗N次」这类解除条件）。</p><div class="option-list">${run.party.filter(p=>p.hp>0).map(p=>`<button class="option" onclick="Game.usePotion('${p.uid}')">${p.name}：${fmtCombat(p.hp)}/${fmtCombat(p.maxHp)}${p.hp>=p.maxHp?'（已满血）':''}</button>`).join('')||'<div class="notice">当前没有存活角色。</div>'}</div><button class="btn small" onclick="UI.closeModal()">取消</button>`);
+    if(id==='potion')UI.modal(UI.itemUseHTML664('potion'));   // 窗画在 v0.1.120 那一块（UI.itemUseHTML664，v0.1.664 起）
   };
   Game.usePotion=function(uidx){
     const p=run?.party?.find(x=>x.uid===uidx);if(!p||(run.inventory?.potion||0)<=0||p.hp<=0)return;   // v0.1.482：满血也能用（弹窗的话，v0.1.244）
-    run.inventory.potion--;const before=p.hp;this.heal(p,p.maxHp*.4);const healed=p.hp-before;
+    run.inventory.potion--;const before=p.hp;this.heal(p,p.maxHp*ITEM_PCT.potion);const healed=p.hp-before;
     if(combat){
       combat.fxQueue=[];this.beginCombatAction?.(p.name,'果糖',ITEMS.potion.desc,'skill');this.log(`${p.name}使用果糖，回复${healed}点生命。`);this.attachLastCombatFx?.(p.uid,`+${healed}`,'heal','果糖');this.endCombatAction?.();UI.closeModal();UI.renderCombat();UI.playCombatFxQueue();
     }else{
@@ -7266,7 +7447,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
   };
   UI.chooseRoute=function(uidx,route){
     const p=run.party.find(x=>x.uid===uidx),pending=run.pendingRouteUpgrade;if(!p||!pending||pending.uid!==uidx||!pending.options.includes(route))return;ensureTeamXp();
-    if(pending.cost&&!spendTeamXp(p,pending.cost))return;const source=pending.source;p.skillRoute=route;this.applyNewUpgrade(p);run.pendingRouteUpgrade=null;
+    if(pending.cost&&!spendTeamXp(p,pending.cost))return;const source=pending.source;p.skillRoute=route;this.route665=null;this.applyNewUpgrade(p);run.pendingRouteUpgrade=null;
     const msg=`<b>${p.name}的主动技能变为「${routeFor(p).name}」并升至Lv.${p.activeSkillLevel}</b><br>${activeDisplayDesc(p)}`;run.trainingFeedback=msg;this.closeModal();if(source==='training'){run.trainingFocusUid=p.uid;this.openTraining();}else if(source==='chest'){run.chestReward=null;Game.completeNode(msg)}else this.renderRunShop();
   };
   UI.trainPassive=function(uidx){
@@ -9079,7 +9260,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.482：原来还要 `!p.revived` —— 这面旗从来不复位，于是每个人**一整局**只自动复活一次，
     // 文案「队友倒下时自动消耗」里没有这一条。站起来那一刻清状态（Game.reviveWipe482）。
     if(p.hp<=0&&run.inventory.revive>0&&!p.noRevive&&!combat?._sealRevive&&Game.autoReviveOn483?.()!==false){
-      run.inventory.revive--;p.revived=true;p.hp=Math.round(p.maxHp*.35);
+      run.inventory.revive--;p.revived=true;p.hp=Math.round(p.maxHp*ITEM_PCT.revive);
       this.log(`复苏之水使${p.name}重新站起。`);
       Game.reviveWipe482?.(p);
     }
@@ -10098,8 +10279,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(id!=='revive')return useItem116(id);
     if(!run||(run.inventory?.revive||0)<=0||combat?.busy)return;
 
-    const dead=(run.party||[]).filter(p=>p.hp<=0&&!p.noRevive);
-    UI.modal(`<h2>使用复苏之水</h2><p>选择一名已倒下的队友，使其恢复35%最大生命。${combat?'<br>主动使用道具不会消耗本回合主动技能。':''}</p><div class="option-list">${dead.map(p=>`<button class="option" onclick="Game.useRevive('${p.uid}')">${p.name}：已倒下</button>`).join('')||'<div class="notice">当前没有已倒下的角色。</div>'}</div><button class="btn small" onclick="UI.closeModal()">取消</button>`);
+    UI.modal(UI.itemUseHTML664('revive'));   // 窗画在 v0.1.120 那一块（UI.itemUseHTML664，v0.1.664 起）
   };
 
   Game.useRevive=function(uidx){
@@ -10108,7 +10288,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!p||p.hp>0)return;
 
     run.inventory.revive--;
-    const restored=Math.max(1,Math.round(p.maxHp*.35));
+    const restored=Math.max(1,Math.round(p.maxHp*ITEM_PCT.revive));
     p.hp=Math.min(p.maxHp,restored);
 
     if(combat){
@@ -10124,7 +10304,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       UI.renderCombat();
       UI.playCombatFxQueue();
     }else{
-      run.itemFeedback=`${p.name}使用复苏之水重新站起，恢复35%最大生命。`;
+      run.itemFeedback=`${p.name}使用复苏之水重新站起，恢复${pctText(ITEM_PCT.revive)}最大生命。`;
       UI.closeModal();
       UI.renderRun();
       saveAdventureProgress?.();
@@ -10496,8 +10676,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
 
   Object.assign(ITEMS,{
-    charm:{name:'一次性护符',desc:'选择1名存活角色，获得相当于25%最大生命的护盾。'},
-    cheese:{name:'幻想奶酪',desc:'全队存活角色回复12%最大生命。'},
+    charm:{name:'一次性护符',desc:`选择1名存活角色，获得相当于${pctText(ITEM_PCT.charm)}最大生命的护盾。`},
+    cheese:{name:'幻想奶酪',desc:`全队存活角色回复${pctText(ITEM_PCT.cheese)}最大生命。`},
     unstable_pill:{name:'不稳定药丸',desc:'仅战斗中使用。选择1名角色，本回合造成伤害+30%；行动结束后失去15%最大生命。'},
     heaven_flower:{name:'天堂之花',desc:'仅战斗中使用。选择1名角色，解除全部异常状态。'},
     // v0.1.246：仅地图上使用。把「这一步只能沿着连线走」这条约束解开一次。
@@ -10559,7 +10739,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!p||p.hp>0||!run||(run.inventory.revive||0)<=0)return false;
     if(p.noRevive||combat?._sealRevive)return false;   // 「无法复活」不消耗、也不触发复苏之水
     if(Game.autoReviveOn483?.()===false)return false;   // v0.1.483：设置里关掉了自动使用
-    run.inventory.revive--;p.revived=true;p.hp=Math.max(1,Math.round(p.maxHp*.35));Game.reviveWipe482?.(p);return true;
+    run.inventory.revive--;p.revived=true;p.hp=Math.max(1,Math.round(p.maxHp*ITEM_PCT.revive));Game.reviveWipe482?.(p);return true;
   }
   function directLoss120(p,amount){
     if(!p)return {lost:0,revived:false};
@@ -12705,23 +12885,66 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // tab 上那个数：身上的件数（和原来「道具 · N 件」同一个数法）
   UI.itemCount603=function(){if(!run)return 0;return ITEM_ORDER_V120.reduce((a,id)=>a+Math.max(0,Number(run.inventory?.[id])||0),0)};
 
+  /* 道具使用那一窗（v0.1.664）：原来是「标题 + 一句说明 + 一列『喵酒：4,720/11,800』的文字钮」，
+     换成照稿画的那一套 —— 顶上道具图标 + 名字 + 身上几个；一句说明；队伍那一排（休息屏那张卡，UI.memberCard582）。
+     点谁就用在谁身上；用不了的那几张灰着、照样摆出来（果糖 / 护符 / 药丸 / 花：倒下的；复苏之水：站着的）——
+     玩家要看的是「谁最缺」，只列能点的那几个，比不出来。
+     血条上浅色那一段是用完之后的血：回血走 Game.healPreview525（和真回的同一条路，v0.1.525 那一层算的就是它），
+     复苏之水是直接设血、不过回复那几层，就照它自己那个数。
+     群体的那一种（奶酪）卡不能点，窗底一颗「使用」。
+     果糖 / 复苏之水的使用入口在更里面那两层（v0.1.0 / v0.1.117），它们也调这一份。 */
+  const 数664=v=>fmtCombat(Math.round(Number(v)||0));
+  // 天堂之花解得掉的那些：减益表里除了说明写着「无法被…道具解除」的两种（压制、死亡诅咒）—— 真用（v0.1.482）和窗里的「异常 N 个」读同一份
+  const flowerClears664=()=>[...(UI.STATUS_DEBUFFS||[])].filter(k=>k!=='suppress'&&k!=='deathCurse');
+  const USE664={
+    potion:{点:u=>`Game.usePotion('${u}')`,提:'满血也能用：算一次治疗。',
+      预:p=>({后:p.hp+(Game.healPreview525?.(p,p.maxHp*ITEM_PCT.potion)||0),注:p.hp>=p.maxHp?'满血':''})},
+    revive:{倒:true,点:u=>`Game.useRevive('${u}')`,句:()=>`让一名倒下的队友站起来，回复${pctText(ITEM_PCT.revive)}最大生命。`,
+      预:p=>p.noRevive?{注:'无法复活'}:{后:Math.max(1,Math.round(p.maxHp*ITEM_PCT.revive))}},
+    charm:{点:u=>`Game.useV120TargetItem('charm','${u}')`,预:p=>({注:`护盾 +${数664(p.maxHp*ITEM_PCT.charm)}`})},
+    unstable_pill:{点:u=>`Game.useV120TargetItem('unstable_pill','${u}')`},
+    heaven_flower:{点:u=>`Game.useV120TargetItem('heaven_flower','${u}')`,
+      预:p=>{const n=flowerClears664().filter(k=>p.statuses?.[k]).length;return {注:n?`异常 ${n} 个`:'没有异常'}}},
+    cheese:{群:true,预:p=>({后:p.hp+(Game.healPreview525?.(p,Math.round(p.maxHp*ITEM_PCT.cheese))||0)})}
+  };
+  // 顶上那一行：图标 + 「使用 X」+ 身上几个。罗盘 / 冰灯那两窗（v0.1.246 / 285，不选人）也用这一行
+  UI.itemHead664=function(id,题){
+    const n=Math.max(0,Number(run?.inventory?.[id])||0);
+    return `<div class="dlg558-head it664-head"><span class="it664-ic" aria-hidden="true">${UI.iconImg623?.('item',id)||''}</span>`
+      +`<h2>${题||'使用'+itemName120(id)}</h2><span class="it664-n">持有 ${n}</span></div>`;
+  };
+  UI.itemUseHTML664=function(id){
+    const d=USE664[id];if(!d||!run)return '';
+    const 能=p=>d.倒?(p.hp<=0&&!p.noRevive):p.hp>0;
+    const 队=(run.party||[]).map(p=>{
+      const o=Object.assign({},能(p)&&d.预?d.预(p):{});
+      if(!d.倒&&p.hp<=0)delete o.注;
+      // 点得了的那几张另挂 .option：对拍器 godot/spec/mapitem.js 按「第几个 .option」点人，原来那一列只列点得了的人，这样第几个还是同一个人
+      if(!d.群)o.钮={点:d.点(p.uid),关:!能(p),类:能(p)?'option':''};
+      else if(!能(p))delete o.后;
+      return UI.memberCard582(p,o);
+    }).join('');
+    const 有=(run.party||[]).some(能);
+    const 提=!有?(d.倒?'现在没有倒下的队友。':'现在没有站着的队友。')
+      :combat?'用道具不占这回合的出手。':(d.群?'浅色那一段是用完之后的血。':(d.提||'点一名队友使用。'));
+    return `<div class="dlg558 dlg-run558 it664" role="group" aria-label="使用${esc120(itemName120(id))}">`
+      +UI.itemHead664(id)
+      +`<p class="it664-d">${d.句?d.句():ITEMS[id].desc}</p>`
+      +`<div class="rs582-team it664-team">${队}</div>`
+      +`<div class="dlg558-foot"><span class="it664-tip">${提}</span>`
+      +`<button type="button" class="dlg558-btn it664-x" onclick="UI.closeModal()">取消</button>`
+      +(d.群?`<button type="button" class="dlg558-go"${有?'':' aria-disabled="true"'} onclick="${有?'Game.useCheese219()':''}">使用</button>`:'')
+      +`</div></div>`;
+  };
+
   const useItem119=Game.useItem.bind(Game);
   Game.useItem=function(id){
     ensureRun120();if(id==='potion'||id==='revive')return useItem119(id);if(!ITEMS[id]||(run.inventory[id]||0)<=0||combat?.busy)return;
     // v0.1.219：群体道具改成先弹确认。它一按就整队生效、没有选目标这一步，
     // 原来点错了直接就没了。确认之后走 Game.useCheese219 真正结算。
-    if(id==='cheese'){
-      const list=run.party.filter(p=>p.hp>0);
-      const rows=list.map(p=>`<div class="notice">${p.name}　${fmtCombat(p.hp)}/${fmtCombat(p.maxHp)}　→ +${fmtCombat(Math.min(Math.round(p.maxHp*.12),Math.max(0,p.maxHp-p.hp)))}</div>`).join('');
-      UI.modal(`<h2>使用幻想奶酪</h2><p>${ITEMS.cheese.desc}</p>${rows||'<div class="notice">当前没有存活角色。</div>'}`
-        +`<div class="row"><button class="btn primary" ${list.length?'':'disabled'} onclick="Game.useCheese219()">使用</button>`
-        +`<button class="btn small" onclick="UI.closeModal()">取消</button></div>`);
-      return;
-    }
+    if(id!=='cheese'&&!USE664[id])return;
     if((id==='unstable_pill'||id==='heaven_flower')&&!combat)return;
-    const candidates=(id==='charm'?run.party.filter(p=>p.hp>0):run.party.filter(p=>p.hp>0));
-    const title=itemName120(id),desc=ITEMS[id].desc;
-    UI.modal(`<h2>使用${title}</h2><p>${desc}</p><div class="option-list">${candidates.map(p=>`<button class="option" onclick="Game.useV120TargetItem('${id}','${p.uid}')"><b>${p.name}</b><br><small>${p.hp}/${p.maxHp}｜护盾 ${Math.round(p.shield||0)}</small></button>`).join('')}</div><button class="btn small" onclick="UI.closeModal()">取消</button>`);
+    UI.modal(UI.itemUseHTML664(id));
   };
   // 群体治疗类道具的正确演出流程（和 Game.usePotion 完全一致）：
   //   清 fxQueue → beginCombatAction → 逐个 log + attachLastCombatFx → endCombatAction
@@ -12736,7 +12959,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     run.inventory.cheese--;
     const before=new Map(list.map(p=>[p.uid,Number(p.hp)||0]));
     if(combat){combat.fxQueue=[];this.beginCombatAction?.('幻想奶酪','幻想奶酪',ITEMS.cheese.desc,'skill')}
-    for(const p of list)this.heal(p,Math.round(p.maxHp*.12));
+    for(const p of list)this.heal(p,Math.round(p.maxHp*ITEM_PCT.cheese));
     let total=0;
     for(const p of list){
       const got=(Number(p.hp)||0)-(before.get(p.uid)||0);
@@ -12745,7 +12968,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       // v0.1.431：同上，幻想奶酪的群体回复也漏了来源标签。
       if(combat){this.log(`${p.name}回复${got}点生命。`);this.attachLastCombatFx?.(p.uid,`+${got}`,'heal','幻想奶酪')}
     }
-    setFeedback120(`幻想奶酪：全队存活角色恢复12%最大生命（共 ${fmtCombat(total)}）。`);
+    setFeedback120(`幻想奶酪：全队存活角色恢复${pctText(ITEM_PCT.cheese)}最大生命（共 ${fmtCombat(total)}）。`);
     UI.closeModal();
     if(combat){this.endCombatAction?.();UI.renderCombat();UI.playCombatFxQueue()}
     else UI.renderRun();
@@ -12754,7 +12977,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 
   Game.useV120TargetItem=function(id,uidx){
     const p=run?.party?.find(x=>x.uid===uidx);if(!p||p.hp<=0||(run.inventory[id]||0)<=0||combat?.busy)return;run.inventory[id]--;
-    if(id==='charm'){const gain=Math.round(p.maxHp*.25);p.shield=(p.shield||0)+gain;this.noteShield?.(p,gain);setFeedback120(`${p.name}获得${gain}护盾。`)}
+    if(id==='charm'){const gain=Math.round(p.maxHp*ITEM_PCT.charm);p.shield=(p.shield||0)+gain;this.noteShield?.(p,gain);setFeedback120(`${p.name}获得${gain}护盾。`)}
     // v0.1.244：可叠加。原本只记一个「本回合」标记，吃第二颗除了多挨一次反噬之外
     // 没有任何收益 —— 玩家看到的是「吃两颗和吃一颗伤害一样」。
     // 现在按层数加算：每层 +30%，反噬也按层各算一次（在回合末统一结算）。
@@ -12767,7 +12990,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     }
     // v0.1.482：原来是手抄的 22 种，漏了技能封印 / 摇篮曲 / 麻痹 / 致盲 / 法典印记 —— 文案是「解除全部异常状态」。
     // 改成读减益表（UI.STATUS_DEBUFFS），只跳过说明里写着「无法被…道具解除」的两种：压制、死亡诅咒。
-    if(id==='heaven_flower'){const KEEP482=new Set(['suppress','deathCurse']);const negative=[...(UI.STATUS_DEBUFFS||[])].filter(k=>!KEEP482.has(k));for(const k of negative)delete p.statuses[k];this.log(`${p.name}使用天堂之花，解除全部异常状态。`);this.noteCleanse?.()}
+    if(id==='heaven_flower'){const negative=flowerClears664();for(const k of negative)delete p.statuses[k];this.log(`${p.name}使用天堂之花，解除全部异常状态。`);this.noteCleanse?.()}
     // 同上：只 renderCombat 不 playCombatFxQueue，血条/护盾条会停在行动前的快照上。
     UI.closeModal();
     if(combat){UI.renderCombat();UI.playCombatFxQueue()}else UI.renderRun();
@@ -13063,26 +13286,32 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      片:()=>['随机 1 个道具','和宝箱同一张权重表']}
   ];
   let at582=null;                   // 记下是哪一处的休息节点，换一处就回到默认那一种
-  /* 队伍那一排的一张卡：立绘 + 名字 + 血条 + 血量数。休息和随机事件（v0.1.584）、进入下一地区（v0.1.618）共用这一份 ——
+  /* 队伍那一排的一张卡：立绘 + 名字 + 血条 + 血量数。休息和随机事件（v0.1.584）、进入下一地区（v0.1.618）、道具使用那一窗（v0.1.664）共用这一份 ——
        o.后：会回到的生命，比现在多才画（血条上浅色那一段 +「→ 多少」）；
        o.从：已经回过了，原来是多少 —— 比现在少才画（深色那一段画到「从」，浅色那一段画到现在，字是「从 → 现在」）；
-       o.标：框成橙色 —— 事件屏上「这个选项会落到这个人身上」。 */
+       o.标：框成橙色 —— 事件屏上「这个选项会落到这个人身上」；
+       o.钮：整张卡是一颗钮 —— {点:'onclick 里的 JS', 关:true 灰着点不了, 类:另挂的类名}（道具使用：点谁就用在谁身上）；
+       o.注：血量数后面跟的一句（「满血」「护盾 +2,950」这类不是回血的预览）。 */
   function memberCard582(p,o={}){
     const mx=Math.max(1,Number(p.maxHp)||1),hp=Math.max(0,Number(p.hp)||0);
     const 后=o.后,有预览=后!=null&&后>hp;
     const 从=o.从!=null?Math.max(0,Number(o.从)||0):null,回过=从!=null&&从<hp;
     const art=(Game.skinSprite370&&Game.skinSprite370(p.charId))||CHARACTER_SPRITES[p.charId]||'';
-    const 倒=hp<=0;
-    return `<div class="rs582-m${倒?' down':''}${o.标?' mark':''}">`
+    const 倒=hp<=0,钮=o.钮,签=钮?'button':'div';
+    const 注=o.注?`<em class="rs582-note">${o.注}</em>`:'';
+    return `<${签} class="rs582-m${倒?' down':''}${o.标?' mark':''}${钮?' rs582-pick':''}${钮&&钮.类?' '+钮.类:''}"`
+        +(钮?` type="button" data-uid="${p.uid}"${钮.关?' disabled':''} onclick="${钮.点}"`:'')+`>`
       +`<span class="rs582-face">${art?`<img src="${art}" alt="" draggable="false">`:''}</span>`
       +`<span class="rs582-mt"><span class="rs582-mn"><b>${esc120(p.name)}</b>`
         +(倒?'<i class="rs582-down">倒下</i>':'')+`</span>`
       +`<span class="hpbar rs582-bar">`
         +(回过?`<u style="width:${(hp/mx*100).toFixed(1)}%"></u><i style="width:${(从/mx*100).toFixed(1)}%"></i></span>`
           :(有预览?`<u style="width:${(后/mx*100).toFixed(1)}%"></u>`:'')+`<i style="width:${(hp/mx*100).toFixed(1)}%"></i></span>`)
-      +(回过?`<small class="rs582-up">${数582(从)} → ${数582(hp)}</small></span></div>`
-        :`<small>${数582(hp)}/${数582(mx)}${有预览?` → ${数582(后)}`:''}</small></span></div>`);
+      +(回过?`<small class="rs582-up">${数582(从)} → ${数582(hp)}</small>`
+        :`<small>${数582(hp)}/${数582(mx)}${有预览?` <span class="rs582-to">→ ${数582(后)}</span>`:''}${注}</small>`)
+      +`</span></${签}>`;
   }
+  UI.memberCard582=memberCard582;   // 道具使用那一窗（v0.1.664）在别的块里画同一张卡
   function restHTML582(){
     const 这一处=run?`${run.stage}:${run.stepInStage}`:null;
     if(at582!==这一处){at582=这一处;sel582='heal'}
@@ -13956,25 +14185,25 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     #runContent .rs582-chips span{white-space:nowrap;padding:2px 8px;line-height:1.15;
       background:#fff3d6;border:2px solid #e0b45a;color:#3a2a08!important}
     /* 队伍那一排：和队伍栏（v0.1.573）同一套立绘窗，只是小一号、横着放 */
-    #runContent .rs582-team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-    #runContent .rs582-m{min-width:0;box-sizing:border-box;padding:8px;display:flex;gap:10px;
+    :is(#runContent,#modalBox) .rs582-team{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    :is(#runContent,#modalBox) .rs582-m{min-width:0;box-sizing:border-box;padding:8px;display:flex;gap:10px;
       background:#fffef9;border:2px solid #d5dde8;border-radius:4px}
-    #runContent .rs582-m.down{background:#f6f0f0;border-color:#e3b4b4}
-    #runContent .rs582-face{flex:0 0 56px;width:56px;height:70px;overflow:hidden;
+    :is(#runContent,#modalBox) .rs582-m.down{background:#f6f0f0;border-color:#e3b4b4}
+    :is(#runContent,#modalBox) .rs582-face{flex:0 0 56px;width:56px;height:70px;overflow:hidden;
       display:grid;place-items:end center;background:#f3eef9;border:2px solid #d5dde8;box-sizing:border-box}
-    #runContent .rs582-face img{display:block;width:56px;height:70px;image-rendering:pixelated}
-    #runContent .rs582-mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
-    #runContent .rs582-mn{display:flex;align-items:baseline;gap:8px}
-    #runContent .rs582-mn b{font-family:"HC",sans-serif;font-size:22px;line-height:1;font-weight:normal;
+    :is(#runContent,#modalBox) .rs582-face img{display:block;width:56px;height:70px;image-rendering:pixelated}
+    :is(#runContent,#modalBox) .rs582-mt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+    :is(#runContent,#modalBox) .rs582-mn{display:flex;align-items:baseline;gap:8px}
+    :is(#runContent,#modalBox) .rs582-mn b{font-family:"HC",sans-serif;font-size:22px;line-height:1;font-weight:normal;
       color:#2b3448!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #runContent .rs582-down{flex:none;font-style:normal;padding:1px 6px;line-height:1.15;
+    :is(#runContent,#modalBox) .rs582-down{flex:none;font-style:normal;padding:1px 6px;line-height:1.15;
       background:#b3261e;color:#ffffff!important}
-    #runContent .rs582-mt small{color:#5a6679!important}
+    :is(#runContent,#modalBox) .rs582-mt small{color:#5a6679!important}
     /* 预览那一段画在现有血条的**下面一层**：u 先铺到「会回到的位置」，i 盖回现在的量 */
-    #runContent .rs582-bar{position:relative;display:block;height:12px;margin:0}
-    #runContent .rs582-bar u{position:absolute;left:0;top:0;bottom:0;display:block;
+    :is(#runContent,#modalBox) .rs582-bar{position:relative;display:block;height:12px;margin:0}
+    :is(#runContent,#modalBox) .rs582-bar u{position:absolute;left:0;top:0;bottom:0;display:block;
       background:#a9d3b6;text-decoration:none}
-    #runContent .rs582-bar i{position:relative}
+    :is(#runContent,#modalBox) .rs582-bar i{position:relative}
     #runContent .rs582-foot{margin-top:auto;display:flex;align-items:center;gap:16px}
     #runContent .rs582-tip{flex:1;min-width:0;color:#5a6679!important}
     #runContent .btn.rs582-go{height:56px;padding:0 26px;display:flex;align-items:center;box-sizing:border-box;
@@ -13989,19 +14218,19 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       #runContent .rs582-icon{width:48px;height:48px;flex:none;font-size:22px}
       #runContent .rs582-opt>b{font-size:22px}
       #runContent .rs582-opt>.rs582-chips{flex:1;min-width:0}
-      #runContent .rs582-team{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+      :is(#runContent,#modalBox) .rs582-team{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
       /* v0.1.614：原来手机上把 56×70 缩成 40×50（0.71 倍，糊）。改成 1 倍、框里露画布第 10~56 行（框 40×50、内 36×46）：头整个在里面 */
-      #runContent .rs582-face{flex:0 0 40px;width:40px;height:50px;place-items:start center}
-      #runContent .rs582-face img{width:56px;height:70px;margin-top:-10px}
+      :is(#runContent,#modalBox) .rs582-face{flex:0 0 40px;width:40px;height:50px;place-items:start center}
+      :is(#runContent,#modalBox) .rs582-face img{width:56px;height:70px;margin-top:-10px}
       /* 名字和「倒下」挤在一行里时，两个字的名字会被省略号切成一个字（实测只剩「入」加一个省略号）——
          手机上让它换行，宁可高一点 */
-      #runContent .rs582-mn{flex-wrap:wrap;gap:4px}
-      #runContent .rs582-mn b{font-size:18px}
+      :is(#runContent,#modalBox) .rs582-mn{flex-wrap:wrap;gap:4px}
+      :is(#runContent,#modalBox) .rs582-mn b{font-size:18px}
       #runContent .btn.rs582-go{height:48px;padding:0 18px;font-size:18px}
     }
     /* ---------- 随机事件（设计稿 Event / MobileEvent，v0.1.584） ----------
        队伍那一排用休息屏那一套（.rs582-team / .rs582-m，memberCard582 画的），这里只补「框出来」那一种 */
-    #runContent .rs582-m.mark{padding:7px;border:3px solid #e08a00}
+    :is(#runContent,#modalBox) .rs582-m.mark{padding:7px;border:3px solid #e08a00}
     #runContent .ev584{display:flex;flex-direction:column;gap:14px}
     #runContent .ev584 .run-view-head{margin:0!important}
     #runContent .ev584-mid{display:flex;gap:24px;min-width:0}
@@ -14059,7 +14288,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     #runContent .fl618-foes{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
     #runContent .fl618-foes>small{font-size:18px;color:#5a6679}
     #runContent .fl618-foe{padding:2px 10px;background:#eef3f8;border:2px solid #b8c6d6;line-height:1.2;color:#2b3448}
-    #runContent .rs582-m small.rs582-up{color:#1f6b3a}
+    :is(#runContent,#modalBox) .rs582-m small.rs582-up{color:#1f6b3a}
     #runContent .fl618-foot{display:flex!important;justify-content:flex-end;margin:auto 0 0!important;padding:0!important}
     @media(max-width:768px){
       #runContent .fl618-hero{flex-direction:column;align-items:stretch;gap:12px;min-height:0}
@@ -18646,7 +18875,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.598：玩家点敌人卡进来的、卡又画在屏上 → 写进卡下面的气泡；别的（我方、直接调用、卡不在）照旧弹窗
     const sb=want598&&isEnemy?sbOpen598(unit):null;
     if(sb){sb.innerHTML=`<h2>${UI.foeName596?.(unit)||unit.name}</h2>${body}${spBlock}`;sbBox598=sb;return}
-    UI.modal(`<h2>${unit.name} · 状态一览</h2>${body}${spBlock}
+    // v0.1.665：照旧是平铺的（标题 / 各段 / 「关闭」都是 #modalBox 的直接子节点）—— 外面六层按「插在关闭钮前面」往里补段落，
+    // 对拍器 godot/spec/unitstatus.js 也按这个顺序逐块读。新的样子全在样式上：标题挂 .su665，样式表按它认这一窗（外框是 frame632 那一套）
+    UI.modal(`<h2 class="su665">${unit.name} · 状态一览</h2>${body}${spBlock}
       <button class="btn" onclick="UI.closeModal()">关闭</button>`);
   };
 
@@ -20236,6 +20467,26 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       +'没打断，它会按差了多少加倍落下。'}
   };
   Game.tutorialTexts633=()=>TUTORIALS;   // 门 tests/copy633.js 读正文量长短（只读，不改）
+  /* 说明 / 教程那一窗（v0.1.664 起，战斗里的机制说明、节点说明、开局说明、禁令里点开的那一条共用这一份）：
+     原来是「标题 + 一行灰字副标题 + 一块灰底正文 + 一颗钮」，正文 14 号字压在套了新外框的旧窗里。
+     换成照稿画的那一套：顶上一格图标 + 标题 + 右边一枚「X说明」的牌子；正文 18 号；<b> 的关键词上琥珀底；窗底一颗主钮。
+     .subtitle / .tutorial-body 两个类名和正文的 innerHTML 原样留着 —— 门（tip545 / prep290 / fix446）
+     和对拍器（godot/spec/nodetip.js）按这两个认「这是哪一种说明」、读正文。
+     o：{题, 签（「机制说明」…）, 图（图标的 HTML）, 体（正文 HTML）, 注（正文下面一行灰字，可空）, 点（主钮的 onclick）, 钮字} */
+  UI.tipHTML664=function(o){
+    return `<div class="dlg558 dlg-run558 tu664" role="group" aria-label="${String(o.题).replace(/"/g,'&quot;')}">`
+      +`<div class="dlg558-head tu664-head">${o.图?`<span class="tu664-ic" aria-hidden="true">${o.图}</span>`:''}`
+      +`<h2>${o.题}</h2><p class="subtitle tu664-tag">${o.签}</p></div>`
+      +`<div class="tutorial-body tu664-body">${o.体}</div>`
+      +(o.注?`<p class="tu664-note">${o.注}</p>`:'')
+      +`<div class="dlg558-foot"><button type="button" class="dlg558-go tu664-ok" onclick="${o.点}">${o.钮字||'知道了'}</button></div></div>`;
+  };
+  // 图标：像素图只按整数倍放大（12×12 的地图节点 ×4、16×16 的图标 ×3，格子里都是 48）
+  UI.tipIcon664=(kind,id)=>{
+    if(kind==='node'){const s=UI.mapNodeIcon215?.(id);return s?`<img src="${s}" alt="" draggable="false">`:''}
+    return UI.iconImg623?.(kind,id)||'';
+  };
+  const TIP_ICON664={guard:['status','guard'],lock:['affix','bulwark'],hardlock:['affix','seal'],special:['node','boss'],chant:['status','chant']};
   function tutorialAllowed(key){
     if(!run||Game.isEasy?.())return false;          // 教程只在困难难度出现
     if(!TUTORIALS[key])return false;
@@ -20266,9 +20517,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     save.tutorialSeen[key]=true;
     persist();saveAdventureProgress();
     const t=TUTORIALS[key];
-    UI.modal(`<h2>${t.title}</h2><p class="subtitle">机制说明</p>`
-      +`<div class="tutorial-body">${t.body}</div>`
-      +`<button class="btn primary" onclick="UI.closeTutorial()">知道了</button>`);
+    const ic=TIP_ICON664[key];
+    UI.modal(UI.tipHTML664({题:t.title,签:'机制说明',图:ic?UI.tipIcon664(ic[0],ic[1]):'',体:t.body,点:'UI.closeTutorial()'}));
   }
   // 在玩家回合开始时统一检测并弹出：敌方阶段里冒出来的预兆也会等到这里才提示，
   // 不会打断演出，而且提示一定出现在玩家真正需要应对的那一回合之前。
@@ -22819,6 +23069,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const src=cid&&((Game.skinSprite370&&Game.skinSprite370(cid))||(typeof CHARACTER_SPRITES==='object'&&CHARACTER_SPRITES[cid]));
     return src?`<img src="${src}" alt="" draggable="false">`:(UI.iconImg623?.('rarity',b.r)||`<i aria-hidden="true">${esc(Game.blessRarityName(b.r).slice(0,1))}</i>`);
   };
+  UI.blessIcon619=图619;   // 实验室二选一（v0.1.665，UI.labPickModal293）画同一张卡
   function pickModalHTML(){
     const s=Game.blessState?.();
     if(!s?.pick)return '';
@@ -23230,10 +23481,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     text-decoration:underline;text-underline-offset:4px;color:#2b3448!important;font-size:18px;white-space:nowrap;cursor:pointer}
   #modalBox .bp619-log p{margin:0;color:#5a6679}
   /* 「穢土 · 吞噬」预警：v0.1.225 那条是给深色皮肤配的（#9a91ab 字压在近黑底上），这一窗换成稿上那套浅红 */
-  #modalBox .bp619 .bless-eat-warn225{display:flex;flex-direction:column;gap:4px;margin:0;padding:10px 14px;border:2px solid #e3b4b4;outline:0;
+  #modalBox :is(.bp619,.lp665) .bless-eat-warn225{display:flex;flex-direction:column;gap:4px;margin:0;padding:10px 14px;border:2px solid #e3b4b4;outline:0;
     background:#fdecec!important;background-image:none!important;box-shadow:none}
-  #modalBox .bp619 .bless-eat-warn225 b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;color:#a3201b;letter-spacing:0}
-  #modalBox .bp619 .bless-eat-warn225 span{font-size:18px;color:#7c1d1d;line-height:1.4}
+  #modalBox :is(.bp619,.lp665) .bless-eat-warn225 b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;color:#a3201b;letter-spacing:0}
+  #modalBox :is(.bp619,.lp665) .bless-eat-warn225 span{font-size:18px;color:#7c1d1d;line-height:1.4}
   #modalBox .bp619-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0}
   #modalBox .bless-card.bp619-card{min-height:0;height:auto;padding:0;margin:0;display:flex;flex-direction:column;overflow:hidden;text-align:left;
     border-radius:4px;background:#fffef9!important;background-image:none!important;border:2px solid var(--bp-line,#9aa6b8);outline:0!important;
@@ -23818,9 +24069,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         const l=normLine(raw);
         return `<p>${esc(l.speaker==='旁白'?l.text:`${l.speaker}：${l.text}`)}</p>`;
       }).join('');
-      return `<h2>${esc(title)}</h2>${subtitle?`<p class="subtitle">${esc(subtitle)}</p>`:''}`
-        +`<div class="memory-solo">${body}</div>`
-        +`<button class="btn" onclick="UI.closeMemoryViewer()">关闭</button>`;
+      return 框665(`<div class="memory-solo">${body}</div>`,`<span class="mv665-gap"></span><button type="button" class="dlg558-go" onclick="UI.closeMemoryViewer()">读完</button>`);
     }
     const line=normLine(lines[idx]);
     let portraits=(members||[]).map(id=>{
@@ -23837,14 +24086,21 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         +`<div class="portrait pixel-portrait"><img src="${viewer.boss.img}" alt="${esc(viewer.boss.name)}"></div>`
         +`<span>${esc(viewer.boss.name)}</span></div>`+portraits;
     }
-    return `<h2>${esc(title)}</h2>${subtitle?`<p class="subtitle">${esc(subtitle)}</p>`:''}`
-      +`<div class="memory-stage">${portraits?`<div class="memory-portraits">${portraits}</div>`:''}`
+    const 末=idx>=lines.length-1;
+    return 框665(`<div class="memory-stage">${portraits?`<div class="memory-portraits">${portraits}</div>`:''}`
       +`<div class="memory-dialog"><div class="memory-speaker">${esc(line.speaker||'旁白')}</div>`
-      +`<div class="memory-line">${esc(line.text||'')}</div></div></div>`
-      +`<div class="memory-nav"><button class="btn small" ${idx<=0?'disabled':''} onclick="UI.memoryStep(-1)">上一句</button>`
-      +`<span class="memory-count">${idx+1} / ${lines.length}</span>`
-      +`<button class="btn small" ${idx>=lines.length-1?'disabled':''} onclick="UI.memoryStep(1)">下一句</button></div>`
-      +`<button class="btn" onclick="UI.closeMemoryViewer()">关闭</button>`;
+      +`<div class="memory-line">${esc(line.text||'')}</div></div></div>`,
+      `<button type="button" class="dlg558-btn mv665-b" ${idx<=0?'disabled':''} onclick="UI.memoryStep(-1)">上一句</button>`
+      +`<span class="memory-count">${idx+1} / ${lines.length}</span><span class="mv665-gap"></span>`
+      +(末?'':`<button type="button" class="dlg558-btn mv665-b" onclick="UI.closeMemoryViewer()">关闭</button>`)
+      +`<button type="button" class="dlg558-go" onclick="${末?'UI.closeMemoryViewer()':'UI.memoryStep(1)'}">${末?'读完':'下一句'}</button>`);
+  }
+  /* 重看那一窗（v0.1.665 起新外框，.mv665，局外淡紫）：标题 + 一行地区；对话框 / 立绘那几样原样（.memory-*，门 mem563 / pest293 认它们），字放大到和局内故事一档；
+     窗底「上一句 / N / M / 关闭 / 下一句」，最后一句主钮写「读完」 */
+  function 框665(中,底){
+    const {title,subtitle}=viewer;
+    return `<div class="dlg558 mv665" role="group" aria-label="${esc(title)}"><div class="dlg558-head"><h2>${esc(title)}</h2></div>`
+      +(subtitle?`<p class="mv665-sub">${esc(subtitle)}</p>`:'')+中+`<div class="dlg558-foot">${底}</div></div>`;
   }
   function renderViewer(){UI.modal(viewerHTML())}
   UI.memoryStep=function(d){
@@ -23868,7 +24124,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 所以顺便把台词里出现过的、在队伍表里查得到的说话人也一并列出来 ——
     // 这样「谁在说话」才有得高亮，而不是只有一个孤零零的 Boss。
     const names=new Set(lines.map(l=>normLine(l).speaker));
-    const mates=Object.keys(CHARACTERS||{}).filter(id=>names.has(CHARACTERS[id]?.name)).slice(0,3);
+    // Boss 自己的名字不算队友（v0.1.665：古野忆在角色表里也有一份，原来她那一场摆出两张一样的立绘）
+    const mates=Object.keys(CHARACTERS||{}).filter(id=>names.has(CHARACTERS[id]?.name)&&CHARACTERS[id]?.name!==m.name).slice(0,3);
     const img=(Game.bossSprites264||{})[key]||'';
     viewer={title:`${m.name} · 战前剧情`,subtitle:m.region?`${m.region}　Boss战前对话`:'Boss战前对话',
       lines,idx:0,members:mates,boss:{name:m.name,img}};
@@ -23966,6 +24223,26 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   .memory-solo p:last-child{margin-bottom:0}
   .memory-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
   .memory-count{font-size:11px;color:var(--muted)}
+  /* 重看那一窗（v0.1.665 起 .mv665，套 .dlg558 外框）：上面那几条是给旧窗定的 10~12px，这里放大到和局内故事（.st586）一档 */
+  #modalBox:has(> .mv665){width:min(860px,100%)}
+  #modalBox .mv665-sub{margin:-6px 0 0;color:var(--d558-muted)!important}
+  #modalBox .mv665 .memory-stage{margin:0}
+  #modalBox .mv665 .memory-portraits{gap:20px;margin-bottom:12px}
+  #modalBox .mv665 .memory-portrait span{margin-top:6px;font-family:"HC",sans-serif;font-size:18px;color:var(--d558-ink)}
+  #modalBox .mv665 .memory-dialog{min-height:110px;padding:14px 16px;border:3px solid var(--d558-line);outline:0;border-radius:4px;background:#ffffff}
+  #modalBox .mv665 .memory-speaker{display:inline-block;margin-bottom:8px;padding:2px 10px;font-family:"HC",sans-serif;font-size:22px;line-height:1.1;background:#4a5568;color:#ffffff}
+  #modalBox .mv665 .memory-line{font-family:"HC",sans-serif;font-size:22px;line-height:1.4;color:var(--d558-ink)}
+  #modalBox .mv665 .memory-solo{margin:0;padding:14px 16px;border:3px solid var(--d558-line);outline:0;border-radius:4px;background:#ffffff;max-height:52vh;overflow:auto}
+  #modalBox .mv665 .memory-solo p{margin:0 0 10px;font-size:18px;line-height:1.6;color:var(--d558-ink)}
+  #modalBox .mv665 .memory-count{font-size:18px;color:var(--d558-muted)}
+  #modalBox .mv665-gap{flex:1}
+  #modalBox .dlg558-btn.mv665-b{height:56px;padding:0 20px;font-family:"HC",sans-serif;font-size:22px}
+  @media(max-width:760px){
+    #modalBox .mv665 .memory-line{font-size:18px}
+    #modalBox .mv665 .memory-speaker{font-size:18px}
+    #modalBox .mv665 .dlg558-foot{flex-wrap:wrap;gap:8px}
+    #modalBox .dlg558-btn.mv665-b{font-size:18px;padding:0 12px}
+  }
   @media(max-width:760px){
     .pg559.mem563{height:auto}
     .mem563-panel{overflow:visible;padding:12px}
@@ -24325,21 +24602,36 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 稀有度描边 + bless-rarity/bless-desc 三段）。原来用的是通用的 .option 列表，
     // 于是同一件事（挑一条赐福）在游戏里长着两个样子：三选一是带稀有度描边的卡，
     // 实验室这里是三行小字。稀有度是这个游戏里最需要一眼认出来的东西，不能只在一处有。
-    const cards=st.ids.map(id=>{
-      const d=def(id);if(!d)return '';
-      return `<button class="inline-choice bless-card ${RCLASS[d.r]||''}" onclick="UI.labPickTake293('${id}')">`
-        +`<span class="bless-rarity">${esc(rname(d.r))}</span>`
-        +`<b>${esc(d.name)}</b><span class="bless-desc">${esc(d.desc||'')}</span></button>`;
+    /* v0.1.665：卡换成赐福三选一那一张（.bp619-card：色带 + 图标格 + 名字 + 原文），窗是新外框（.lp665）；
+       「先点一张、再按主钮」原来是 v0.1.232 那一层往旧窗里补的（UI.selectBless232 / confirmBless232），这里自己就是这么做的 ——
+       网格挂 data-bp619，232 / 225 那两层见到它就不动（和三选一同一个暗号）；「穢土 · 吞噬」的预警也在这里自己画。
+       data-nopick293 照旧（见下面 v0.1.307 那一段）。「暂时隐藏」那一条在窗里（v0.1.299 那一层见到它就不再补）。 */
+    if(lpKey665!==st.ids.join(','))lpKey665=st.ids.join(','),lpSel665=-1;
+    const 吞=on()&&(Number(Game.blessCount?.('d_eatNext'))||0)>0;
+    const cards=st.ids.map((id,i)=>{
+      const d=def(id);if(!d)return '';const on=lpSel665===i;
+      return `<button type="button" role="radio" aria-checked="${on}" class="bless-card bp619-card ${RCLASS[d.r]||''}${on?' is-selected':''}${吞?' bless-eaten225':''}"`
+        +` style="--bp-bg:var(--rar-${d.r}-bg);--bp-ink:var(--rar-${d.r}-ink);--bp-line:var(--rar-${d.r}-line)" onclick="UI.labSel665(${i})">`
+        +`<span class="bless-rarity bp619-band">${esc(rname(d.r))}</span>`
+        +`<span class="bp619-body"><span class="bp619-ic">${UI.blessIcon619?.(d)||''}</span>`
+        +`<b>${esc(d.name)}</b><span class="bless-desc">${esc(d.desc||'')}</span></span></button>`;
     }).join('');
+    const 选=lpSel665>=0?st.ids[lpSel665]:null,名=选?def(选)?.name||'':'';
+    const 吞名=吞?(Game.blessDef?.('d_eatNext')?.name||'穢土 · 吞噬'):'';
     // v0.1.307：data-nopick293 是给「只认 .bless-modal-grid 就往上贴东西」的那几个钩子看的。
     // v0.1.246 的「查看地图」条和 v0.1.258 的「暂时隐藏」条都是赐福三选一专用的 ——
     // 后者第一行就是 `if(!Game.blessPending())return`，贴到这个窗子上按了完全没反应，
     // 而玩家看到的是一个标着「暂时隐藏」的按钮。这个窗子的隐藏要走 v0.1.299 的待办那一套：
     // 它有提示条、有 chooseNode / completeNode 的硬约束，隐藏之后还能唤回来。
-    UI.modal(`<h2>重铸成功</h2><p class="subtitle">「${esc(st.from)}」被拆成了两种可能，只能留下一种。</p>`
-      +`<div class="bless-modal-grid" data-nopick293="1">${cards}</div>`
-      +(Game.hideBar299?Game.hideBar299('Game.hideTodo299()','挑完一条才能离开实验室。'):''));
+    UI.modal(`<div class="dlg558 dlg-run558 lp665" role="group" aria-label="重铸成功"><div class="dlg558-head"><h2>重铸成功</h2></div>`
+      +`<p class="lp665-d">「${esc(st.from)}」被拆成了两种可能，只能留下一种。</p>`
+      +(吞?`<div class="bless-eat-warn225"><b>本次获得的赐福会被「${esc(吞名)}」吞噬</b><span>两条都一样：选中的那一条不会成形，这条诅咒也会随之消失。</span></div>`:'')
+      +`<div class="bless-modal-grid bp619-grid lp665-grid" role="radiogroup" aria-label="赐福" data-bp619="1" data-nopick293="1">${cards}</div>`
+      +(Game.hideBar299?Game.hideBar299('Game.hideTodo299()','挑完一条才能离开实验室。'):'')
+      +`<div class="dlg558-foot"><button type="button" class="dlg558-go" aria-disabled="${!选}" onclick="${选?`UI.labPickTake293('${选}')`:''}">${选?`选定「${esc(名)}」`:'选 1 条'}</button></div></div>`);
   };
+  let lpKey665='',lpSel665=-1;
+  UI.labSel665=function(i){lpSel665=Number(i);this.labPickModal293()};
   UI.labPickTake293=function(id){
     const st=run?.labPick;if(!st||!st.ids.includes(id))return;
     const d=def(id);
@@ -26843,9 +27135,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
   UI.setRecordFilter225=function(k){filter225=k;this.renderRecords225()};
   UI.clearRecords225=function(){
-    UI.modal(`<h2>清空战斗记录？</h2><p>全部 ${records().length} 局档案都会被删除，无法恢复。</p>`
-      +`<div class="row" style="gap:10px;margin-top:14px"><button class="btn danger" onclick="UI.closeModal();UI.doClearRecords225()">确认清空</button>`
-      +`<button class="btn" onclick="UI.closeModal()">取消</button></div>`);
+    UI.modal(UI.noticeHTML665({题:'清空战斗记录？',句:`全部 ${records().length} 局档案都会被删除，无法恢复。`,
+      钮:[{字:'确认清空',点:'UI.closeModal();UI.doClearRecords225()',危:true},{字:'取消',点:'UI.closeModal()',主:true}]}));
   };
   UI.doClearRecords225=function(){save[LOG_KEY]=[];persist();this.renderRecords225()};
 
@@ -26909,11 +27200,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 这一局的完整日志：v0.1.260 归档时存进 r.log260，只给最近几局留（Game.recordLogKeep260）；没有就把原因写在钮上
     const keep=Number(Game.recordLogKeep260?.())||0;
     const logBtn=typeof UI.exportRecordLog260!=='function'?''
-      : r.log260?`<button class="btn" onclick="UI.exportRecordLog260(${Number(i)})">导出本局日志</button>`
-      : `<button class="btn" disabled>本局没有日志${keep?`（只留最近 ${keep} 局）`:''}</button>`;
-    UI.modal(`<h2>${esc(DIFF_NAME[r.diff]||r.diff)}　${esc(RESULT_NAME[r.result]||r.result)}</h2>`
-      +`<p class="subtitle">${esc(dateText(r.at))}｜主角 ${esc(who)}｜${whereText(r)}（总 ${Number(r.total)||0}/30）</p>`
-      +`<div class="rec225-lines">`
+      : r.log260?`<button type="button" class="dlg558-btn rd665-b" onclick="UI.exportRecordLog260(${Number(i)})">导出本局日志</button>`
+      : `<button type="button" class="dlg558-btn rd665-b" disabled>本局没有日志${keep?`（只留最近 ${keep} 局）`:''}</button>`;
+    // v0.1.665：新外框（.rd665，局外淡紫）；里面那几段原样，字放大一档（样式在下面 .rec225-* 那一组后面）；钮在窗底
+    const 题=`${esc(DIFF_NAME[r.diff]||r.diff)}　${esc(RESULT_NAME[r.result]||r.result)}`;
+    UI.modal(`<div class="dlg558 rd665" role="group" aria-label="${题}"><div class="dlg558-head"><h2>${题}</h2></div>`
+      +`<p class="subtitle rd665-sub">${esc(dateText(r.at))}｜主角 ${esc(who)}｜${whereText(r)}（总 ${Number(r.total)||0}/30）</p>`
+      +`<div class="rd665-body"><div class="rec225-lines">`
         +line('队伍',esc((r.party||[]).join('、')||'—'))
         +line('普通战斗',mobsOf(r))
         +line('强敌',r.elites||0)
@@ -26929,7 +27222,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       +peakBlock
       +`<h3 class="rec225-h3">强化路线</h3>${routes}`
       +rogue
-      +`<div class="row" style="margin-top:14px;gap:10px">${logBtn}<button class="btn" onclick="UI.closeModal()">关闭</button></div>`);
+      +`</div><div class="dlg558-foot">${logBtn}<span class="rd665-gap"></span><button type="button" class="dlg558-btn rd665-b" onclick="UI.closeModal()">关闭</button></div></div>`);
   };
 
   const showScreen225=UI.showScreen.bind(UI);
@@ -27053,6 +27346,25 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   .rec225-chip.bless-subl{background:#ffd8e6}
   .rec225-chip.bless-defiled{background:#c9c3bb}
   .rec225-none{font-size:12px;opacity:.6}
+  /* 战斗记录详情（v0.1.665 起套 .dlg558 外框，.rd665）：上面那几条是给 v0.1.225 的旧窗定的 11~14px，这里放大一档 */
+  #modalBox:has(> .rd665){width:min(760px,100%)}
+  #modalBox .rd665-sub{margin:-6px 0 0;color:var(--d558-muted)!important;line-height:1.4}
+  #modalBox .rd665-body .rec225-h3{margin:14px 0 6px;font-family:"HC",sans-serif;font-size:22px;letter-spacing:0;font-weight:normal}
+  #modalBox .rd665-body .rec225-line{font-size:16px;padding:6px 8px}
+  #modalBox .rd665-body .rec225-sec-title{font-size:14px;letter-spacing:0;opacity:1;color:var(--d558-muted)}
+  #modalBox .rd665-body .rec225-chip{font-size:15px;padding:2px 8px}
+  #modalBox .rd665-body .rec225-chip-btn{min-height:36px}
+  #modalBox .rd665-body :is(.rec225-hint,.rec225-none){font-size:15px;opacity:1;color:var(--d558-muted)}
+  #modalBox .rd665-body .rec225-bless-note b{font-size:16px}
+  #modalBox .rd665-body .rec225-bless-note p{font-size:15px;line-height:1.6}
+  #modalBox .rd665-gap{flex:1}
+  #modalBox .dlg558-btn.rd665-b{height:56px;padding:0 22px;font-family:"HC",sans-serif;font-size:22px}
+  #modalBox .dlg558-btn:disabled{background:#f1f3f6;color:#5a6679!important;border:2px dashed #9aa6b8;box-shadow:none;cursor:not-allowed}
+  @media(max-width:760px){
+    #modalBox .rd665 .dlg558-foot{flex-wrap:wrap;gap:8px}
+    #modalBox .rd665-b{flex:1 1 auto}#modalBox .rd665-gap{display:none}
+    #modalBox .dlg558-btn.rd665-b{font-size:18px;padding:0 12px}
+  }
 
   .bless-eat-warn225{border:3px solid #34303f;outline:2px solid #1e1b26;
     background:linear-gradient(135deg,#2b2733,#1a1822);color:#cfc7dd;
@@ -27676,7 +27988,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!p||stock()<=0)return false;
     run.inventory.revive--;
     p.revived=true;
-    p.hp=Math.max(1,Math.round(p.maxHp*.35));
+    p.hp=Math.max(1,Math.round(p.maxHp*ITEM_PCT.revive));
     delete p.reviveWait234;
     Game.log?.(`复苏之水使${p.name}重新站起。`);
     Game.attachLastCombatFx?.(p.uid,`+${p.hp}`,'heal','复苏之水');
@@ -27720,7 +28032,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(combat._sealRevive)return;
     for(const p of party()){
       if(!p||p.hp>0||p.noRevive||stock()<=0)continue;
-      run.inventory.revive--;p.revived=true;p.hp=Math.round(p.maxHp*.35);
+      run.inventory.revive--;p.revived=true;p.hp=Math.round(p.maxHp*ITEM_PCT.revive);
       Game.log?.(`复苏之水使${p.name}重新站起。`);
       Game.reviveWipe482?.(p);
     }
@@ -28616,11 +28928,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!m){UI.toast?.('当前没有可用的地图。');return}
     if(m.cur==null){UI.toast?.('这一步本来就可以任选，不用浪费罗盘。');return}
     if((Number(run.stepInStage)||0)>=10){UI.toast?.('这一层已经走到头了。');return}
-    UI.modal(`<h2>使用歧路的罗盘</h2>`
-      +`<p class="subtitle">${ITEMS.warp.desc}</p>`
-      +`<p>用掉之后，这一步的所有节点都会亮起，可以直接走过去。仅本步有效。</p>`
-      +`<div class="row"><button class="btn primary" onclick="Game.confirmWarp246()">使用</button>`
-      +`<button class="btn small" onclick="UI.closeModal()">取消</button></div>`);
+    // 窗用道具使用那一套（v0.1.664，UI.itemHead664：图标 + 名字 + 持有几个）
+    UI.modal(`<div class="dlg558 dlg-run558 it664" role="group" aria-label="使用歧路的罗盘">`+UI.itemHead664('warp')
+      +`<p class="it664-d">${ITEMS.warp.desc}</p>`
+      +`<div class="dlg558-foot"><span class="it664-tip">用掉之后这一步的节点全部亮起。</span>`
+      +`<button type="button" class="dlg558-btn it664-x" onclick="UI.closeModal()">取消</button>`
+      +`<button type="button" class="dlg558-go" onclick="Game.confirmWarp246()">使用</button></div></div>`);
   };
   Game.confirmWarp246=function(){
     if(!on()||!run||combat||(Number(run.inventory?.warp)||0)<=0)return;
@@ -29636,9 +29949,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1000);
     }catch(e){
       // 下载被浏览器挡住时退回「全选复制」：至少还能手动粘出来。
-      UI.modal(`<h2>日志导出</h2><p class="subtitle">这个浏览器挡住了直接下载，请全选下面的文本复制出来。</p>`
-        +`<textarea class="log258-ta" readonly>${esc(text)}</textarea>`
-        +`<button class="btn" onclick="UI.closeModal()">关闭</button>`);
+      UI.modal(UI.noticeHTML665({题:'日志导出',句:`<small>这个浏览器挡住了直接下载，请全选下面的文本复制出来。</small>`
+          +`<textarea class="log258-ta" readonly>${esc(text)}</textarea>`,钮:[{字:'关闭',点:'UI.closeModal()',主:true}]}));
       setTimeout(()=>{const ta=document.querySelector('.log258-ta');if(ta){ta.focus();ta.select()}},50);
     }
   };
@@ -30003,10 +30315,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!rec)return;
     const text=rec.log260;
     if(!text){
-      UI.modal(`<h2>这一局没有留下日志</h2>`
-        +`<p class="subtitle">只有最近 ${KEEP} 局会把完整日志存进存档（受浏览器存储上限限制）；`
-        +`更早的记录、以及 v0.1.260 之前打的局，都只剩统计数字。</p>`
-        +`<button class="btn" onclick="UI.closeModal()">知道了</button>`);
+      UI.modal(UI.noticeHTML665({题:'这一局没有留下日志',句:`只有最近 ${KEEP} 局会把完整日志存进存档（受浏览器存储上限限制）；更早的记录、以及 v0.1.260 之前打的局，都只剩统计数字。`}));
       return;
     }
     try{
@@ -30020,9 +30329,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       document.body.appendChild(a);a.click();
       setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1000);
     }catch(e){
-      UI.modal(`<h2>日志导出</h2><p class="subtitle">这个浏览器挡住了直接下载，请全选下面的文本复制出来。</p>`
-        +`<textarea class="log258-ta" readonly></textarea>`
-        +`<button class="btn" onclick="UI.closeModal()">关闭</button>`);
+      UI.modal(UI.noticeHTML665({题:'日志导出',句:`<small>这个浏览器挡住了直接下载，请全选下面的文本复制出来。</small>`
+        +`<textarea class="log258-ta" readonly></textarea>`,钮:[{字:'关闭',点:'UI.closeModal()',主:true}]}));
       const ta=document.querySelector('.log258-ta');
       if(ta){ta.value=text;ta.focus();ta.select()}
     }
@@ -32279,6 +32587,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       +'实验室的「诅咒融毁」能烧掉它（有风险），「驱秽的碎片」能挡下一次。以物换物不收诅咒。'}
   };
   Game.nodeTipTexts633=()=>TIPS;   // 门 tests/copy633.js 读正文量长短（只读，不改）
+  // 窗画在 v0.1.173 那一块（UI.tipHTML664）；图标：节点的用地图上那一枚，赐福 / 诅咒用稀有度那一枚
+  const TIP_ICON664={node_lab:['node','lab'],node_barter:['node','barter'],node_rest:['node','rest'],node_event:['node','event'],
+    node_elite:['node','elite'],bless_first:['rarity','gospel'],curse_first:['rarity','defiled']};
 
   function tipAllowed(key){
     if(!TIPS[key])return false;
@@ -32322,10 +32633,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!tipAllowed(key))return flush277();
     save.tutorialSeen[key]=true;
     try{persist();saveAdventureProgress?.()}catch(e){}
-    const t=TIPS[key];
-    UI.modal(`<h2>${t.title}</h2><p class="subtitle">节点说明</p>`
-      +`<div class="tutorial-body">${t.body}</div>`
-      +`<button class="btn primary" onclick="UI.closeTip277()">知道了</button>`);
+    const t=TIPS[key],ic=TIP_ICON664[key];
+    UI.modal(UI.tipHTML664({题:t.title,签:'节点说明',图:ic?UI.tipIcon664(ic[0],ic[1]):'',体:t.body,点:'UI.closeTip277()'}));
   }
   UI.closeTip277=function(){this.closeModal();setTimeout(flush277,0)};
   // v0.1.545：弹窗关掉时再试一次。原来的重试点只有 renderRun 和「知道了」，
@@ -32904,14 +33213,17 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       const t=m.type[L][j];
       const af=(t==='elite'&&Array.isArray(m.affix)&&m.affix[L])?m.affix[L][j]:null;
       const tag=af?`　词缀「${Game.eliteAffixName231?.(af)||af}」`:'';
-      return `<button class="option" onclick="Game.iceLampStore285(${j})"><b>${nodeLabel(t)}</b><br><small>第${run.stage}地区${tag}</small></button>`;
+      const 图=UI.mapNodeIcon215?.(t);
+      return `<button type="button" class="option dlg558-opt it664-node" onclick="Game.iceLampStore285(${j})">`
+        +`<span class="it664-nic" aria-hidden="true">${图?`<img src="${图}" alt="" draggable="false">`:''}</span>`
+        +`<span class="it664-nt"><b>${nodeLabel(t)}</b><small>第${run.stage}地区${tag}</small></span></button>`;
     }).join('');
-    UI.modal(`<h2>使用冰灯绮晶</h2>`
-      +`<p class="subtitle">${ITEMS[ICE].desc}</p>`
-      +`<p>收取之后这一步照常前进，但被收走的那个节点<b>不会结算</b>；`
-      +`之后任意一步都可以把它放出来，那一步所有能走的格子都会变成它。</p>`
-      +`<div class="option-list">${rows}</div>`
-      +`<button class="btn small" onclick="UI.closeModal()">取消</button>`);
+    // 窗用道具使用那一套（v0.1.664）；节点一格一张卡，图标是地图上那一枚（UI.mapNodeIcon215）。.option-list / .option 留着 —— 对拍器 godot/spec/mapitem.js 认这两个
+    UI.modal(`<div class="dlg558 dlg-run558 it664" role="group" aria-label="使用冰灯绮晶">`+UI.itemHead664(ICE)
+      +`<p class="it664-d">把下一步能走到的一个节点收进灯里：这一步照常前进，收走的那一格<b>不结算</b>；以后哪一步想打，再放出来。</p>`
+      +`<div class="option-list it664-opts">${rows}</div>`
+      +`<div class="dlg558-foot"><span class="it664-tip">点一个节点收进灯里。</span>`
+      +`<button type="button" class="dlg558-btn it664-x" onclick="UI.closeModal()">取消</button></div></div>`);
   };
 
   Game.iceLampStore285=function(j){
@@ -32941,11 +33253,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     ensureIce();
     const p=run?.iceLamp;if(!p)return;
     if(!mapReady())return;
-    UI.modal(`<h2>放出冰灯绮晶</h2>`
-      +`<p class="subtitle">灯里收着：<b>${iceDesc(p)}</b></p>`
-      +`<p>放出来之后，这一步所有能走的格子都会变成它。强度按收取时那一刻算。</p>`
-      +`<div class="row"><button class="btn primary" onclick="Game.iceLampRelease285()">放出</button>`
-      +`<button class="btn small" onclick="UI.closeModal()">再等等</button></div>`);
+    const 图=UI.mapNodeIcon215?.(p.type);
+    UI.modal(`<div class="dlg558 dlg-run558 it664" role="group" aria-label="放出冰灯绮晶">`+UI.itemHead664(ICE,'放出冰灯绮晶')
+      +`<div class="dlg558-opt it664-node it664-held"><span class="it664-nic" aria-hidden="true">${图?`<img src="${图}" alt="" draggable="false">`:''}</span>`
+        +`<span class="it664-nt"><small>灯里收着</small><b>${iceDesc(p)}</b></span></div>`
+      +`<p class="it664-d">放出来之后，这一步所有能走的格子都会变成它。强度按收取时那一刻算。</p>`
+      +`<div class="dlg558-foot"><button type="button" class="dlg558-btn it664-x" onclick="UI.closeModal()">再等等</button>`
+      +`<button type="button" class="dlg558-go" onclick="Game.iceLampRelease285()">放出</button></div></div>`);
   };
 
   Game.iceLampRelease285=function(){
@@ -33316,15 +33630,15 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 绕过地图直接调 chooseNode 的路径（区域事件、测试脚本）没有确定的格子，
     // 一律按普通战斗处理，不弹深潜。
     if(!diveHere())return choose286(type);
-    UI.modal(`<h2>深潜</h2>`
-      +`<p class="subtitle">水面下沉着一只鼓鼓囊囊的箱子，但它周围的魔物明显比别处更兴奋。</p>`
-      +`<p><b>要不要惊动它们？</b><br>`
-      +`选「深潜」：这一场变成<b>三只带强敌词缀的魔物</b>——数值还是普通魔物，`
-      +`但只数拉满、而且带一条词缀。作为交换，这一场的<b>赐福报酬提高一个稀有度等级</b>。<br>`
-      +`选「绕开」：就是一场普通战斗，什么都不会发生。</p>`
-      +`<div class="row"><button class="btn primary" onclick="Game.diveGo286(true)">深潜（强化敌人）</button>`
-      +`<button class="btn small" onclick="Game.diveGo286(false)">绕开</button></div>`);
+    UI.modal(UI.diveHTML665());
   };
+  /* 深潜那一问（v0.1.665 起一句话那一套，UI.noticeHTML665）：v0.1.299 那一层接管之后弹的是它加一条「暂时隐藏」，两处读这一份字（原来抄了两遍） */
+  UI.diveHTML665=尾=>UI.noticeHTML665({题:'深潜',句:`<small>水面下沉着一只鼓鼓囊囊的箱子，但它周围的魔物明显比别处更兴奋。</small><br>`
+      +`<b>要不要惊动它们？</b><br>`
+      +`选「深潜」：这一场变成<em>三只带强敌词缀的魔物</em>——数值还是普通魔物，`
+      +`但只数拉满、而且带一条词缀。作为交换，这一场的<em>赐福报酬提高一个稀有度等级</em>。<br>`
+      +`选「绕开」：就是一场普通战斗，什么都不会发生。`,
+      尾,钮:[{字:'绕开',点:'Game.diveGo286(false)'},{字:'深潜（强化敌人）',点:'Game.diveGo286(true)',主:true}]});
   Game.diveGo286=function(yes){
     if(!run||run.pendingNode!==null)return;
     UI.closeModal?.();
@@ -33514,7 +33828,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     ensureMeta();
     if(!ITEMS[id])return;
     const p=Game.itemMetaPrice286(id);
-    if((Number(save.metaCoins)||0)<p){UI.modal('<h2>据点金币不足</h2><p>购买'+esc(ITEMS[id].name)+'需要'+p+'据点金币。</p><button class="btn" onclick="UI.closeModal()">返回</button>');return}
+    if((Number(save.metaCoins)||0)<p){UI.modal(UI.noticeHTML665({题:'据点金币不足',句:`购买${esc(ITEMS[id].name)}需要${p}据点金币。`,钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));return}
     save.metaCoins-=p;
     save.metaItems286[id]=itemsOwned(id)+1;
     persist();UI.refreshHQShop?.();
@@ -33523,7 +33837,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     ensureMeta();
     const b=Game.blessDef?.(id);
     if(!b||b.r!=='frag')return;
-    if((Number(save.metaCoins)||0)<BLESS_PRICE286){UI.modal('<h2>据点金币不足</h2><p>购买「'+esc(b.name)+'」需要'+BLESS_PRICE286+'据点金币。</p><button class="btn" onclick="UI.closeModal()">返回</button>');return}
+    if((Number(save.metaCoins)||0)<BLESS_PRICE286){UI.modal(UI.noticeHTML665({题:'据点金币不足',句:`购买「${esc(b.name)}」需要${BLESS_PRICE286}据点金币。`,钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));return}
     save.metaCoins-=BLESS_PRICE286;
     save.metaBless286[id]=blessOwned(id)+1;
     persist();UI.refreshHQShop?.();
@@ -33600,7 +33914,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     UI.renderRun?.();
     // 520 版：跨过的是最后一条线时，那一句不能再说「继续投下去…」—— 到顶之后不再收钱（记事 v0.1.520）
     const top520=Object.values(GATE).every(v=>after>=v);
-    if(crossed.length)UI.modal(`<h2>投资见效了</h2><p>流动商店多了：<b>${crossed.map(k=>GATE_NAME[k]).join('、')}</b>。</p><p class="subtitle">${top520?'这家店已经被你喂到顶了，之后不再收钱。':'继续投下去，货架还会更多、稀有度也会更高。'}</p><button class="btn" onclick="UI.closeModal()">好</button>`);
+    if(crossed.length)UI.modal(UI.noticeHTML665({题:'投资见效了',句:`流动商店多了：<b>${crossed.map(k=>GATE_NAME[k]).join('、')}</b>。<br><small>${top520?'这家店已经被你喂到顶了，之后不再收钱。':'继续投下去，货架还会更多、稀有度也会更高。'}</small>`,钮:[{字:'好',点:'UI.closeModal()',主:true}]}));
     else UI.toast?.(`投资了 ${INVEST_COST} 金币，累计 ${after}。`);
   };
   // 521 版：upgrade 那一条原来叫「技能强化装置」，货架上那一格叫「技能强化许可」—— 同一样东西两个名字，照货架那个叫
@@ -34541,9 +34855,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   function openTip(){
     if(!allowed())return false;
     if(document.querySelector('#modal.show'))return false;
-    UI.modal(`<h2>道具整备</h2><p class="subtitle">开局说明</p>`
-      +`<div class="tutorial-body">${BODY}</div>`
-      +`<button class="btn primary" onclick="UI.closeLoadoutTip290()">知道了</button>`);
+    UI.modal(UI.tipHTML664({题:'道具整备',签:'开局说明',图:UI.tipIcon664('item','potion'),体:BODY,点:'UI.closeLoadoutTip290()'}));
     return true;
   }
 
@@ -34767,11 +35079,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const rn=Game.blessRarityName?.(d.r)||d.r;
     const sys=Game.blessSysOf291?.(id);
     const sysName=(sys&&sys!=='misc')?(Game.banSystems288?.()[sys]?.name||''):'';
-    UI.modal(`<h2>${esc(d.name)}</h2>`
-      +`<p class="subtitle">${esc(rn)}${sysName?'　·　'+esc(sysName)+'体系':''}　·　<b>本局禁用</b></p>`
-      +`<div class="tutorial-body">${Game.fmtDesc277?Game.fmtDesc277(d.desc):esc(d.desc)}</div>`
-      +`<p class="subtitle">这一局它不会出现在任何地方：三选一、商店、以物换物、实验室、宝箱、事件。</p>`
-      +`<button class="btn primary" onclick="Game.banReopen293()">返回禁令</button>`);
+    // 窗用说明那一套（v0.1.664，UI.tipHTML664）：牌子上是稀有度 · 体系 · 本局禁用
+    UI.modal(UI.tipHTML664({题:esc(d.name),签:`${esc(rn)}${sysName?' · '+esc(sysName)+'体系':''} · 本局禁用`,
+      图:UI.tipIcon664('rarity',d.r),体:Game.fmtDesc277?Game.fmtDesc277(d.desc):esc(d.desc),
+      注:'这一局它不会出现在任何地方：三选一、商店、以物换物、实验室、宝箱、事件。',点:'Game.banReopen293()',钮字:'返回禁令'}));
   };
   Game.banReopen293=function(){
     UI.closeModal?.();
@@ -35595,15 +35906,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 他可以直接去点另一格 —— 深潜这一问就这么被绕过去了。
   // 现在把「问过没有」落成 run.divePending，硬约束挂在上面。
   function diveHTML299(){
-    return `<h2>深潜</h2>`
-      +`<p class="subtitle">水面下沉着一只鼓鼓囊囊的箱子，但它周围的魔物明显比别处更兴奋。</p>`
-      +`<p><b>要不要惊动它们？</b><br>`
-      +`选「深潜」：这一场变成<b>三只带强敌词缀的魔物</b>——数值还是普通魔物，`
-      +`但只数拉满、而且带一条词缀。作为交换，这一场的<b>赐福报酬提高一个稀有度等级</b>。<br>`
-      +`选「绕开」：就是一场普通战斗，什么都不会发生。</p>`
-      +`<div class="row"><button class="btn primary" onclick="Game.diveGo286(true)">深潜（强化敌人）</button>`
-      +`<button class="btn small" onclick="Game.diveGo286(false)">绕开</button></div>`
-      +Game.hideBar299('Game.hideTodo299()','这一格还是得先决定，才能往下走。');
+    return UI.diveHTML665(Game.hideBar299('Game.hideTodo299()','这一格还是得先决定，才能往下走。'));   // 字在 v0.1.286 那一块（UI.diveHTML665）
   }
   Game.diveReopen299=function(){
     if(!run||!run.divePending)return;
@@ -41338,10 +41641,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   const watch421=UI.watchAdGacha.bind(UI);
   UI.watchAdGacha=function(...a){
     if(Game.adGachaLeft421()<=0){
-      this.modal(`<h2>今天的免费扭蛋用完了</h2>`
-        +`<p>每天可以看 ${AD_DAILY_421} 次广告免费扭蛋，明天恢复。`
-        +`<br>现在可以用扭蛋券或据点金币继续。</p>`
-        +`<button class="btn" onclick="UI.closeModal()">返回</button>`);
+      this.modal(this.noticeHTML665({题:'今天的免费扭蛋用完了',句:`每天可以看 ${AD_DAILY_421} 次广告免费扭蛋，明天恢复。<br>现在可以用扭蛋券或据点金币继续。`,
+        钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));
       return;
     }
     return watch421(...a);
@@ -41790,11 +42091,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!devOn())return;
     if(typeof run!=='undefined'&&run&&!run.complete&&!confirmedOnce()){
       // 有进行中的一局：先说清楚会被覆盖，确认之后才进表单。
-      UI.modal(`<h2>会覆盖当前这一局</h2>`
-        +`<p class="subtitle">试练场是新开一局。现在这一局（第 ${run.stage} 地区、`
-        +`第 ${Number(run.totalStep)||0} 步）会丢掉。</p>`
-        +`<div class="row"><button class="btn primary" onclick="Game.devArenaConfirm423()">明白，继续</button>`
-        +`<button class="btn small" onclick="UI.closeModal()">取消</button></div>`);
+      UI.modal(UI.noticeHTML665({题:'会覆盖当前这一局',句:`试练场是新开一局。现在这一局（第 ${run.stage} 地区、第 ${Number(run.totalStep)||0} 步）会丢掉。`,
+        钮:[{字:'取消',点:'UI.closeModal()'},{字:'明白，继续',点:'Game.devArenaConfirm423()',主:true}]}));
       return;
     }
     UI.modal(html());
@@ -44510,9 +44808,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   function 弹(标题,行,金币差){
     const body=行.length?`<ul class="fg448-list">${行.join('')}</ul>`
       :`<p class="fg448-none">这一次没有任何刃纹发生变化。</p>`;
-    UI.modal(`<h2>${esc448(标题)}</h2>${body}`
-      +(金币差?`<p class="fg448-cost">花费 ${金币差} 冒险金币。</p>`:'')
-      +`<button class="btn primary" onclick="UI.closeModal()">知道了</button>`);
+    // v0.1.665：一句话那一套（UI.noticeHTML665）
+    UI.modal(UI.noticeHTML665({题:esc448(标题),句:body+(金币差?`<p class="fg448-cost">花费 ${金币差} 冒险金币。</p>`:'')}));
   }
 
   for(const [名字,标题] of [['reforgeDo434','重铸结果'],['meldDo436','熔接结果'],['temperDo437','淬火结果']]){
@@ -46338,26 +46635,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const got=Math.round(a*(1+weaponBonus(p,'healTaken')));
     return Math.max(0,Math.min(got,(Number(p.maxHp)||0)-(Number(p.hp)||0)));
   };
-  const 原=Game.useItem;
-  Game.useItem=function(id,...a){
-    if(id!=='cheese'||!run||typeof UI!=='object'||!UI)return 原.call(this,id,...a);
-    const 原窗=UI.modal;
-    UI.modal=function(h,...b){
-      try{
-        let s=String(h??'');
-        for(const p of (run.party||[]).filter(x=>x.hp>0)){
-          const 旧=Math.min(Math.round(p.maxHp*.12),Math.max(0,p.maxHp-p.hp));
-          const 新=Game.healPreview525(p,Math.round(p.maxHp*.12));
-          if(旧===新)continue;
-          const 头=`<div class="notice">${p.name}　${fmtCombat(p.hp)}/${fmtCombat(p.maxHp)}　→ +`;
-          s=s.replace(头+fmtCombat(旧)+'</div>',头+fmtCombat(新)+'</div>');
-        }
-        h=s;
-      }catch(e){console.error('奶酪预览失败',e)}
-      return 原窗.call(this,h,...b);
-    };
-    try{return 原.call(this,id,...a)}finally{UI.modal=原窗}
-  };
+  // 原来这里还包着 Game.useItem('cheese')、弹窗那一刻按字串把每人那一行的数换掉；v0.1.664 起那一窗（UI.itemUseHTML664）自己就调 healPreview525，那一层撤了。
 })();
 </script>
 
@@ -48033,13 +48311,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   body.land637 #runContent .rs582-opt>b{font-size:22px}
   body.land637 #runContent .rs582-chips{gap:4px}
   body.land637 #runContent .rs582-chips span{font-size:13px;padding:1px 6px}
-  body.land637 #runContent .rs582-team{gap:8px}
-  body.land637 #runContent .rs582-m{padding:4px 6px;gap:6px}
-  body.land637 #runContent .rs582-face{flex:0 0 40px;width:40px;height:50px;place-items:start center}
-  body.land637 #runContent .rs582-face img{width:56px;height:70px;margin-top:-10px}
-  body.land637 #runContent .rs582-mt{gap:3px}
-  body.land637 #runContent .rs582-mn b{font-size:18px}
-  body.land637 #runContent .rs582-mt small{font-size:12px}
+  body.land637 :is(#runContent,#modalBox) .rs582-team{gap:8px}
+  body.land637 :is(#runContent,#modalBox) .rs582-m{padding:4px 6px;gap:6px}
+  body.land637 :is(#runContent,#modalBox) .rs582-face{flex:0 0 40px;width:40px;height:50px;place-items:start center}
+  body.land637 :is(#runContent,#modalBox) .rs582-face img{width:56px;height:70px;margin-top:-10px}
+  body.land637 :is(#runContent,#modalBox) .rs582-mt{gap:3px}
+  body.land637 :is(#runContent,#modalBox) .rs582-mn b{font-size:18px}
+  body.land637 :is(#runContent,#modalBox) .rs582-mt small{font-size:12px}
   body.land637 #runContent .rs582-foot{gap:10px}
   body.land637 #runContent .rs582-tip{font-size:13px}
   body.land637 #runContent .btn.rs582-go{height:44px;padding:0 18px;font-size:18px}
