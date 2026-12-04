@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.675</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.677</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.675</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.677</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.675</div>
+          <div class="title-version">Demo v0.1.677</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -3805,37 +3805,38 @@ const NEW_SKILL_SYSTEM={
 };
 function newSkillInfo(charId){return NEW_SKILL_SYSTEM[charId]||null}
 /* 被动路线（项目方 2026-11-15）：每人在初始被动之外再有两条可换的被动，被动 Lv.1 时随便换、不在战斗中，强化被动之后这一局就定了。
-   名字 / 标签 / 每一级的数都在这张表里，说明（passiveDesc）从这里生成，不手写数。
+   标签 / 每一级的数都在这张表里，说明（passiveDesc）从这里生成，不手写数。
+   路线没有自己的名字（项目方 2026-12-04「更改路线只变效果，不要变被动名字」）：名字永远是初始被动那一个，路线之间只靠标签（tag）区分。
    ready:false 的还没做完 —— 选路线的窗里标「制作中」、点不了，passiveRouteOf 也当它不存在。设计和进度在 docs/passive-routes.md。
    asc 是拿着这个人的昇华时才用得上的数（每一级一样），passiveNums 把它并进每一级里 —— 说明和效果读同一份。 */
 const PASSIVE_ROUTES634={
   miaojiu:[
-    {name:'续杯',tag:'毒层追加',ready:true,nums:[{stacks:1},{stacks:2},{stacks:3}]},
-    {name:'醒酒汤',tag:'濒危急救',ready:true,nums:[{rescue:.20,times:1,line:.30},{rescue:.20,times:2,line:.30},{rescue:.20,times:3,line:.30}]}],
+    {tag:'毒层追加',ready:true,nums:[{stacks:1},{stacks:2},{stacks:3}]},
+    {tag:'濒危急救',ready:true,nums:[{rescue:.20,times:1,line:.30},{rescue:.20,times:2,line:.30},{rescue:.20,times:3,line:.30}]}],
   jieluosi:[
-    {name:'血宴',tag:'吸血分享',ready:true,nums:[{lifeSteal:.30,killHeal:.08,auto:.50},{lifeSteal:.32,killHeal:.09,auto:.55},{lifeSteal:.35,killHeal:.10,auto:.60}]},
-    {name:'暴食',tag:'战后成长',ready:true,nums:[{grow:.02,cap:10,boss:2},{grow:.03,cap:10,boss:2},{grow:.04,cap:10,boss:2}]}],
+    {tag:'吸血分享',ready:true,nums:[{lifeSteal:.30,killHeal:.08,auto:.50},{lifeSteal:.32,killHeal:.09,auto:.55},{lifeSteal:.35,killHeal:.10,auto:.60}]},
+    {tag:'战后成长',ready:true,nums:[{grow:.02,cap:10,boss:2},{grow:.03,cap:10,boss:2},{grow:.04,cap:10,boss:2}]}],
   ruyin:[
-    {name:'替身卡牌',tag:'异常抵挡',ready:true,asc:{ascBuff:.15},nums:[{ward:1},{ward:2},{ward:3}]},
-    {name:'引爆卡牌',tag:'群体魔伤',ready:true,asc:{ascHits:2},nums:[{blast:.20},{blast:.30},{blast:.40}]}],
+    {tag:'异常抵挡',ready:true,asc:{ascBuff:.15},nums:[{ward:1},{ward:2},{ward:3}]},
+    {tag:'群体魔伤',ready:true,asc:{ascHits:2},nums:[{blast:.20},{blast:.30},{blast:.40}]}],
   moonrabbit:[
-    {name:'满月',tag:'双发满蓄',ready:true,nums:[{aura:.03,every:2},{aura:.04,every:2},{aura:.05,every:2}]},
-    {name:'静月',tag:'格挡蓄魔',ready:true,nums:[{aura:.02},{aura:.025},{aura:.03}]}],
+    {tag:'双发满蓄',ready:true,nums:[{aura:.03,every:2},{aura:.04,every:2},{aura:.05,every:2}]},
+    {tag:'格挡蓄魔',ready:true,nums:[{aura:.02},{aura:.025},{aura:.03}]}],
   aigelite:[
-    {name:'以血浇花',tag:'舍身治疗',ready:true,nums:[{cost:.15,heal:.30,low:.30},{cost:.125,heal:.40,low:.30},{cost:.10,heal:.50,low:.30}]},
-    {name:'梨花加护',tag:'伤害转治疗',ready:true,nums:[{convert:.20},{convert:.30},{convert:.40}]}],
+    {tag:'舍身治疗',ready:true,nums:[{cost:.15,heal:.30,low:.30},{cost:.125,heal:.40,low:.30},{cost:.10,heal:.50,low:.30}]},
+    {tag:'伤害转治疗',ready:true,nums:[{convert:.20},{convert:.30},{convert:.40}]}],
   fuleilait:[
-    {name:'光合作用',tag:'主动蓄光',ready:true,nums:[{extraChance:.60,aura:0},{extraChance:.70,aura:0},{extraChance:.80,aura:0}]},
-    {name:'阴晴不定',tag:'随机辉光',ready:true,asc:{ascGlow:8},nums:[{highChance:.50,aura:0},{highChance:.625,aura:0},{highChance:.75,aura:0}]}],
+    {tag:'主动蓄光',ready:true,nums:[{extraChance:.60,aura:0},{extraChance:.70,aura:0},{extraChance:.80,aura:0}]},
+    {tag:'随机辉光',ready:true,asc:{ascGlow:8},nums:[{highChance:.50,aura:0},{highChance:.625,aura:0},{highChance:.75,aura:0}]}],
   antifu:[
-    {name:'华丽序曲',tag:'开场满咏',ready:true,nums:[{charges:1,aura:0},{charges:2,aura:0},{charges:3,aura:0}]},
-    {name:'和声',tag:'团队蓄咏',ready:true,nums:[{hitsPer:5,aura:0},{hitsPer:4,aura:0},{hitsPer:3,aura:0}]}],
+    {tag:'开场满咏',ready:true,nums:[{charges:1,aura:0},{charges:2,aura:0},{charges:3,aura:0}]},
+    {tag:'团队蓄咏',ready:true,nums:[{hitsPer:5,aura:0},{hitsPer:4,aura:0},{hitsPer:3,aura:0}]}],
   shaonuo:[
-    {name:'连环吟唱',tag:'连发复制',ready:true,nums:[{auto:.45,copy:.50,streak:2},{auto:.50,copy:.55,streak:2},{auto:.55,copy:.60,streak:1}]},
-    {name:'细雪',tag:'三段随机',ready:true,asc:{ascRounds:2},nums:[{auto:.15,hits:3},{auto:.16,hits:3},{auto:.18,hits:3}]}],
+    {tag:'连发复制',ready:true,nums:[{auto:.45,copy:.50,streak:2},{auto:.50,copy:.55,streak:2},{auto:.55,copy:.60,streak:1}]},
+    {tag:'三段随机',ready:true,asc:{ascRounds:2},nums:[{auto:.15,hits:3},{auto:.16,hits:3},{auto:.18,hits:3}]}],
   fuciyi:[
-    {name:'围猎',tag:'残血全收',ready:true,nums:[{auto:.65,below:.30},{auto:.72,below:.40},{auto:.80,below:.50}]},
-    {name:'蜕皮',tag:'致命免死',ready:true,nums:[{auto:.45},{auto:.50},{auto:.55}]}]
+    {tag:'残血全收',ready:true,nums:[{auto:.65,below:.30},{auto:.72,below:.40},{auto:.80,below:.50}]},
+    {tag:'致命免死',ready:true,nums:[{auto:.45},{auto:.50},{auto:.55}]}]
 };
 // 这一刻真正生效的是哪条被动路线（0 = 初始被动）。效果和说明都走这一个，说的和做的一致：
 // 只在肉鸽、只认做完了的路线；简单 / 困难一律是初始被动。_text634 只要说明（据点、选路线的窗）：不看难度、不看做没做完。
@@ -4259,12 +4260,13 @@ function loadSave(){
     s.equippedGear=Object.assign({},raw.equippedGear||{});
     s.unlocked=[...new Set((raw.unlocked||DEFAULT_SAVE.unlocked).filter(id=>PLAYABLE_CHARACTER_IDS.includes(id)))];for(const id of ['miaojiu','jieluosi','ruyin','moonrabbit'])if(!s.unlocked.includes(id))s.unlocked.push(id);
     s.defeatedBosses=[...new Set(raw.defeatedBosses||[])];
+    const 玩过=(Array.isArray(raw.runLog225)&&raw.runLog225.some(r=>r&&r.diff==='roguelike'))||raw.difficulty==='roguelike';
     // v0.1.674：月相（肉鸽的难度档，表在 v0.1.216 那一块的 MOON674）。没有这一项的存档：玩过肉鸽的从第 Ⅲ 档（= 原来的肉鸽）起，
     // 没玩过的（新存档）从第 Ⅰ 档「新月」起。三档都能随时换，这里定的只是默认选中哪一档
-    if(!s.moon674||typeof s.moon674!=='object'){
-      const 玩过=(Array.isArray(raw.runLog225)&&raw.runLog225.some(r=>r&&r.diff==='roguelike'))||raw.difficulty==='roguelike';
-      s.moon674={sel:玩过?3:1,best:{},cleared:{}};
-    }
+    if(!s.moon674||typeof s.moon674!=='object')s.moon674={sel:玩过?3:1,best:{},cleared:{}};
+    // v0.1.677：开局池上锁（锁哪几张、怎么解锁在文件最后那一块）。没有这一项的存档：玩过肉鸽的全部算已解锁（on:false），
+    // 没玩过的（新存档）上锁、靠成就一张张解开（got 里是解开了的那几张）
+    if(!s.blessLock677||typeof s.blessLock677!=='object')s.blessLock677={on:!玩过,got:{}};
     if(!s.unlocked.includes(s.selectedMain))s.selectedMain=s.unlocked[0]||'miaojiu';
     return s;
   }catch(e){return structuredClone(DEFAULT_SAVE)}
@@ -4380,7 +4382,8 @@ const Game={
    return rest;
  },
  applyStatusEnemy(e,key,turns){const before=Number(e.statuses[key])||0;const add=Math.max(0,Number(turns)||0);e.statuses[key]=Math.min(20,before>0?before+add:add)},
- heal(p,amt){const boost=weaponBonus(p,'healTaken');p.hp=Math.min(p.maxHp,p.hp+Math.round(amt*(1+boost)))},
+ heal(p,amt){const boost=weaponBonus(p,'healTaken');const h0=p.hp;p.hp=Math.min(p.maxHp,p.hp+Math.round(amt*(1+boost)));
+   if(p.hp>h0&&run?.party?.includes(p))Game.featNote677?.('heal',p.hp-h0)},   // 解锁成就「恩宠」：一局里我方实际回复了多少（v0.1.677）
  // 带标记的回复：上层（赐福 / 昇华）要能分辨这一次回复的来源。
  // kind='steal' 吸血，kind='kill' 击败敌人的回复。
  healTagged(p,amt,kind){
@@ -5194,6 +5197,7 @@ Game.emit=function(event){
 Game.logShieldBlock=function(unit,amount,shown){
   const n=Math.max(0,Math.round(Number(amount)||0));
   if(!unit||n<=0)return;
+  if(run?.party?.includes(unit))Game.featNote677?.('shield',n);   // 解锁成就「护盾」：一局里护盾替我方吸收了多少（v0.1.677）
   this.log(`${unit.name}的护盾吸收${shown==null?n:shown}点伤害。`);
   this.attachLastCombatFx?.(unit.uid||unit.id,`护盾-${n}`,'shield','护盾');
 };
@@ -5718,7 +5722,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     }else if(part==='p'){
       // o.route：按哪一条被动路线印（0 / 不给 = 初始被动）
       const rt=Number(o.route)||0,rdef=rt?PASSIVE_ROUTES634[id]?.[rt-1]:null;
-      head=`<i class="sk625-chip pas">被动</i><b>${esc625(rdef?rdef.name:info.passive.name)}</b><i class="sk625-tag auto">自动</i>`
+      head=`<i class="sk625-chip pas">被动</i><b>${esc625(info.passive.name)}</b><i class="sk625-tag auto">自动</i>`
         +(rdef?`<i class="sk625-tag rt">${esc625(rdef.tag)}</i>`:'');
       m=build625(SK625.passive.map(l=>txt(UI.passiveDescFor?.(id,l,rt)||info.passive.desc)),SK625.passive[0]);
       if(o.gate&&Game.passiveGate344)foot=`<p class="sk625-gate">${Game.passiveGate344(id,rt)}</p>`;
@@ -6016,7 +6020,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       // 但路线只在肉鸽生效：简单 / 困难照旧印初始被动，换过路线的补一句，免得以为没换上。
       const prDef=Game.passiveRouteDefault634?.(id)||0,rt=d==='roguelike'?prDef:0;
       const panel=tab564==='p'?UI.skillSheet625(id,'p',{route:rt})
-          +(prDef&&!rt?`<small class="rs564-note">据点里换的「${UI.passiveRouteName634(id,prDef)}」只在肉鸽里生效，这一局用初始被动</small>`:'')
+          +(prDef&&!rt?`<small class="rs564-note">据点里换的「${UI.passiveRouteTag634(id,prDef)}」路线只在肉鸽里生效，这一局用初始被动</small>`:'')
         : tab564==='r'
         ? (info.routes||[]).map((r,i)=>UI.skillSheet625(id,i)).join('')
           +`<small class="rs564-note">冒险里第一次强化时随机给 ${ROUTE_PICK} 条选</small>`
@@ -6195,18 +6199,23 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
   function bless560html(){
     const all=(Game.blessAll?.()||[]).filter(b=>b&&b.id);
     const seen=b=>!!Game.blessDexSeen291?.(b.id);
-    const got=all.filter(seen);
-    if(!got.some(b=>b.id===bless560))bless560=got[0]?.id||null;
+    // v0.1.677：开局池里锁着的那几张（新存档）也列出来 —— 灰着、点开写怎么解开；看得见的目标才是再开一把的理由
+    const lk=b=>!seen(b)&&!!Game.blessLocked677?.(b.id);
+    const got=all.filter(seen),pickable=all.filter(b=>seen(b)||lk(b));
+    if(!pickable.some(b=>b.id===bless560))bless560=got[0]?.id||null;
     const rows=(Game.blessRarityKeys?.()||[]).map(r=>{
-      const rs=all.filter(b=>b.r===r),mine=rs.filter(seen);
+      const rs=all.filter(b=>b.r===r),mine=rs.filter(seen),locked=rs.filter(lk);
       if(!rs.length)return '';
       return `<div class="dex560-rar"><b class="dex560-band r-${r}">${esc560(Game.blessRarityName?.(r)||r)}</b><span class="dex560-n">${mine.length} / ${rs.length}</span>`
-        +`<span class="dex560-bl">${mine.map(b=>`<button type="button" class="r-${r}" aria-pressed="${b.id===bless560}" onclick="UI.dexBless560('${b.id}')">${esc560(b.name)}</button>`).join('')}</span>`
-        +`<small>${mine.length<rs.length?`还差 ${rs.length-mine.length} 条`:'集齐了'}</small></div>`;
+        +`<span class="dex560-bl">${mine.map(b=>`<button type="button" class="r-${r}" aria-pressed="${b.id===bless560}" onclick="UI.dexBless560('${b.id}')">${esc560(b.name)}</button>`).join('')}`
+        +locked.map(b=>`<button type="button" class="dex677-lk" aria-pressed="${b.id===bless560}" onclick="UI.dexBless560('${b.id}')"><i aria-hidden="true"></i>${esc560(b.name)}</button>`).join('')+`</span>`
+        +`<small>${mine.length<rs.length?`还差 ${rs.length-mine.length} 条`:'集齐了'}${locked.length?` · ${locked.length} 条未解锁`:''}</small></div>`;
     }).join('');
-    const b=got.find(x=>x.id===bless560);
+    const b=pickable.find(x=>x.id===bless560),bLk=!!(b&&lk(b));
     const sys=b?Game.blessSysOf291?.(b.id):null,sysName=sys&&sys!=='misc'?Game.blessSysName291?.(sys):'';
-    const box=b?`<b>${esc560(b.name)}</b><small>${esc560(Game.blessRarityName?.(b.r)||b.r)}${sysName?' · '+esc560(sysName)+'体系':''}${b.unique?' · 不可重复':''}</small>`
+    const how=bLk?(Game.blessUnlockHow677?.(b.id)||''):'';
+    const box=b?`<b>${esc560(b.name)}</b><small>${esc560(Game.blessRarityName?.(b.r)||b.r)}${sysName?' · '+esc560(sysName)+'体系':''}${b.unique?' · 不可重复':''}${bLk?' · 未解锁':''}</small>`
+        +(bLk?`<p class="dex677-how"><b>解锁</b>${esc560(how||'完成对应的成就')}</p>`:'')
         +`<div>${Game.fmtDesc277?Game.fmtDesc277(b.desc):esc560(b.desc)}</div>`
       :`<small>还没拿到过赐福，冒险中获得后收录在这里。</small>`;
     return {got:got.length,all:all.length,html:`<div class="dex560-rars">${rows}</div><div class="dex560-bd">${box}</div>`};
@@ -6303,6 +6312,13 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
   .dex560-bl{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
   .dex560-bl>button{height:44px;padding:0 12px;box-sizing:border-box;border-radius:4px;white-space:nowrap;background:#fffafd;border:2px solid #d8cde8;color:#342c47!important}
   .dex560-bl>button[aria-pressed="true"]{background:#fff6e3;border:3px solid #e08a00}
+  /* v0.1.677：开局池里锁着的那几张 —— 虚线框、灰底、前面一把小锁（CSS 画的，锁的字形不在字体子集里） */
+  .dex560-bl>button.dex677-lk{display:inline-flex;align-items:center;gap:8px;background:#f1edf6;border:2px dashed #b9a9d0;color:#4a4160!important}
+  .dex560-bl>button.dex677-lk[aria-pressed="true"]{background:#fff6e3;border:3px dashed #e08a00}
+  .dex677-lk>i{position:relative;flex:none;width:12px;height:9px;margin-top:5px;background:#6f6487;border-radius:1px}
+  .dex677-lk>i::before{content:"";position:absolute;left:2px;top:-7px;width:4px;height:6px;border:2px solid #6f6487;border-bottom:0;border-radius:4px 4px 0 0}
+  .dex677-how{margin:0;padding:2px 8px;line-height:1.3;background:#fff6e3;border:2px solid #e0b445;color:#3a2a08}
+  .dex677-how>b{margin-right:10px;color:#7a4b00}
   .dex560-rar>small{white-space:nowrap}
   #screen-collection .dex560-band.r-frag{background:var(--rar-frag-bg);color:var(--rar-frag-ink)!important}.dex560-bl>.r-frag{border-color:var(--rar-frag-bg)}
   #screen-collection .dex560-band.r-glow{background:var(--rar-glow-bg);color:var(--rar-glow-ink)!important}.dex560-bl>.r-glow{border-color:var(--rar-glow-bg)}
@@ -6619,7 +6635,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     const patterns=[
       ['ruyin','必胜卡牌',/必胜卡牌/],['jieluosi','嗜血',/嗜血·平A|嗜血回复|击败敌人，额外回复/],['shaonuo','瞬时吟唱',/瞬时吟唱/],['fuciyi','毒蛇本能',/毒蛇本能/],['miaojiu','来一口毒奶',/来一口毒奶/],['aigelite','女王的庭园',/女王的庭园/],['moonrabbit','魔力积攒',/魔力积攒/],['fuleilait','日光蓄能',/日光蓄能/],['antifu','精灵咏唱',/精灵咏唱|额外获得1层咏唱/]
     ];
-    for(const [cid,name,re] of patterns){if(re.test(text)){const p=run.party.find(x=>x.charId===cid&&text.includes(x.name));if(!p)continue;const info=newSkillInfo(cid);return {id:`passive_${combat.round}_${p.uid}_${name}`,actorName:p.name,actionName:name,desc:info?.passive?.desc||'',kind:'passive'}}}
+    for(const [cid,name,re] of patterns){if(re.test(text)){const p=run.party.find(x=>x.charId===cid&&text.includes(x.name));if(!p)continue;const info=newSkillInfo(cid),rt=passiveRouteOf(p);return {id:`passive_${combat.round}_${p.uid}_${name}`,actorName:p.name,actionName:name,desc:(rt&&UI.passiveDescFor?.(cid,p.passiveSkillLevel,rt))||info?.passive?.desc||'',kind:'passive'}}}
     const regen=run.party.find(p=>text.startsWith(`${p.name}的再生`));if(regen)return {id:`regen_${combat.round}_${regen.uid}`,actorName:regen.name,actionName:'再生',desc:'持续恢复生命。',kind:'passive'};
     return null;
   }
@@ -7401,7 +7417,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
   // 500 版：拿着这个角色的昇华时，被动名字 / 说明按昇华之后的样子写（v0.1.221 立的分工：改主动的写在主动说明的〔昇华〕里，
   // 改被动的该写在被动这里 —— 数值那几处 blessTunePassive 早就接上了，机制换掉的几处一直没写）。
   const subl500=id=>!!(Game.isRoguelike?.()&&Game.blessHas?.(id));
-  function passiveName(p){const rt=passiveRouteOf(p);if(rt)return PASSIVE_ROUTES634[p.charId][rt-1].name;if(p?.charId==='ruyin'&&subl500('s_ruyin'))return '全知卡牌';return newSkillInfo(p.charId)?.passive?.name||'无'}
+  function passiveName(p){if(p?.charId==='ruyin'&&!passiveRouteOf(p)&&subl500('s_ruyin'))return '全知卡牌';return newSkillInfo(p.charId)?.passive?.name||'无'}   // 换路线不换名字（全知卡牌是昇华把必胜卡牌的效果整个换掉，只跟初始路线）
   // v0.1.343：芙蕾莱特 Lv.3 的辉光判定概率，**文本和实现共用这一处**。
   // 原来两边各写一份字面量，结果说的和做的不是一回事（核对表见 docs/version-notes.md）：
   // 实现是「先判 25% 得 3 层，否则再判 75% 得 2 层」，两次判定嵌套 ——
@@ -7430,14 +7446,14 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       case 'ruyin1':return `每回合开始，给一名队友（优先没有的）一张替身卡：挡下下一次异常状态，持续${v.ward}回合。`
         +(S('s_ruyin')?`〔昇华 · 全技能强化〕所有队友都有替身卡时，改为随机给一名队友本回合物攻、魔攻、物防或魔防+${pct(v.ascBuff)}。`:'');
       case 'ruyin2':return `每回合开始，对全体敌人造成${skillNum(v.blast)}倍魔法伤害`+(S('s_ruyin')?`，打${v.ascHits}次（昇华 · 全技能强化）。`:'。');
-      case 'moonrabbit1':return `每发动${v.every}次主动技，魔力直接充满（上限同魔力积攒）；不再每回合积攒。每层魔力使自身魔攻+${pct(v.aura)}。`;
-      case 'moonrabbit2':return `每个格挡的回合固定获得1层魔力，不格挡的回合不获得（上限同魔力积攒）。每层魔力使自身魔攻+${pct(v.aura)}。`;
+      case 'moonrabbit1':return `每发动${v.every}次主动技，魔力直接充满（上限同初始路线）；不再每回合积攒。每层魔力使自身魔攻+${pct(v.aura)}。`;
+      case 'moonrabbit2':return `每个格挡的回合固定获得1层魔力，不格挡的回合不获得（上限同初始路线）。每层魔力使自身魔攻+${pct(v.aura)}。`;
       case 'aigelite1':return `回合结束时，若有队友生命低于${pct(v.low)}，扣除自身${pct(v.cost)}最大生命，为生命比例最低的那名队友回复${pct(v.heal)}最大生命；不会因此倒下（至少留1点）。`;
       case 'aigelite2':return `每回合开始，随机给一名队友「梨花加护」（本回合）：受到的直接伤害有${pct(v.convert)}转为回复。`;
       case 'fuleilait1':return `发动主动技时获得1层辉光，${pct(v.extraChance)}概率再+1层；不发动主动的回合不累积。最多8层且无法被消除。`;
       case 'fuleilait2':return S('s_fuleilait')?`每回合开始，辉光变为${v.ascGlow}层（昇华）。`:`每回合开始，辉光随机变为${MOOD635.lo}~${Game.glowCap441?.()||8}层；抽到${MOOD635.mid}层以上的概率${pct(v.highChance)}。`;
       case 'antifu1':return `每场战斗有${v.charges}次「满层咏唱」：咏唱用空时，下一回合开始直接充满。用完后不再获得咏唱。`;
-      case 'antifu2':return `全队每造成${v.hitsPer}次伤害，获得1层咏唱（多段技能每一段都算；持续伤害不算）。上限同精灵咏唱。`;
+      case 'antifu2':return `全队每造成${v.hitsPer}次伤害，获得1层咏唱（多段技能每一段都算；持续伤害不算）。上限同初始路线。`;
       case 'shaonuo1':return `未发动主动时自动进行${skillNum(v.auto)}倍魔法攻击；连续${v.streak}回合发动主动后，下一次主动以${pct(v.copy)}最终效果额外复制施放（复制的那一回合不计入）。`
         +(S('s_shaonuo')?`〔昇华〕强化瞬时吟唱常驻：每次发动主动技后，都以${pct(v.copy)}最终效果额外复制施放两次（连续回合的条件就用不上了）。`:'');
       case 'shaonuo2':return `未发动主动时，对随机目标进行${v.hits}段${skillNum(v.auto)}倍魔法攻击；没有复制施放。`+(S('s_shaonuo')?`〔昇华〕每回合触发${v.ascRounds}次。`:'');
@@ -7527,7 +7543,8 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     return passiveDesc({charId,passiveSkillLevel:n,passiveRoute:Number(route)||0,_text634:true},n);
   };
   // 某一条被动路线叫什么（0 = 初始被动）：据点、选路线的窗、技能表都读这一个
-  UI.passiveRouteName634=(charId,r)=>(Number(r)>0?PASSIVE_ROUTES634[charId]?.[r-1]?.name:newSkillInfo(charId)?.passive?.name)||'';
+  UI.passiveRouteName634=(charId,r)=>newSkillInfo(charId)?.passive?.name||'';   // 路线不改名：三条都叫初始被动的名字，要区分看标签（UI.passiveRouteTag634）
+  UI.passiveRouteTag634=(charId,r)=>(Number(r)>0?PASSIVE_ROUTES634[charId]?.[r-1]?.tag:'初始')||'';
 
   /* ---------- 被动路线：能不能换、换、据点默认 ----------
      项目方定的规则：被动强化之前随便换，战斗中不能换，强化之后这一局锁定。只在肉鸽（简单 / 困难没有被动路线）。
@@ -8280,24 +8297,24 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     const without=al.filter(x=>!((Number(x.statuses.ward635)||0)>0));
     if(without.length){
       const t=pick(without);t.statuses.ward635=Number(v.ward)||1;
-      Game.logFloats(`${p.name}的替身卡牌：${t.name}拿到一张替身卡（挡下下一次异常，${t.statuses.ward635}回合）。`,[{unit:t,text:'替身卡',kind:'status'}]);
+      Game.logFloats(`${p.name}的${passiveName(p)}：${t.name}拿到一张替身卡（挡下下一次异常，${t.statuses.ward635}回合）。`,[{unit:t,text:'替身卡',kind:'status'}]);
       return;
     }
     if(subl500('s_ruyin')){
       const t=pick(al),key=pick(Object.keys(UP635)),had=Number(t.statuses[key])||0,add=Number(v.ascBuff)||0;
       t.statuses[key]=Math.max(had,1);t[key+'Power']=(Number(t[key+'Power'])||0)+add;t.card635={key,add,made:!had};
-      Game.logFloats(`${p.name}的替身卡牌：人人都有替身卡了，改为${t.name}本回合${UP635[key]}+${pct(add)}。`,[{unit:t,text:`${UP635[key]}+`,kind:'status'}]);
+      Game.logFloats(`${p.name}的${passiveName(p)}：人人都有替身卡了，改为${t.name}本回合${UP635[key]}+${pct(add)}。`,[{unit:t,text:`${UP635[key]}+`,kind:'status'}]);
       return;
     }
     const t=pick(al);t.statuses.ward635=Math.max(Number(t.statuses.ward635)||0,Number(v.ward)||1);
-    Game.logFloats(`${p.name}的替身卡牌：人人都有替身卡了，${t.name}的那张续到${t.statuses.ward635}回合。`,[{unit:t,text:'替身卡',kind:'status'}]);
+    Game.logFloats(`${p.name}的${passiveName(p)}：人人都有替身卡了，${t.name}的那张续到${t.statuses.ward635}回合。`,[{unit:t,text:'替身卡',kind:'status'}]);
   }
   // 入隐「引爆卡牌」：对每一只活着的敌人各打一下（昇华打几轮）。神龛不打 —— 被动不替玩家决定拆不拆神龛（同细雪 / 围猎）
   function blastCard635(p,v){
     const rounds=subl500('s_ruyin')?(Number(v.ascHits)||2):1;
     for(let k=0;k<rounds;k++){
       const ts=combat.enemies.filter(e=>e.hp>0&&!e.isShrine);if(!ts.length)break;
-      for(const e of ts)if(e.hp>0)newDamage(p,e,'magic',v.blast||.2,'引爆卡牌',{bondFinalMult:Game.bondAutoFinalMult?.(p)||1});
+      for(const e of ts)if(e.hp>0)newDamage(p,e,'magic',v.blast||.2,passiveName(p),{bondFinalMult:Game.bondAutoFinalMult?.(p)||1});
     }
     // 回合开始把最后一只打死了：这里就要结算（不变式：敌人全死了战斗必须已经结算）。链尾之后的收尾见 combat.finished 就不播，所以这里播
     if(Game.checkWin())UI.playCombatFxQueue();
@@ -8310,7 +8327,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     else if(Math.random()<(Number(v.highChance)||.5))n=MOOD635.mid+Math.floor(Math.random()*(cap-MOOD635.mid+1));
     else n=MOOD635.lo+Math.floor(Math.random()*(MOOD635.mid-MOOD635.lo));
     p.statuses.glow=Math.min(cap,n);
-    const ev=Game.logFloats(`${p.name}的阴晴不定：辉光变为${p.statuses.glow}层。`,[{unit:p,text:`辉光${p.statuses.glow}`,kind:'status'}]);
+    const ev=Game.logFloats(`${p.name}的${passiveName(p)}：辉光变为${p.statuses.glow}层。`,[{unit:p,text:`辉光${p.statuses.glow}`,kind:'status'}]);
     // 演出：先掷一颗八面骰子、落在这个数上，再出「辉光N」（演法在文件末尾骰子那一块，UI.fxScenes.d8）。点数就是上面这个数 —— 演出不另掷
     if(ev)ev.fxScene={kind:'d8',uid:p.uid,n:p.statuses.glow};
   }
@@ -8320,13 +8337,13 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     const n=Number(used[p.uid])||0,max=Number(v.charges)||1;
     if((Number(p.statuses.chant)||0)>0||n>=max)return;
     const cap=chantCapOf(p);p.statuses.chant=cap;used[p.uid]=n+1;
-    Game.logFloats(`${p.name}的华丽序曲：咏唱直接充满（${cap}/${cap}），这一场还剩${max-n-1}次。`,[{unit:p,text:'咏唱满',kind:'status'}]);
+    Game.logFloats(`${p.name}的${passiveName(p)}：咏唱直接充满（${cap}/${cap}），这一场还剩${max-n-1}次。`,[{unit:p,text:'咏唱满',kind:'status'}]);
   }
   // 艾格莉特「梨花加护」：随机一名队友（含自己）本回合挨的直接伤害有一部分转为回复 —— 回的那一下在 Game.enemyDamage 真扣血的那一层
   function pearGuard635(p,v){
     const al=run.party.filter(x=>x.hp>0);if(!al.length)return;
     const t=pick(al);t.statuses.pear635=1;t.pear635Power=Number(v.convert)||0;
-    Game.logFloats(`${p.name}的梨花加护落在${t.name}身上：本回合受到的直接伤害有${pct(t.pear635Power)}转为回复。`,[{unit:t,text:'梨花加护',kind:'status'}]);
+    Game.logFloats(`${p.name}的${passiveName(p)}：「梨花加护」落在${t.name}身上，本回合受到的直接伤害有${pct(t.pear635Power)}转为回复。`,[{unit:t,text:'梨花加护',kind:'status'}]);
   }
   (Game.roundStartTail=Game.roundStartTail||[]).push(routeRoundStart);
   /* 「什么时候算被动发得出来」：事件触发的那几条（和声，以及之后的醒酒汤 / 蜕皮）照被动阶段的口径 ——
@@ -8351,14 +8368,14 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       if(c<every){n[actor.uid]=c;return}
       n[actor.uid]=0;
       const max=actor.skillRoute===1?5:3;actor.statuses.magic=max;
-      Game.logFloats(`${actor.name}的满月：发动了${every}次主动技，魔力充满（${max}/${max}）。`,[{unit:actor,text:'魔力满',kind:'status'}]);
+      Game.logFloats(`${actor.name}的${passiveName(actor)}：发动了${every}次主动技，魔力充满（${max}/${max}）。`,[{unit:actor,text:'魔力满',kind:'status'}]);
       return;
     }
     const cap=Game.glowCap441?.()||8,b=Number(actor.statuses.glow)||0;
     if(b>=cap)return;
     const gain=1+(Math.random()<(Number(v.extraChance)||0)?1:0);
     actor.statuses.glow=Math.min(cap,b+gain);
-    Game.logFloats(`${actor.name}的光合作用：获得${actor.statuses.glow-b}层辉光（${actor.statuses.glow}/${cap}）。`,[{unit:actor,text:'辉光+',kind:'status'}]);
+    Game.logFloats(`${actor.name}的${passiveName(actor)}：获得${actor.statuses.glow-b}层辉光（${actor.statuses.glow}/${cap}）。`,[{unit:actor,text:'辉光+',kind:'status'}]);
   }
   // 吉萝丝「血宴」：吸血 / 击杀回复平摊给其他活着的队友（healTagged 基础实现里调；回复照原来的标签走，击杀那一份照旧只补满缺口）
   Game.feast635=function(p,amt,kind){
@@ -8366,9 +8383,9 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     if(!combat||!mates.length||!total)return 0;
     const each=Math.round(total/mates.length);if(!each)return 0;
     const prev=combat._healTag,rows=[],fx=[];combat._healTag=kind;
-    try{for(const m of mates){const b=m.hp;Game.heal(m,each);if(m.hp>b){rows.push(`${m.name}+${m.hp-b}`);fx.push({unit:m,text:`+${m.hp-b}`,kind:'heal',src:'血宴'})}}}
+    try{for(const m of mates){const b=m.hp;Game.heal(m,each);if(m.hp>b){rows.push(`${m.name}+${m.hp-b}`);fx.push({unit:m,text:`+${m.hp-b}`,kind:'heal',src:passiveName(p)})}}}
     finally{combat._healTag=prev}
-    if(rows.length)Game.logFloats(`${p.name}的血宴：${kind==='kill'?'击败敌人的回复':'吸来的血'}平摊给 ${rows.join('、')}。`,fx);
+    if(rows.length)Game.logFloats(`${p.name}的${passiveName(p)}：${kind==='kill'?'击败敌人的回复':'吸来的血'}平摊给 ${rows.join('、')}。`,fx);
     return rows.length;
   };
   // 吉萝丝「暴食」：已记的场数 × 这一级的每场数值（applyStats 加在最大生命和物攻上）；不带昇华最多记 cap 场
@@ -8386,7 +8403,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       const n=Math.min(cap,b+(combat?.isBoss?(Number(v.boss)||2):1));
       if(n<=b)continue;
       p.glutton635=n;Game.blessApplyStatsOne?.(p);
-      Game.log(`${p.name}的暴食：记下第${n}场，最大生命和物攻各 +${pct(Game.gluttonyPct635(p))}。`);
+      Game.log(`${p.name}的${passiveName(p)}：记下第${n}场，最大生命和物攻各 +${pct(Game.gluttonyPct635(p))}。`);
     }
   }
   /* 伏此绎「蜕皮」：这一下会把她打倒、这一场还没蜕过、被动发得出来 → 只扣到剩 1 点，挂上「蜕皮」锁到下一回合开始
@@ -8417,7 +8434,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     const prev=combat._healSrc;combat._healSrc='rescue-'+m.uid+'-'+combat.round+'-'+u.n;
     const h0=p.hp;try{Game.heal(p,Math.round(max*(Number(v.rescue)||.20)))}finally{combat._healSrc=prev}
     const h=p.hp-h0;
-    Game.logFloats(`${m.name}的醒酒汤：${p.name}生命跌破${pct(line)}，立刻回复${h}点生命（这一回合还剩${times-u.n}次）。`,h>0?[{unit:p,text:`+${h}`,kind:'heal',src:'醒酒汤'}]:[]);
+    Game.logFloats(`${m.name}的${passiveName(m)}：${p.name}生命跌破${pct(line)}，立刻回复${h}点生命（这一回合还剩${times-u.n}次）。`,h>0?[{unit:p,text:`+${h}`,kind:'heal',src:passiveName(m)}]:[]);
   };
   /* 安蒂芙「和声」：我方每打出一次伤害（打在敌人身上的，多段每一段都算）数一下 —— 和法典印记「我方每打出3次伤害」同一个口径，
      由同样那两处调（多段走 V196.multiHit、单段走 newDamage；ctx.noBreakStack 的那种追加不算）。持续伤害不走这两处，自然不算。
@@ -8434,7 +8451,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     const cap=chantCapOf(a),b=Number(a.statuses.chant)||0;
     if(b>=cap)return;
     a.statuses.chant=b+1;
-    Game.logFloats(`${a.name}的和声：全队又打出${n}次伤害，获得1层咏唱（${a.statuses.chant}/${cap}）。`,[{unit:a,text:'咏唱+',kind:'status'}]);
+    Game.logFloats(`${a.name}的${passiveName(a)}：全队又打出${n}次伤害，获得1层咏唱（${a.statuses.chant}/${cap}）。`,[{unit:a,text:'咏唱+',kind:'status'}]);
   };
   Game.resolvePassives=function(selectedUid){
     // v0.1.363：走到被动阶段就说明追加次数真的用完了，
@@ -8465,7 +8482,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       // 月满免「静月」：格挡的回合才蓄魔 —— 所以这一支在「格挡就跳过被动」之前
       if(p.charId==='moonrabbit'&&rt===2&&(allGuard||p.guarding)){
         const max=p.skillRoute===1?5:3,b0=Number(p.statuses.magic)||0;p.statuses.magic=Math.min(max,b0+1);
-        if(p.statuses.magic>b0)this.logFloats(`${p.name}的静月：格挡中蓄起1层魔力（${p.statuses.magic}/${max}）。`,[{unit:p,text:'魔力+',kind:'status'}]);
+        if(p.statuses.magic>b0)this.logFloats(`${p.name}的${passiveName(p)}：格挡中蓄起1层魔力（${p.statuses.magic}/${max}）。`,[{unit:p,text:'魔力+',kind:'status'}]);
         continue;
       }
       if(allGuard||p.guarding)continue;if(CHARACTERS[p.charId]?.guest)continue;const v=passiveNums(p);
@@ -8481,12 +8498,12 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       // 「这一回合出没出手」看 castRound635（真按下去的那一次主动记的），不看 selected —— 连祷那种一回合几个人出手，selected 只是最后那一个
       if(p.charId==='shaonuo'&&rt===1){
         const cast=p.castRound635===combat.round;
-        if(!cast){const t=lowestAliveEnemy();if(t)newDamage(p,t,'magic',v.auto||.45,'连环吟唱',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});p.streak635=0}
+        if(!cast){const t=lowestAliveEnemy();if(t)newDamage(p,t,'magic',v.auto||.45,passiveName(p),{bondFinalMult:this.bondAutoFinalMult?.(p)||1});p.streak635=0}
         else if(p.copyRound635===combat.round)p.streak635=0;
         else{
           p.streak635=(p.streakRound635===combat.round-1?(Number(p.streak635)||0):0)+1;
           if(p.streak635>=(v.streak||2)&&!p.copyReady){p.copyReady=true;p.streak635=0;
-            this.logFloats(`${p.name}的连环吟唱：连续${v.streak||2}回合出手，下一次主动会复制施放。`,[{unit:p,text:'复制就绪',kind:'status'}])}
+            this.logFloats(`${p.name}的${passiveName(p)}：连续${v.streak||2}回合出手，下一次主动会复制施放。`,[{unit:p,text:'复制就绪',kind:'status'}])}
         }
         p.streakRound635=combat.round;
       }
@@ -8497,31 +8514,31 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
         for(let k=0;k<rounds;k++)for(let i=0;i<(v.hits||3);i++){
           const pool=combat.enemies.filter(e=>e.hp>0&&!e.isShrine),al=pool.length?pool:combat.enemies.filter(e=>e.hp>0);
           if(!al.length)break;
-          newDamage(p,al[Math.floor(Math.random()*al.length)],'magic',v.auto||.15,'细雪',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
+          newDamage(p,al[Math.floor(Math.random()*al.length)],'magic',v.auto||.15,passiveName(p),{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
         }
       }
       // 伏此绎「围猎」：生命低于门槛的敌人每一只都咬一口，发动主动的回合也照打（昇华照旧：每一名中毒的敌人再追加一口，倍率跟着路线）
       if(p.charId==='fuciyi'&&rt===1){
         const ts=combat.enemies.filter(e=>e.hp>0&&!e.isShrine&&e.hp/e.maxHp<(v.below||.30));
-        for(const t of ts)if(t.hp>0)newDamage(p,t,'physical',v.auto||.65,'围猎',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
+        for(const t of ts)if(t.hp>0)newDamage(p,t,'physical',v.auto||.65,passiveName(p),{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
         if(Game.blessHas?.('s_fuciyi')){const ps=combat.enemies.filter(e=>e.hp>0&&e.statuses?.poison);
-          for(const e of ps)if(e.hp>0)newDamage(p,e,'physical',v.auto||.65,'围猎·昇华',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
-          if(ps.length)this.log(`「昇华 · 伏此绎」：围猎对${ps.length}名中毒敌人各追加一次。`)}
+          for(const e of ps)if(e.hp>0)newDamage(p,e,'physical',v.auto||.65,passiveName(p)+'·昇华',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
+          if(ps.length)this.log(`「昇华 · 伏此绎」：${passiveName(p)}对${ps.length}名中毒敌人各追加一次。`)}
       }
       // 伏此绎「蜕皮」：每回合自动咬生命比例最低的那只（同初始被动挑法、不看门槛，发动主动的回合也照打；昇华照旧对每一名中毒的敌人各追加一口）
       if(p.charId==='fuciyi'&&rt===2){
-        const t=lowestAliveEnemy();if(t)newDamage(p,t,'physical',v.auto||.45,'蜕皮',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
+        const t=lowestAliveEnemy();if(t)newDamage(p,t,'physical',v.auto||.45,passiveName(p),{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
         if(Game.blessHas?.('s_fuciyi')){const ps=combat.enemies.filter(e=>e.hp>0&&e.statuses?.poison);
-          for(const e of ps)if(e.hp>0)newDamage(p,e,'physical',v.auto||.45,'蜕皮·昇华',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
-          if(ps.length)this.log(`「昇华 · 伏此绎」：蜕皮那一口对${ps.length}名中毒敌人各追加一次。`)}
+          for(const e of ps)if(e.hp>0)newDamage(p,e,'physical',v.auto||.45,passiveName(p)+'·昇华',{bondFinalMult:this.bondAutoFinalMult?.(p)||1});
+          if(ps.length)this.log(`「昇华 · 伏此绎」：${passiveName(p)}那一口对${ps.length}名中毒敌人各追加一次。`)}
       }
       // 喵酒「续杯」：回合结束给已经中毒的敌人各追加几层毒（毒层那一套，v0.1.244）；这条路线不治疗。
       // 先写这一句再加层：加层的浮字挂在最后那一行上
       if(p.charId==='miaojiu'&&rt===1){
         const ps=combat.enemies.filter(e=>e.hp>0&&!e.isShrine&&(Number(e.statuses?.poison)||0)>0);
         if(ps.length){
-          this.log(`${p.name}的续杯：给${ps.length}名中毒的敌人各追加${v.stacks||1}层毒。`);
-          for(const e of ps)Game.poisonAddStack?.(e,v.stacks||1,'续杯');
+          this.log(`${p.name}的${passiveName(p)}：给${ps.length}名中毒的敌人各追加${v.stacks||1}层毒。`);
+          for(const e of ps)Game.poisonAddStack?.(e,v.stacks||1,passiveName(p));
         }
       }
       if(p.charId==='miaojiu'&&rt===0){
@@ -8544,8 +8561,8 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
           const paid=Math.max(0,Math.min(Math.round(p.maxHp*(v.cost||.15)),p.hp-1));
           p.hp-=paid;
           const h=healWithOverflow(t,t.maxHp*(v.heal||.30));
-          this.logFloats(`${p.name}的以血浇花：耗去自身${paid}点生命，为${t.name}回复${h}点生命。`,
-            [...(paid>0?[{unit:p,text:`-${paid}`,kind:'damage',src:'以血浇花'}]:[]),...(h>0?[{unit:t,text:`+${h}`,kind:'heal',src:'以血浇花'}]:[])]);
+          this.logFloats(`${p.name}的${passiveName(p)}：耗去自身${paid}点生命，为${t.name}回复${h}点生命。`,
+            [...(paid>0?[{unit:p,text:`-${paid}`,kind:'damage',src:passiveName(p)}]:[]),...(h>0?[{unit:t,text:`+${h}`,kind:'heal',src:passiveName(p)}]:[])]);
         }
       }
       if(p.charId==='aigelite'&&rt===0){const t=lowestAliveAlly();if(t){const ratio=t.hp/t.maxHp<.30?(v.lowHeal||.14):(v.heal||.08),h=healWithOverflow(t,t.maxHp*ratio*(this.bondAigeliteHealMult?.()||1));this.log(`${p.name}的女王的庭园使${t.name}回复${h}点生命。`);if(h>0)this.attachLastCombatFx?.(t.uid,`+${h}`,'heal','女王的庭园');this.bondAfterAigeliteHeal?.(p)}}
@@ -16709,6 +16726,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!e||!UI.STATUS_DEBUFFS?.has(key))return;
     if(!e.dbHits364||typeof e.dbHits364!=='object')e.dbHits364={};
     e.dbHits364[key]=(Number(e.dbHits364[key])||0)+1;
+    Game.featNote677?.('decay',Game.decayCount285?.(e));   // 解锁成就「衰亡」：上完这一条之后它身上有几种减益
   }
   Game.noteDebuffHit364=noteHit364;
 
@@ -21835,6 +21853,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.217：retired 的条目不再进入任何抽取池，但定义保留下来 ——
     // 旧存档里已经拿到的那几条还要能查名字、能正常结算、能被以物换物换掉。
     if(b.retired)return false;
+    // v0.1.677：开局池上锁（新存档没解开的那几张不进任何抽取池；表和判据在文件最后那一块）。
+    // 和上面那句 retired 分开两个判据：retired 归本局禁令（_ban288），两件事别混成一个标记
+    if(Game.blessLocked677?.(b.id))return false;
     if(forExtra&&b.noExtra)return false;
     if(b.unique&&cnt(b.id)>0)return false;
     return true;
@@ -22096,7 +22117,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   function luckNote(tableName,cards,kind){
     if(!on()||!cards||!cards.length)return;
     const L=luckState();if(!L)return;
-    const t=tableFor(tableName)||[];
+    // v0.1.677：整档都锁着的稀有度（新存档的昇华）抽不到 —— rollOne 掷到它会顺延重掷，期望只按抽得到的那几档算，
+    // 不然新存档的福缘会系统性偏低。只排除「锁着」这一种，拿光了的照旧算（那是这一局自己的事，golden310 的数不动）
+    const t=(tableFor(tableName)||[]).filter(x=>!Game.blessRarityLocked677?.(x.id));
     let W=0;for(const x of t)W+=Math.max(0,Number(x.weight)||0);
     if(!(W>0))return;
     let e=0,e2=0;
@@ -27307,6 +27330,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     };
     // v0.1.674：肉鸽这一局的月相（简单 / 困难没有这一项）
     {const mn=Game.moonNow674?.();if(mn!=null)rec.moon=mn}
+    // v0.1.677：解锁成就的局内计数（上面 Game.featNote677 记的那几样）
+    if(s.feat677&&typeof s.feat677==='object')rec.feat677={...s.feat677};
     // 赐福 / 诅咒取结算这一刻身上还剩的那些。
     const held=ownedSplit229();
     rec.blessIds=held.bless;rec.curseIds=held.curse;
@@ -27316,6 +27341,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(lk)rec.luck662={i:lk.i,tier:lk.tier,n:lk.n,g:lk.g,su:lk.su,pity:lk.pity};
     return rec;
   }
+  /* v0.1.677：解锁成就要的局内计数（开局池上锁那一套，表在文件最后那一块）—— 挂在这一局的账本上，归档时跟着记录走（rec.feat677）。
+     各处只管把数递进来：max 那几样记一局里最大的一次，sum 那几样累加。只在肉鸽记（赐福只在肉鸽），不吃随机数、不改任何结果。
+       poison 同一只敌人身上的毒层（加层那一个入口）   decay 一只敌人的衰亡点数（上减益那一刻）   acts 一个我方回合里玩家自己出手几次
+       frost  霜结触发几次                              shield 护盾替我方吸收的伤害                 heal 我方实际回复的生命 */
+  const FEAT_MAX677=new Set(['poison','decay','acts']);
+  Game.featNote677=function(k,v){
+    if(!run||run.complete||!Game.isRoguelike?.())return;
+    const s=ensureStat();if(!s)return;
+    const n=Number(v)||0;if(!(n>0))return;
+    if(!s.feat677||typeof s.feat677!=='object')s.feat677={};
+    s.feat677[k]=FEAT_MAX677.has(k)?Math.max(Number(s.feat677[k])||0,n):(Number(s.feat677[k])||0)+n;
+  };
   Game.runRecNow623=function(result){
     if(!run)return null;
     tick();
@@ -28787,15 +28824,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const before=stackOf(e);
     e.poisonStack=Math.min(STACK_MAX,before+add);
     const got=e.poisonStack-before;
+    Game.featNote677?.('poison',e.poisonStack);   // 解锁成就「毒素」：同一只敌人叠到剧变那一层（剧变在下一句才引爆，这里记的是引爆之前）
     if(got>0&&why)Game.attachLastCombatFx?.(e.id,`毒 ${e.poisonStack}`,'status');
     venomBurst(e);
     return got;
   };
   // 福音 · 剧变：层数到 10 立即引爆，层数 × 1.5% 最大生命，然后清零重堆。
+  const BURST_AT=10;
+  Game.venomBurstAt=()=>BURST_AT;   // 解锁成就「毒素」的条件读这个数
   function venomBurst(e,now=false){
     if(!has('p_venomBurst'))return;
     const st=stackOf(e);
-    if(st<10)return;
+    if(st<BURST_AT)return;
     // 沁毒那一路是在 absorbSpecial 里面加层的，调用方随后 `e.hp -= 返回值` 会把这里扣的血盖掉
     // （原版 v0.1.463 之前只印不扣）。先记下，等这一刀扣完血再炸（下一刀进门 / afterActive）。
     if(venomBusy&&!now){e._burstPending=true;return}
@@ -32309,6 +32349,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
 
   // --- 7.9 想象补全：记录本回合是谁出的手，并挡住被看穿的那个人 ---
+  let acts677={c:null,r:-1,n:0};
   const exec268=Game.executeNewActive.bind(Game);
   Game.executeNewActive=function(actor,target,opts){
     // copyCast 的一律不记：少诺的瞬时吟唱、月满兔的再释放、以及
@@ -32319,6 +32360,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(combat&&actor&&actor.uid!=null&&player){
       if(!Array.isArray(combat.actedUids))combat.actedUids=combat.actedUids?[combat.actedUids]:[];
       if(!combat.actedUids.includes(actor.uid))combat.actedUids.push(actor.uid);
+      // 解锁成就「主动技」：这一个我方回合玩家自己出手第几次（同一个人出两次也算两次；不挂到 combat 上，按这一场 + 回合数认）
+      if(acts677.c!==combat||acts677.r!==combat.round)acts677={c:combat,r:combat.round,n:0};
+      Game.featNote677?.('acts',++acts677.n);
     }
     const r=exec268(actor,target,opts);
     // 古野旭二周目「双极展开」之后：我方谁出完这一手谁翻一次（复制发动不算）——
@@ -33177,6 +33221,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       e.frost285=has('p_frostDeep')?Math.max(0,frostOf(e)-Math.ceil(th/2)):0;
       Game.log(`${e.name}身上积起的霜结一齐炸开。`);
       Game.attachLastCombatFx?.(e.id,'霜结','status');
+      Game.featNote677?.('frost',1);   // 解锁成就「霜结」：一局里触发几次
       // 触发效果走 v0.1.297 新加的**冻结**（frozen）。
       // 它和麻痹的机制一模一样（v0.1.251 那一段现在是一张表，两个键共用同一段代码）：
       //   · 普通怪 / 强敌 → 这一回合不行动（正是设计里要的「剥夺一次行动」）；
@@ -33408,6 +33453,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 用**当前**生命而不是最大生命：当前生命的百分比伤害收敛到 0 但永远到不了 0，
   // 所以它是一个加速器而不是一条隐藏斩杀线 —— 弱化流天生是配合型，不是独立通关型。
   const WITHER_NEED=6,WITHER_PCT=.08;
+  Game.witherNeed677=()=>WITHER_NEED;   // 解锁成就「衰亡」的条件读这个数
   function witherTick(){
     if(!on()||!has('p_decayWither')||!combat||combat.finished)return;
     for(const e of alive()){
@@ -34636,7 +34682,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const all=(Game.blessAll?.()||[]).filter(b=>b&&!b.retired);
     // 昇华不参与：它是「9 选 1 的角色终极」，禁掉等于随机剥夺某个角色的成长上限，
     // 而玩家在开局选主角的时候根本还不知道这一局禁了什么。诅咒单独一套规则。
-    const pool=all.filter(b=>b.r!=='subl'&&b.r!=='defiled');
+    // v0.1.677：开局池里锁着的那几张不进禁令（不占名额、也不算进压制那一套还剩几条）
+    const pool=all.filter(b=>b.r!=='subl'&&b.r!=='defiled'&&!Game.blessLocked677?.(b.id));
     const keys=shuf(Object.keys(SYSTEMS));
     const safe=keys.slice(0,SAFE_MIN+rnd(SAFE_MAX-SAFE_MIN+1));
     const safeIds=new Set();
@@ -34797,7 +34844,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const view=!!opts.view;
     // 「8 条全在池子里」要数**真的还在的那几条**：v0.1.427 把 8 条纯数值赐福的定义整个删了，
     // 旧体系表里还留着那些 id，blessDef 返回 null。照表长度数会多算。
-    const live=k=>(SYSTEMS[k]?.ids||[]).filter(id=>Game.blessDef?.(id));
+    const live=k=>(SYSTEMS[k]?.ids||[]).filter(id=>Game.blessDef?.(id)&&!Game.blessLocked677?.(id));   // 锁着的不算「在池子里」
     const chip=id=>{
       const d=Game.blessDef?.(id);
       if(!d)return '';
@@ -38481,7 +38528,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      只有冻结和无法行动能挡。给它一条相反的文案，别用通用句去骗人。 */
   Game.passiveGate344=function(charId,route){
     // 被动路线：月满免「静月」就是靠格挡蓄魔的，通用那一句「格挡的回合不发动」对它是反的
-    if(charId==='moonrabbit'&&Number(route)===2)return '<b>静月的例外：</b>格挡的回合照样蓄魔（这条路线就靠格挡）；'
+    if(charId==='moonrabbit'&&Number(route)===2)return '<b>「格挡蓄魔」路线的例外：</b>格挡的回合照样蓄魔（这条路线就靠格挡）；'
       +'被冻结、无法行动、禁足荆棘或技能封印压住时不发动；临时同行者没有被动。';
     if(charId==='ruyin')return '<b>入隐的例外：</b>必胜卡牌在回合开始前就发动，'
       +'所以按格挡、被禁足荆棘或技能封印压住时照样发牌；'
@@ -49101,10 +49148,46 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   if(typeof Game!=='object'||!Game||typeof UI==='undefined')return;
   const FEAT_NAME675='成就';
   const esc=v=>escHtml357(v);
-  const CAT675=[['moon','月相'],['boss','Boss'],['luck','收集与运气']];
-  // 奖励：扭蛋券 / 据点金币（据点那两样，和通关给的同一个口袋）
-  const 券=n=>({tickets:n}),金=n=>({coins:n});
-  const 奖文=r=>[r.tickets?`扭蛋券 ×${r.tickets}`:'',r.coins?`据点金币 +${r.coins}`:''].filter(Boolean).join('、');
+  const CAT675=[['unlock','解锁'],['moon','月相'],['boss','Boss'],['luck','收集与运气']];
+  // 奖励：扭蛋券 / 据点金币（据点那两样，和通关给的同一个口袋）；v0.1.677 起还有「解锁」（开局池里锁着的那几张，见下面）
+  const 券=n=>({tickets:n}),金=n=>({coins:n}),解=(...ids)=>({bless:ids});
+  const 卡名=id=>Game.blessDef?.(id)?.name||id;
+  const 奖文=r=>[r.bless?.length?`解锁${r.bless.map(id=>`「${卡名(id)}」`).join('')}`:'',
+    r.tickets?`扭蛋券 ×${r.tickets}`:'',r.coins?`据点金币 +${r.coins}`:''].filter(Boolean).join('、');
+
+  /* ---------- 开局池上锁（v0.1.677）----------
+     项目方 2026-12-04「升华要使用该角色通关难度2后解锁 然后每个体系的核心卡 以及一些福音卡也放在成就解锁」，问过之后定的是：
+     九张昇华 + 每个体系的福音（体系表 Game.banSystems288 里福音那一档）+ 体系外两张福音（回响、恩宠）。形态那七张不锁。
+     · 只锁新存档：save.blessLock677.on 是 loadSave 定的 —— 玩过肉鸽的老存档 on:false，全部算已解锁。
+     · 锁着 = 不进任何抽取池（v0.1.193 那一块的 ownable()：三选一、商店、宝箱、事件、以物换物、实验室、福音保底、回响都走它）、
+       不进本局禁令、整档锁着的稀有度不算进福缘的期望。
+     · 解开 = 成就的奖励 {bless:[…]}，写进 save.blessLock677.got（一局归档那一刻判，和别的成就同一处）。 */
+  const LOCK_EXTRA677=['p_double','p_regen20'];   // 体系外锁的两张福音：回响、恩宠
+  const SUBL_MOON677=2;                           // 昇华：这个人当主角，在第 N 档（眉月）或更难的一档通关
+  // 体系福音 / 回响 · 恩宠 的条件（局内计数 rec.feat677，v0.1.225 那一块的 Game.featNote677 记的）。
+  // 写死在卡上的门槛不在这里另写：毒读剧变那一层（Game.venomBurstAt）、衰亡读凋零那一层（Game.witherNeed677），连祷 = 一回合两次。
+  // 累加的那几样按 tests/tools/feat677.js 量的定（新玩家 + 新月 144 局，「认真打的一局有两三成能达成」那一档）：
+  //   霜结 5 次 9.0%（滚起来的局几乎都过 5，滚不起来的是 0）/ 护盾 50,000 24.3% / 回复 200,000 28.5% / 局末 18 条赐福 29.9%
+  const ACTS_NEED677=2,FROST_NEED677=5,SHIELD_NEED677=50000,HEAL_NEED677=200000,HELD_NEED677=18;
+  let lockSet677=null;
+  function lockIds677(){
+    if(!lockSet677){
+      const all=(Game.blessAll?.()||[]).filter(b=>b&&b.id);
+      const sys=new Set(Object.values(Game.banSystems288?.()||{}).flatMap(x=>x.ids||[]));
+      lockSet677=new Set([...all.filter(b=>b.r==='subl'),...all.filter(b=>b.r==='gospel'&&sys.has(b.id)),
+        ...all.filter(b=>LOCK_EXTRA677.includes(b.id))].map(b=>b.id));
+    }
+    return lockSet677;
+  }
+  const 锁=()=>(typeof save==='object'&&save&&save.blessLock677&&typeof save.blessLock677==='object')?save.blessLock677:null;
+  Game.blessLockIds677=()=>[...lockIds677()];
+  // 图鉴里锁着的那一张写「怎么解开」：表里奖励解锁它的那一条成就的条件（没有就空）
+  Game.blessUnlockHow677=id=>{const f=feats().find(x=>x.reward.bless?.includes(id));return f?f.cond:''};
+  Game.blessLocked677=id=>{const L=锁();return !!(L&&L.on&&lockIds677().has(id)&&!(L.got&&L.got[id]))};
+  Game.blessRarityLocked677=r=>{const bs=(Game.blessAll?.()||[]).filter(b=>b&&b.r===r);return bs.length>0&&bs.every(b=>Game.blessLocked677(b.id))};
+  // 这个人的昇华：赐福表里那张「昇华 · <名字>」（表里没有角色 → 昇华的对照，按名字认）
+  const sublOf677=cid=>{const nm=(typeof CHARACTERS==='object'&&CHARACTERS[cid]?.name)||'';
+    return (Game.blessAll?.()||[]).find(b=>b&&b.r==='subl'&&(b.name===`昇华 · ${nm}`||b.id===`s_${cid}`))||null};
   // 参数：改数只改这几个
   const MOON_TICKETS675={1:1,2:1,3:2};        // 三档各第一次通关给几张券（越难越多）
   const NINE_MOON675=3,NINE_TICKETS675=3;     // 九曜：每个人都在第 N 档以上当主角通关过
@@ -49120,6 +49203,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       for(const b of (r.bosses||[]))if(b&&b.key&&!out.some(x=>x.key===b.key))out.push({key:b.key,name:b.name});
     return out;
   }
+  // 这个人当主角通关过的最高档：存档里记的（clearRun 写的 save.moon674.best）和正在判的这一条记录取大的 ——
+  // 通关那一下是先归档判成就（v0.1.225 那一层包在 clearRun 外面、先 finalize）、后由基础 clearRun 写 best，只看存档会漏掉刚打完的这一局（v0.1.677）
+  const 最高=(cid,r)=>Math.max(Number(Game.moonSave674?.().best?.[cid])||0,
+    (r&&r.result==='clear'&&r.diff==='roguelike'&&r.main===cid)?Number(r.moon??3):0);   // 没有 moon 的肉鸽记录是 v0.1.674 之前的 = 弦月
   function feats(){
     const F=[];
     for(const m of (Game.moonTable674?.()||[]))
@@ -49127,8 +49214,33 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         rec:r=>r.result==='clear'&&r.diff==='roguelike'&&Number(r.moon??3)===m.n});   // v0.1.674 之前的肉鸽记录没有 moon —— 那时只有现在这一档（弦月）
     const 九=(typeof PLAYABLE_CHARACTER_IDS!=='undefined'?PLAYABLE_CHARACTER_IDS:[]);
     const 档名=Game.moonDef674?.(NINE_MOON675)?.name||'';
+    // 解锁 · 昇华（v0.1.677）：这个人当主角，在眉月或更难的一档通关 —— 和「九曜」读同一份记录（每个人当主角通关过的最高档）
+    const 昇档=Game.moonDef674?.(SUBL_MOON677)?.name||'';
+    for(const cid of 九){
+      const b=sublOf677(cid);if(!b)continue;
+      F.push({id:'subl_'+cid,cat:'unlock',name:b.name,cond:`${CHARACTERS[cid]?.name||cid}当主角，在「${昇档}」或更难的一档通关`,reward:解(b.id),
+        state:r=>最高(cid,r)>=SUBL_MOON677});
+    }
+    // 解锁 · 体系福音（v0.1.677）：条件就是那张福音的门槛 —— 拿到之前你已经知道这一套怎么滚起来了。奖励 = 体系表里这一套福音那一档的全部
+    const S=Game.banSystems288?.()||{},千=n=>Number(n).toLocaleString('en-US');
+    const fe=(r,k)=>Number(r?.feat677?.[k])||0;
+    const 毒=Number(Game.venomBurstAt?.())||0,衰=Number(Game.witherNeed677?.())||0;
+    const SYS677={
+      venom :{cond:`同一只敌人身上叠到 ${毒} 层毒`,rec:r=>毒>0&&fe(r,'poison')>=毒},
+      frost :{cond:`一局里触发霜结 ${FROST_NEED677} 次`,rec:r=>fe(r,'frost')>=FROST_NEED677},
+      decay :{cond:`让一只敌人的衰亡到 ${衰} 点`,rec:r=>衰>0&&fe(r,'decay')>=衰},
+      shield:{cond:`一局里护盾替我方挡下 ${千(SHIELD_NEED677)} 点伤害`,rec:r=>fe(r,'shield')>=SHIELD_NEED677},
+      active:{cond:`一个我方回合里自己出手 ${ACTS_NEED677} 次`,rec:r=>fe(r,'acts')>=ACTS_NEED677}};
+    for(const [k,c] of Object.entries(SYS677)){
+      const ids=(S[k]?.ids||[]).filter(id=>Game.blessDef?.(id)?.r==='gospel');
+      if(!ids.length)continue;
+      F.push({id:'sys_'+k,cat:'unlock',name:S[k].name,cond:c.cond,reward:解(...ids),rec:c.rec});
+    }
+    // 解锁 · 回响 / 恩宠：体系外那两张（LOCK_EXTRA677）
+    F.push({id:'echo',cat:'unlock',name:'满载',cond:`一局结束时身上有 ${HELD_NEED677} 条赐福`,reward:解('p_double'),rec:r=>(Number(r?.blessGain)||0)>=HELD_NEED677});
+    F.push({id:'grace',cat:'unlock',name:'长青',cond:`一局里我方回复 ${千(HEAL_NEED677)} 点生命`,reward:解('p_regen20'),rec:r=>fe(r,'heal')>=HEAL_NEED677});
     F.push({id:'nine',cat:'moon',name:'九曜',cond:`${九.length} 个人各当一次主角，在「${档名}」或更难的一档通关`,reward:券(NINE_TICKETS675),
-      state:()=>九.length>0&&九.every(id=>(Number(Game.moonSave674?.().best?.[id])||0)>=NINE_MOON675)});
+      state:r=>九.length>0&&九.every(id=>最高(id,r)>=NINE_MOON675)});
     for(const b of bosses()){
       F.push({id:'boss_'+b.key,cat:'boss',name:`初见 · ${b.name}`,cond:`第一次击败${b.name}`,reward:金(BOSS_FIRST675),
         state:()=>(save?.defeatedBosses||[]).includes(b.key)});
@@ -49154,7 +49266,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     for(const f of feats()){
       if(got[f.id])continue;
       let hit=false;
-      try{hit=(f.state&&f.state())||(!!rec&&!!f.rec&&f.rec(rec))}catch(e){hit=false}
+      try{hit=(f.state&&f.state(rec))||(!!rec&&!!f.rec&&f.rec(rec))}catch(e){hit=false}
       if(hit)out.push(f);
     }
     if(commit&&out.length){
@@ -49162,6 +49274,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         got[f.id]=Date.now();
         save.tickets=(Number(save.tickets)||0)+(Number(f.reward.tickets)||0);
         save.metaCoins=(Number(save.metaCoins)||0)+(Number(f.reward.coins)||0);
+        const L=锁();
+        if(L&&f.reward.bless?.length){if(!L.got||typeof L.got!=='object')L.got={};for(const id of f.reward.bless)L.got[id]=1}
       }
       try{persist()}catch(e){}
     }
@@ -49181,10 +49295,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!list.length)return '';
     // 一行写完：「新成就 ×N」+ 名字（放不下省略号，全部在图鉴「成就」那一页）+ 这几条加起来的奖励（手机上不写，那一行只放名字）。
     // 不画成一条一枚的小牌：通关那一页手机上只剩 29px 可用，小牌一折行就要翻几百 px（clear624 ⑧）
-    const 合=list.reduce((a,f)=>({tickets:a.tickets+(Number(f.reward.tickets)||0),coins:a.coins+(Number(f.reward.coins)||0)}),{tickets:0,coins:0});
+    const 合=list.reduce((a,f)=>({tickets:a.tickets+(Number(f.reward.tickets)||0),coins:a.coins+(Number(f.reward.coins)||0),n:a.n+(f.reward.bless?.length||0)}),{tickets:0,coins:0,n:0});
     return `<div class="end675" role="status" title="${esc(list.map(f=>`${f.name}（${奖文(f.reward)}）`).join('、'))}"><b>新${FEAT_NAME675} ×${list.length}</b>`
       +`<span class="end675-l">${list.map(f=>`<span class="end675-f">${esc(f.name)}</span>`).join('、')}</span>`
-      +`<small class="end675-r">${esc(奖文(合))}</small></div>`;
+      +`<small class="end675-r">${esc([合.n?`解锁 ${合.n} 张赐福`:'',奖文({tickets:合.tickets,coins:合.coins})].filter(Boolean).join('、'))}</small></div>`;
   };
 
   // 图鉴里的「成就」那一页（v0.1.560 那一块的 showCollection 调）
@@ -49205,22 +49319,22 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
 
   // 老存档补判：第一次跑到这一版（存档里还没有 feats675）—— 已经打过的 Boss、图鉴、战斗记录里那几局能判的都判一遍，奖励照发
+  // v0.1.677 起：已经有 feats675 的存档每次打开也按存档判一遍「看存档就知道」的那几条 —— 后来加进表里的（解锁 · 昇华）不用等下一局结束
   let 补675=null;
-  {
-    const fresh=!(save&&save.feats675&&typeof save.feats675==='object');
-    if(fresh&&save){
-      const before={t:Number(save.tickets)||0,c:Number(save.metaCoins)||0};
-      let n=judge(null,true).length;
-      for(const r of (Array.isArray(save.runLog225)?save.runLog225:[]))n+=judge(r,true).length;
-      if(n)补675={n,t:(Number(save.tickets)||0)-before.t,c:(Number(save.metaCoins)||0)-before.c};
-      else{存();try{persist()}catch(e){}}
-    }
+  if(save){
+    const fresh=!(save.feats675&&typeof save.feats675==='object');
+    const before={t:Number(save.tickets)||0,c:Number(save.metaCoins)||0};
+    const 新=judge(null,true);
+    if(fresh)for(const r of (Array.isArray(save.runLog225)?save.runLog225:[]))新.push(...judge(r,true));
+    if(新.length)补675={n:新.length,t:(Number(save.tickets)||0)-before.t,c:(Number(save.metaCoins)||0)-before.c,
+      b:新.reduce((a,f)=>a+(f.reward.bless?.length||0),0)};
+    else if(fresh){存();try{persist()}catch(e){}}
   }
   // 补判的结果和「放弃冒险」那一下新达成的（没有局终那一页可以画）回据点时说一句
   let 待说675=[];
   Game.featToastQueue675=list=>{if(list&&list.length)待说675.push(...list)};
   const 说=()=>{
-    if(补675){UI.toast?.(`补发${FEAT_NAME675} ${补675.n} 条：${[补675.t?`扭蛋券 +${补675.t}`:'',补675.c?`据点金币 +${补675.c}`:''].filter(Boolean).join('、')}`);补675=null}
+    if(补675){UI.toast?.(`补发${FEAT_NAME675} ${补675.n} 条：${[补675.b?`解锁 ${补675.b} 张赐福`:'',补675.t?`扭蛋券 +${补675.t}`:'',补675.c?`据点金币 +${补675.c}`:''].filter(Boolean).join('、')||'达成'}`);补675=null}
     if(待说675.length){UI.toast?.(`达成${FEAT_NAME675}：${待说675.map(f=>f.name).join('、')}`);待说675=[]}
   };
   const show675=UI.showScreen.bind(UI);
