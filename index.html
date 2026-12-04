@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.672</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.673</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.672</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.673</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.672</div>
+          <div class="title-version">Demo v0.1.673</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -45440,17 +45440,15 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
        全是表里的常量），所以和项目里别处一样直接渲染。
        归属那一段仍然走 esc451：它拼的是角色名 + 槽位，转不转义都一样，
        留着当「这里将来要是接了外部字符串，别忘了」的标记。 */
-    // edgeText336 是不带稀有度前缀的那一份；edgeText432 会在前面加「福音·」。
-    // 穢土的那几条 336 的表里没有（edgeText336 返回空串），文案在 337 的 BAD 表里 —— 和 w.desc 同一句、同一个先后：
-    // 正面的按顺序在前，穢土的接在后面（v0.1.516：原来整条丢掉，诅咒武器在这一栏看不出身上挂着什么）
+    /* v0.1.673：每条刃纹一枚小牌（名字 + 等级），说明不再整段印在这一栏 —— 选中那件的说明在右边刃纹槽里，
+       这一栏只管「一眼看出每件手上有什么」。颜色是那条刃纹自己的稀有度（只上色、不写字，v0.1.452）；空着的格子画虚框，
+       看得出还能接几条。先后照旧：正面的按顺序在前，穢土的接在后面（和 w.desc 同一个先后，v0.1.516）。
+       停在小牌上看得到那条的完整说明（title）。 */
     const 好=[],坏=[];
-    for(const e of (w.edges||[])){
-      let t='';try{t=Game.edgeText336?.(e.id,e.lv)||''}catch(x){}
-      if(t){好.push(t);continue}
-      const b=Game.edgeBadTable337?.()?.[e.id];
-      if(b)坏.push(`【穢土 · ${b.name}】${b.desc}`);
-    }
-    const 刃=[...好,...坏].map(t=>`<li>${t}</li>`).join('');
+    for(const e of (w.edges||[])){const x=刃文579(e);if(x)(x.坏?坏:好).push({e,x})}
+    const 牌=[...好,...坏].map(({e,x})=>`<li class="fg673-c r-${稀673(e)}${x.坏?' bad':''}" title="${去标签673(x.说)}">`
+      +(x.坏?`<b>${x.名}</b>`:`<b>${去级673(x.名)}</b><small>Lv.${x.lv}</small>`)+`</li>`).join('');
+    const 空=Math.max(0,(Number(Game.meldCap436?.())||3)-(w.edges||[]).length);
     return `<div class="fw451${稀类}">`
       /* v0.1.452（项目方）：「不再写好几遍福音武器、福音，只有颜色标注，
          下面的词条也不标注了」—— 稀有度只由**名字的颜色**表示。
@@ -45467,14 +45465,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       // 注意：这段说明只能用 // 行注释 —— 那句正则里带着 `*` 加 `/`，
       // 写进块注释会把注释**提前闭合**，整块脚本当场 SyntaxError（我刚踩过）。
       +`<div class="fw451-desc">${基础说明451(w)}</div>`
-      +(刃?`<ul class="fw451-edges">${刃}</ul>`
-          :`<div class="fw451-none">没有刃纹</div>`)
-      +`</div>`;
+      +`<div class="fg673-row">`
+        +(牌?`<ul class="fw451-edges">${牌}</ul>`:`<span class="fw451-none">没有刃纹</span>`)
+        +Array.from({length:空},()=>`<span class="fg673-c empty" aria-hidden="true">空</span>`).join('')
+      +`</div></div>`;
   }
 
   /* ---------- 铁匠铺整页（设计稿 .design-ingame/Forge.dc.html，v0.1.579） ----------
      稿上这一页是：左边一列武器（选一件）+ 右边「选中那件的详情 → 三条刃纹槽 →
      三个服务页签 → 服务面板和主钮」。三件事就地做完，不再各弹一个窗。
+     v0.1.673 起服务（改法）排到刃纹槽**上面**：先选怎么改，刃纹槽跟着亮出这一下动哪几格，面板写会变成什么。
 
      **为什么画在这一块（v0.1.451）里**：铁匠铺这一页本来就是它造的
      （tab 提到最上、收起货架、列出手上的武器），这是 CLAUDE.md 的②「改那一层自己」。
@@ -45491,14 +45491,17 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      是因为有九道门在驱动它们（edge434 / fix448 / forge513 / meld436 / meld514 /
      meldcolor517 / reforge515 / shoptab518 / temper437）。
      删它们要连那九道门一起改锚点，那是下一版的事，写在 docs/ui-impl-plan.md 里。 */
+  /* v0.1.673：三件事每一件都先把「会动到哪一条、可能变成什么」摆出来再按（项目方 2026-12-04 说刃纹系统还是看不明白，要更直观的界面；原话在 docs/version-notes.md 的 v0.1.673）。
+     名 / 价 / 查 / 做 照旧 —— 门按页签上的字、主钮上的字认它们，落地仍走 434 / 436 / 437 那三个入口。
+     动 = 服务卡上那一句「这一下做什么」；查 给的是钮上那句短的原因，面板上那句长的在 详673 里。 */
   const SVC579=[
-    {id:'reforge',名:'重铸',要刃纹:true,
+    {id:'reforge',名:'重铸',动:'换掉一条，等级不变',要刃纹:true,
      价:()=>Number(Game.reforgeCost434?.())||0,
-     说:'换掉选中的那一条刃纹。换成哪一条完全随机 —— 所有刃纹概率相同，不会换出诅咒，等级不变。',
      查(S){
-       if(!S.w)return '先在左边选一件武器';
-       if(!Game.canReforge434?.(S.w))return '这件武器没有刃纹，或者带着诅咒 —— 不能重铸';
-       if(!(S.刃[S.edge]))return '先选一条要换掉的刃纹';
+       if(!S.w)return '先选一件武器';
+       if(!S.刃.length)return '这件没有刃纹';
+       if(!Game.canReforge434?.(S.w))return '带诅咒的武器不能重铸';
+       if(!S.刃[S.edge]||S.刃[S.edge].bad)return '先点一条要换掉的';
        return '';
      },
      做(S){
@@ -45506,15 +45509,14 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
        if(!r)return false;
        return Game.reforgeDo434?.(r.uid,r.slot,S.edge);
      }},
-    {id:'meld',名:'熔接',要材料:true,
+    {id:'meld',名:'熔接',动:'拆一件，接一条过来',要材料:true,
      价:()=>Number(Game.meldCost436?.())||0,
-     说:'熔掉行囊里的另一件武器，把它的 1 条刃纹接到这一件上。诅咒刃纹不能接过来。',
      查(S){
-       if(!S.w)return '先在左边选一件武器';
-       if(!(Game.meldPool436?.()||[]).some(r=>r.w===S.w))return '这件武器不能当主武器（它的主人换不了武器）';
-       if(!Game.canMeldInto436?.(S.w))return `刃纹已经满 ${Game.meldCap436?.()||3} 条了`;
-       if(!S.材.length)return '行囊里没有可以当材料的武器（材料得在行囊里，带着这一件还没有的非诅咒刃纹）';
-       if(!S.选材)return '在下面挑一条要接过来的刃纹';
+       if(!S.w)return '先选一件武器';
+       if(!(Game.meldPool436?.()||[]).some(r=>r.w===S.w))return '它的主人换不了武器';
+       if(!Game.canMeldInto436?.(S.w))return '刃纹已经满了';
+       if(!S.材.length)return '没有能拆的武器';
+       if(!S.选材)return '先挑一条接过来';
        return '';
      },
      做(S){
@@ -45523,13 +45525,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
        if(mi<0||ti<0)return false;
        return Game.meldDo436?.(mi,ti,S.选材.k);
      }},
-    {id:'temper',名:'淬火',
+    {id:'temper',名:'淬火',动:'随机一条升 1 级',
      价:()=>Number(Game.temperCost437?.())||0,
-     说:'随机把这件武器的一条刃纹升 1 级（Lv.3 封顶）。挑不了升哪一条 —— 刃纹越多越赌，诅咒不会被升级。',
      查(S){
-       if(!S.w)return '先在左边选一件武器';
-       if(!(Game.meldPool436?.()||[]).some(r=>r.w===S.w))return '这件武器不能淬火（它的主人换不了武器）';
-       if(!Game.canTemper437?.(S.w))return '这件武器的刃纹都已经 Lv.3 了，或者只剩诅咒';
+       if(!S.w)return '先选一件武器';
+       if(!(Game.meldPool436?.()||[]).some(r=>r.w===S.w))return '它的主人换不了武器';
+       if(!Game.canTemper437?.(S.w))return '没有能升级的刃纹';
        return '';
      },
      做(S){
@@ -45538,6 +45539,15 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
        return i<0?false:Game.temperDo437?.(i);
      }}
   ];
+  // 按不动、又没有东西可以预览的时候，面板上那一句（钮上只写短的那句）
+  const 详673=()=>({
+    '这件没有刃纹':'这件还没有刃纹，没有可换的 —— 用熔接给它接一条。',
+    '带诅咒的武器不能重铸':'这件带着诅咒刃纹：带诅咒的武器整件都不能重铸。',
+    '它的主人换不了武器':'临时同行的伙伴换不了武器，这件改不了。',
+    '刃纹已经满了':`一件武器最多 ${Number(Game.meldCap436?.())||3} 条刃纹，这件已经满了。`,
+    '没有能拆的武器':'材料要放在行囊里，而且带着这件还没有的刃纹（诅咒的不算）。',
+    '没有能升级的刃纹':'剩下的刃纹都已经满级了（诅咒不升级）。'
+  });
   let fg579=null;                       // 选中的武器 / 刃纹 / 服务 / 材料；只活在这一页，不进存档
   Game.forgeReset579=()=>{fg579=null};
   /* 选中的武器记的是**对象本身**，不是下标：三件事做完之后名单会变
@@ -45587,11 +45597,33 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     return {名:b?`穢土 · ${b.name}`:e.id,说:b?.desc||'',lv:Number(e.lv)||1,坏:true};
   }
   Game.edgeInfo579=刃文579;   // v0.1.613：「获得武器」那一屏的刃纹也这么拆（名字 / 说明 / 是不是穢土），不另写一套
+  /* v0.1.673 的几个小件。都只读表，不另存一份数：
+     · 满级 = 那条刃纹的等级表有几档（edgeTable336 的 lv 数组），不写死 3
+     · 稀有度 = 刃纹自己的那一档（edgeRarityOf432），诅咒走穢土那一档的颜色；只上颜色不写字（v0.1.452 项目方：品级只用颜色标）
+     · 升一级之后的说明 = edgeText336(id, lv+1)，两级的说明是同一个模板按等级填数，按位置逐个数比，变了的那个数标出来 */
+  const 去标签673=s=>String(s||'').replace(/<[^>]*>/g,'').replace(/"/g,'&quot;');
+  const 满级673=id=>{const d=Game.edgeTable336?.()?.[id];return Array.isArray(d?.lv)&&d.lv.length?d.lv.length:3};
+  const 稀673=e=>(!e||e.bad||!Game.edgeTable336?.()?.[e.id])?'defiled':(Game.edgeRarityOf432?.(e.id)||'frag');
+  const 去级673=名=>String(名||'').replace(/\s*Lv\.\d+$/,'');
+  function 升级说明673(id,lv){
+    const 拆=t=>{const m=String(t||'').match(/^【[^】]*】([\s\S]*)$/);return m?m[1]:String(t||'')};
+    const 前=拆(Game.edgeText336?.(id,lv)),后=拆(Game.edgeText336?.(id,lv+1));
+    const re=/(\d+(?:\.\d+)?%?|不限)/;
+    const a=前.split(re),b=后.split(re);
+    if(a.length!==b.length)return 后;
+    return b.map((x,i)=>(i%2&&x!==a[i])?`<s>${a[i]}</s><em>${x}</em>`:x).join('');
+  }
+  function 点阵673(lv,满,下一级){
+    return `<span class="fg579-pips" aria-label="Lv.${lv} / ${满}">`
+      +Array.from({length:满},(_,k)=>`<i class="${k<lv?'on':(下一级&&k===lv?'nx':'')}"></i>`).join('')+`</span>`;
+  }
   function forgeHTML579(){
     const S=态579();
     const 选中=S.L.findIndex(x=>x.w===S.w);
-    // 左：武器名单。武器卡451 那张卡原样用（.fw451 / .fw451-top b / .fw451-edges li 三道门认它），
-    // 只是外面套一颗按钮 —— 整张卡就是「选它」。
+    const svc=SVC579.find(v=>v.id===S.svc)||SVC579[0];
+    const 上限=Number(Game.meldCap436?.())||3;
+    const 钱=Number(run?.coins)||0;
+    // 左：武器名单。整张卡就是「选它」；卡上每条刃纹一枚小牌（名字 + 等级，颜色是那条刃纹的稀有度），说明在右边
     const 名单=S.L.map((x,i)=>`<button type="button" class="fg579-pick${i===选中?' on':''}"`
       +` role="option" aria-selected="${i===选中}" onclick="UI.forgePick579(${i})">${武器卡451(x)}</button>`).join('')
       ||`<div class="fw451-none">队伍和收纳栏里都还没有武器。</div>`;
@@ -45601,72 +45633,105 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const 数=(Game.weaponStatKeys436?.()||[]).filter(k=>Number(S.w&&S.w[k]))
       .map(k=>`<span class="fg579-stat">${Game.itemStatText?.(k,Number(S.w[k]))||''}</span>`).join('')
       ||'<span class="fg579-stat">这把武器没有基础数值</span>';
-    /* 名字、归属、基础数值挤在**同一行**里（装不下就换行）。
-       原来分两行，右栏一共只有 423 高，光抬头就吃掉 84 —— 刃纹槽被挤得一条都看不见。 */
     const 抬头=S.w
       ? `<div class="fg579-dh${稀?' '+稀.类+' edge-rarity337':''}"><b>${esc451(S.w.name)}</b>`
         +`<span class="fg579-who">${esc451(归属)}</span><span class="fg579-stats">${数}</span></div>`
       : '<div class="fg579-dh"><b>还没有武器</b></div>';
-    // 右中：刃纹槽。满格数走 Game.meldCap436（熔接那条规则里的 3），不写死
-    const 上限=Number(Game.meldCap436?.())||3;
+    /* 服务卡：名字 + 一句「做什么」+ 价钱，先选改法、再看刃纹槽亮哪几格。
+       能点的只有名字那颗钮（.fg579-tab，门按它的字认），它铺满整张卡；那一句和价钱叠在它上面、不接点击 */
+    const 页签=SVC579.map(v=>{const on=v.id===S.svc,价=v.价();
+      return `<div class="fg673-svc${on?' on':''}">`
+        +`<button type="button" class="fg579-tab${on?' on':''}" role="tab" aria-selected="${on}"`
+        +` aria-describedby="fg673-d-${v.id}" onclick="UI.forgeSvc579('${v.id}')">${v.名}</button>`
+        +`<span class="fg673-sd" id="fg673-d-${v.id}">${v.动}</span>`
+        +`<span class="fg673-sp${钱<价?' short':''}">${价} 金币</span></div>`}).join('');
+    // 中：刃纹槽。每一格随选中的改法亮起来：重铸 = 点一格「换掉」；淬火 = 能升的标「+1」、写出升完的说明；熔接 = 空的那一格「接到这里」
+    const 在池=!!S.w&&(Game.meldPool436?.()||[]).some(r=>r.w===S.w);
+    const 能铸=svc.id==='reforge'&&!!S.w&&!!Game.canReforge434?.(S.w);
+    const 能淬=svc.id==='temper'&&在池&&!!Game.canTemper437?.(S.w);
+    const 能接=svc.id==='meld'&&在池&&!!Game.canMeldInto436?.(S.w);
     const 槽=[];
     for(let i=0;i<上限;i++){
-      const t=刃文579(S.刃[i]);
-      if(!t){槽.push(`<div class="fg579-slot empty">空槽</div>`);continue}
-      const on=(S.svc==='reforge'&&i===S.edge);
-      const 可选=(S.svc==='reforge'&&!t.坏);
-      const pips=Array.from({length:3},(_,k)=>`<i class="${k<t.lv?'on':''}"></i>`).join('');
-      槽.push(`<button type="button" class="fg579-slot${on?' on':''}${t.坏?' bad':''}"`
-        +` aria-pressed="${on}" ${可选?'':'aria-disabled="true" '}onclick="${可选?`UI.forgeEdge579(${i})`:''}">`
-        +`<span class="fg579-en">${t.名}</span><span class="fg579-pips">${pips}</span>`
-        +`<span class="fg579-ed">${t.说}</span></button>`);
+      const e=S.刃[i],t=刃文579(e);
+      if(!t){
+        // 有材料可挑时，第一格空的才是「接到这里」；一件能拆的都没有就照旧是空槽（不然它写着「在下面挑一条」，下面却什么都没有）
+        if(能接&&S.材.length&&i===S.刃.length){
+          const m=S.选材,mt=m&&刃文579(m.e);
+          槽.push(mt
+            ?`<div class="fg579-slot empty fg673-to r-${稀673(m.e)}"><span class="fg673-tag">接到这里</span>`
+              +`<span class="fg579-en">${mt.名}</span>${点阵673(mt.lv,满级673(m.e.id))}<span class="fg579-ed">${mt.说}</span></div>`
+            :`<div class="fg579-slot empty fg673-to"><span class="fg673-tag">接到这里</span><span class="fg673-hole">在下面挑一条</span></div>`);
+        }else 槽.push(`<div class="fg579-slot empty">空槽</div>`);
+        continue;
+      }
+      const 满=满级673(e.id);
+      let 标='',态='',可点=false,on=false,名=t.名,说=t.说,下一级=false;
+      if(t.坏){标='诅咒'}
+      else if(能铸){可点=true;on=(i===S.edge);if(on){标='换掉';态='pick'}}
+      else if(能淬){
+        if(t.lv<满){标='+1';态='up';下一级=true;名=`${t.名} → Lv.${t.lv+1}`;说=升级说明673(e.id,t.lv)}
+        else{标='满级';态='max'}
+      }
+      槽.push(`<button type="button" class="fg579-slot r-${稀673(e)}${on?' on':''}${t.坏?' bad':''}${态?' fg673-'+态:''}"`
+        +` aria-pressed="${on}" ${可点?'':'aria-disabled="true" '}onclick="${可点?`UI.forgeEdge579(${i})`:''}">`
+        +(标?`<span class="fg673-tag">${标}</span>`:'')
+        +`<span class="fg579-en">${名}</span>${点阵673(t.lv,满,下一级)}`
+        +`<span class="fg579-ed">${说}</span></button>`);
     }
-    // 右下：三个服务 + 面板
-    const svc=SVC579.find(v=>v.id===S.svc)||SVC579[0];
-    const 页签=SVC579.map(v=>`<button type="button" class="fg579-tab${v.id===S.svc?' on':''}"`
-      +` role="tab" aria-selected="${v.id===S.svc}" onclick="UI.forgeSvc579('${v.id}')">${v.名}</button>`).join('');
-    let 选项='',注='';
-    if(svc.要材料){
+    const 提示={reforge:能铸?'点一条，选要换掉的':'',temper:能淬?'标「+1」的里面随机升一条':'',meld:能接&&S.材.length?'新的刃纹接在空槽里':''}[svc.id]||'';
+    // 下：这一下会变成什么 + 主钮
+    const 因=svc.查(S);
+    let 句='',池='',选项='',注='',角='';
+    if(能铸&&S.刃[S.edge]&&!S.刃[S.edge].bad){
+      const e=S.刃[S.edge],T=Game.edgeTable336?.()||{};
+      句=`「${刃文579(e).名}」会随机换成下面任意一条，等级不变：`;
+      // 重铸的池子 = 全部刃纹去掉被换掉的那一条（reforgeDo434 的 pool，同一个判据）
+      池=Object.keys(T).filter(id=>id!==e.id).map(id=>`<span class="fg673-c r-${稀673({id})}"`
+        +` title="${去标签673(刃文579({id,lv:e.lv})?.说)}">${T[id].name}</span>`).join('');
+      角='这家店每重铸一次都会涨价';
+    }else if(能淬){
+      const 候=S.刃.filter(e=>e&&!e.bad&&(Number(e.lv)||1)<满级673(e.id));
+      句=候.length>1?`标「+1」的 ${候.length} 条里随机一条升 1 级（挑不了是哪一条）：`:'这一条升 1 级：';
+      池=候.map(e=>`<span class="fg673-c r-${稀673(e)}">${Game.edgeTable336?.()?.[e.id]?.name||e.id}`
+        +` <small>Lv.${e.lv} → ${(Number(e.lv)||1)+1}</small></span>`).join('');
+    }else if(能接&&S.材.length){
+      句='挑一条接到空槽里 —— 拆下它的那件武器会被熔掉：';
       选项=S.材.map((m,i)=>{
         const t=刃文579(m.e),on=(S.选材&&S.选材.w===m.w&&S.选材.k===m.k);
         // 名字里本来就带着等级（edgeText336 给的是「霜引 Lv.2」），再接一个就成了「Lv.2 Lv.2」
-        return `<button type="button" class="fg579-opt${on?' on':''}" aria-pressed="${on}"`
+        return `<button type="button" class="fg579-opt r-${稀673(m.e)}${on?' on':''}" aria-pressed="${on}"`
           +` onclick="UI.forgeMat579(${i})">接「${t.名}」<small>熔掉 ${esc451(m.w.name)}</small></button>`;
-      }).join('')||'<span class="fg579-none">没有可以当材料的武器</span>';
-      /* 代价那一句要**钉在选项外面**：选项那一排只摊一行高、多的在框里翻，
-         放进去的话材料一多它就被翻走了 —— 而这是这一条服务最要紧的代价。
-         写的是**逐项的前后**（物攻+6 → 物攻+5），不是一句「×0.9」：
-         v0.1.514 那一版专门把熔接的预览从「patk 600 → 540」改成了武器说明里那个写法，
-         这一页接管之后要把那份信息带过来，不能退回「自己去算」。
+      }).join('');
+      /* 代价那一句钉在选项外面，写的是**逐项的前后**（物攻+6 → 物攻+5），不是一句「×0.9」：
          数怎么印走 Game.itemStatText（和武器说明同一处），倍率走 Game.meldPenalty436（和真的扣法同一个数）。 */
       const 罚=Number(Game.meldPenalty436?.())||1;
       if(罚<1&&S.w){
-        const 数=Game.itemStatText||((k,v)=>`${k} ${v}`);
+        const 印=Game.itemStatText||((k,v)=>`${k} ${v}`);
         const 变=(Game.weaponStatKeys436?.()||[]).filter(k=>Number(S.w[k]))
-          .map(k=>`${数(k,Number(S.w[k]))} → ${数(k,Math.round(Number(S.w[k])*罚))}`).join('　');
+          .map(k=>`${印(k,Number(S.w[k]))} → ${印(k,Math.round(Number(S.w[k])*罚))}`).join('　');
         注=`<div class="fg579-warn">熔接之后这一件的基础数值：${变||`×${罚}`}</div>`;
       }
     }
-    const 因=svc.查(S);
-    const 钱=Number(run?.coins)||0,价=svc.价();
-    const 不够=!因&&钱<价;
+    if(!句&&因)句=详673()[因]||'';
+    const 价=svc.价(),不够=!因&&钱<价;
     const 钮=因?`<button type="button" class="btn primary fg579-go" aria-disabled="true" disabled>${因}</button>`
       :不够?`<button type="button" class="btn primary fg579-go" aria-disabled="true" disabled>还差 ${价-钱} 金币</button>`
       :`<button type="button" class="btn primary fg579-go" onclick="UI.forgeGo579()">${svc.名}（${价} 金币）</button>`;
     return `<div class="fg579">`
       +`<div class="fg579-list" role="listbox" aria-label="手上的武器">`
         +`<div class="section-title">手上的武器（${S.L.length}）</div>${名单}</div>`
-      +`<div class="fg579-side">`
-        /* 抬头 + 刃纹槽装在一个可滚的壳里，页签和服务面板**钉在下面**：
-           右栏的内容是会变长的（两条刃纹 + 熔接的材料一多就过 423），
-           而这一栏里唯一不能被滚走的就是「现在要按哪颗」。 */
-        +`<div class="fg579-top">${抬头}`
-          +`<div class="fg579-eh"><b>刃纹</b><small>${S.刃.length} / ${上限}</small></div>`
-          +`<div class="fg579-slots">${槽.join('')}</div></div>`
+      +`<div class="fg579-side">${抬头}`
         +`<div class="fg579-tabs" role="tablist" aria-label="铁匠铺服务">${页签}</div>`
-        +`<div class="fg579-panel" role="tabpanel"><p>${svc.说}</p>`
-          +(选项?`<div class="fg579-opts">${选项}</div>`:'')+注
-          +`<div class="fg579-foot">${钮}</div></div>`
+        /* 刃纹槽那一段是唯一会滚的；抬头、服务卡和下面的面板都钉住 —— 这一栏里不能被滚走的就是「现在要按哪颗」 */
+        +`<div class="fg579-top">`
+          +`<div class="fg579-eh"><b>刃纹</b><small>${S.刃.length} / ${上限}</small>${提示?`<span class="fg673-hint">${提示}</span>`:''}</div>`
+          +`<div class="fg579-slots">${槽.join('')}</div></div>`
+        +`<div class="fg579-panel" role="tabpanel">`
+          +(句?`<p>${句}</p>`:'')
+          +(池?`<div class="fg673-pool">${池}</div>`:'')
+          +(选项?`<div class="fg579-opts">${选项}</div>`:'')
+          // 熔接的代价那一句和主钮并一行（单独一行会把上面的刃纹槽挤没 —— 「接到这里」那一格正是这一页要看的）
+          +`<div class="fg579-foot">${注||(角?`<small class="fg673-note">${角}</small>`:'')}${钮}</div></div>`
       +`</div></div>`;
   }
 
@@ -45704,7 +45769,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(抬头句){
       if(抬头句.dataset.shop451==null)抬头句.dataset.shop451=抬头句.innerHTML;
       const 想要=forge
-        ? '先看清楚手上这几件，再决定改哪一件。三种改法各自赌的东西不一样。'
+        ? `刃纹是武器上的特效，一件最多 ${Number(Game.meldCap436?.())||3} 条。先选武器，再选怎么改。`
         : 抬头句.dataset.shop451;
       if(抬头句.innerHTML!==想要)抬头句.innerHTML=想要;
     }
@@ -45780,117 +45845,166 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   #runContent .run-view.sh578 .shop448-pane.fg579-pane{display:flex;flex-direction:column;flex:1;min-height:0}
   #runContent .run-view.sh578 .shop448-pane.fg579-pane>.fw451-box{flex:1;min-height:0;display:flex;margin:0}
   #runContent .fw451-box{margin:0}
-  #runContent .fg579{flex:1;min-height:0;display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;
+  #runContent .fg579{flex:1;min-height:0;display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;
     align-items:stretch}
-  #runContent .fg579-list{display:flex;flex-direction:column;gap:10px;min-width:0;
-    min-height:0;overflow-y:auto;overflow-x:hidden}
+  #runContent .fg579-list{display:flex;flex-direction:column;gap:8px;min-width:0;
+    min-height:0;overflow-y:auto;overflow-x:hidden;padding:2px 6px 6px 2px}
   #runContent .fg579-list .section-title{margin:0!important}
   #runContent .fg579-pick{display:block;width:100%;padding:0!important;margin:0!important;
     text-align:left;background:none!important;background-image:none!important;border:0!important;
     box-shadow:none!important;cursor:pointer;font:inherit!important;color:inherit!important;
     letter-spacing:0!important;text-shadow:none!important;border-radius:0!important}
-  #runContent .fg579-pick .fw451{margin:0}
-  #runContent .fg579-pick.on .fw451{border:3px solid #e08a00;background:#fff6e3;
+  /* v0.1.673：左边一件一张小卡 —— 名字（品级色）/ 归属 / 基础数值 / 一排刃纹小牌，说明全在右边 */
+  #runContent .fg579-pick .fw451{margin:0;padding:8px 10px;background:#fffef9;border:2px solid #d5dde8;border-radius:4px}
+  #runContent .fg579-pick:hover .fw451{border-color:#9aa6b8}
+  #runContent .fg579-pick.on .fw451{border:3px solid #e08a00;padding:7px 9px;background:#fff6e3;
     box-shadow:0 0 0 4px rgba(240,166,60,.3)}
-  /* 右栏整栏滚是不行的：主钮在最底下，一滚就看不见了（第一版量出来它的下沿在 771，
-     窗底 636 —— 不是画到窗外面，是滑进了这一栏自己的滚动里，而且没有任何提示）。
-     抬头 / 刃纹标题 / 页签 / 服务面板都钉住，**只让刃纹槽那一段滚**。 */
+  #runContent .fg579-pick .fw451-top b{font-size:18px}
+  #runContent .fg579-pick .fw451-who{font-size:13px;color:#4a5568}
+  #runContent .fg579-pick .fw451-desc{margin-top:1px;font-size:13px;color:#4a5568}
+  #runContent .fg673-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:6px}
+  #runContent .fg673-row>.fw451-edges{display:contents}
+  #runContent .fg673-row>.fw451-none{margin:0;font-size:13px}
+  /* 刃纹小牌：底色 / 字色 / 边是那条刃纹的稀有度（和赐福同一套色），诅咒走穢土那一档 */
+  #runContent .fg673-c{display:inline-flex;align-items:baseline;gap:4px;margin:0;padding:1px 6px;box-sizing:border-box;
+    border:2px solid var(--rar-frag-line);border-radius:3px;background:var(--rar-frag-bg);color:var(--rar-frag-ink)!important;
+    font-size:13px;line-height:1.35;white-space:nowrap}
+  #runContent .fg673-c b{font-size:13px;font-weight:700;color:inherit!important}
+  #runContent .fg673-c small{font-size:12px;color:inherit!important}
+  #runContent .fg673-c.r-glow{border-color:var(--rar-glow-line);background:var(--rar-glow-bg);color:var(--rar-glow-ink)!important}
+  #runContent .fg673-c.r-reverie{border-color:var(--rar-reverie-line);background:var(--rar-reverie-bg);color:var(--rar-reverie-ink)!important}
+  #runContent .fg673-c.r-gospel{border-color:var(--rar-gospel-line);background:var(--rar-gospel-bg);color:var(--rar-gospel-ink)!important}
+  #runContent .fg673-c.r-defiled{border-color:var(--rar-defiled-line);background:var(--rar-defiled-bg);color:var(--rar-defiled-ink)!important}
+  #runContent .fg673-c.empty{background:transparent;border:2px dashed #b8c6d6;color:#5a6679!important}
+  /* 右栏整栏滚是不行的：主钮在最底下，一滚就看不见了。抬头 / 服务卡 / 面板钉住，**只让刃纹槽那一段滚** */
   #runContent .fg579-side{min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
-  #runContent .fg579-top{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-  #runContent .fg579-side>.fg579-tabs,#runContent .fg579-side>.fg579-panel{flex:none}
-  /* 右栏的伸缩只有一处：**服务面板里的选项那一段**。
-     刃纹槽按自然高排（flex:none）—— 给它 flex:0 1 auto 的话，熔接那一页选项一多，
-     它会被压成 0，整段刃纹连标题带内容一起看不见（实测截图上就是）。 */
-  #runContent .fg579-slots{flex:none}
+  #runContent .fg579-side>:is(.fg579-dh,.fg579-tabs,.fg579-panel){flex:none}
+  /* 刃纹槽这一段最少留一格高：熔接那一页材料一多，面板会把它挤成 0（第一版截图上「接到这里」那一格整个看不见） */
+  #runContent .fg579-top{flex:1;min-height:122px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
   #runContent .fg579-dh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-  #runContent .fg579-dh b{font-family:"HC",sans-serif;font-size:33px;line-height:1.1;font-weight:normal;
+  #runContent .fg579-dh b{font-family:"HC",sans-serif;font-size:30px;line-height:1.1;font-weight:normal;
     color:#2b3448!important}
-  #runContent .fg579-who{color:#5a6679!important}
+  #runContent .fg579-who{color:#4a5568!important}
   #runContent .fg579-stats{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
   #runContent .fg579-stat{padding:2px 8px;background:#f6f9fc;border:2px solid #d5dde8;color:#2b3448!important}
+  /* 服务卡：先选怎么改。名字那颗钮铺满整张卡（门按它的字认、点它就切），一句「做什么」和价钱叠在上面、不接点击 */
+  #runContent .fg579-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #runContent .fg673-svc{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;min-width:0;
+    background:#fffef9;border:2px solid #9aa6b8;border-radius:4px;box-shadow:2px 2px 0 #c7d4df}
+  #runContent .fg673-svc>.fg579-tab{grid-area:1/1/3/3;min-height:62px;margin:0;padding:6px 12px!important;box-sizing:border-box;
+    display:flex;align-items:flex-start;justify-content:flex-start;text-align:left;cursor:pointer;
+    font-family:"HC",sans-serif;font-size:24px;line-height:1.15;letter-spacing:0;color:#2b3448!important;
+    background:transparent!important;background-image:none!important;border:0!important;border-radius:2px!important;
+    box-shadow:none!important;text-shadow:none!important}
+  #runContent .fg673-sd{grid-area:2/1/3/3;align-self:end;position:relative;z-index:1;pointer-events:none;
+    padding:0 12px 7px;font-size:14px;line-height:1.3;color:#4a5568}
+  #runContent .fg673-sp{grid-area:1/2/2/3;position:relative;z-index:1;pointer-events:none;
+    padding:9px 12px 0;font-size:14px;font-weight:700;white-space:nowrap;color:#7a4b00}
+  #runContent .fg673-sp.short{color:#8f1d1d}
+  #runContent .fg673-svc:hover{border-color:#687189}
+  #runContent .fg673-svc.on{background:#5d738a;border-color:#4a5568;box-shadow:none}
+  #runContent .fg673-svc.on>.fg579-tab,#runContent .fg673-svc.on>:is(.fg673-sd,.fg673-sp){color:#ffffff!important}
   #runContent .fg579-eh{display:flex;align-items:baseline;gap:10px}
-  #runContent .fg579-eh{margin-bottom:-2px}
-  #runContent .fg579-eh b{font-family:"HC",sans-serif;font-size:22px;font-weight:normal;color:#2b3448!important}
-  #runContent .fg579-eh small{color:#5a6679!important}
-  #runContent .fg579-slots{display:flex;flex-direction:column;gap:6px}
-  /* 窗本身要**撑满**而不只是封顶：格子是内容高的时候，1fr 那一行拿不到剩下的高度，
-     于是这一页按内容排完就停，右栏只分到 328（它自己要 495）。
+  #runContent .fg579-eh b{flex:none;font-family:"HC",sans-serif;font-size:20px;font-weight:normal;color:#2b3448!important}
+  #runContent .fg579-eh small{color:#4a5568!important}
+  #runContent .fg673-hint{margin-left:auto;font-size:14px;font-weight:700;color:#7a4b00}
+  /* 窗本身要**撑满**而不只是封顶：格子是内容高的时候，1fr 那一行拿不到剩下的高度。
      给铁匠铺那一页一个确定的高度，1fr 才有「剩下的」可分。 */
   #runContent .run-view.sh578.sh578-forge{height:calc(100vh - 166px)}
-  /* 一条刃纹一行：名字 | 三格等级 | 说明。说明一行排不下就省略号 —— 完整的那份在左边卡里 */
-  #runContent .fg579-slot{display:grid;grid-template-columns:132px 52px minmax(0,1fr);gap:10px;
-    align-items:center;min-height:44px;padding:6px 10px!important;box-sizing:border-box;text-align:left;
+  /* 刃纹槽：三格并排（一件最多三条），顶上一条色带是那条刃纹的稀有度；说明整段写出来，不省略 */
+  #runContent .fg579-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:stretch}
+  #runContent .fg579-slot{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px;
+    min-width:0;min-height:96px;margin:0;padding:8px 10px!important;box-sizing:border-box;text-align:left;
     background:#fffef9!important;background-image:none!important;border:2px solid #d5dde8!important;
-    border-radius:4px!important;box-shadow:none!important;color:#2b3448!important;
-    font:inherit!important;letter-spacing:0!important;text-shadow:none!important}
-  #runContent .fg579-slot.on{border:3px solid #e08a00!important;background:#fff6e3!important}
-  #runContent .fg579-slot.bad{background:#efe9e2!important;border-color:#8c8378!important;color:#5b544c!important}
-  /* 空槽只是「这里还能接一条」的提示，不是能点的东西 —— 给它半高，把高度让给真的那几条 */
-  #runContent .fg579-slot.empty{display:flex;align-items:center;min-height:32px;padding:2px 10px!important;
-    color:#8a95a8!important;border-style:dashed!important;background:#f6f8fb!important}
+    border-top:6px solid var(--rar-frag-line)!important;border-radius:4px!important;box-shadow:none!important;
+    color:#2b3448!important;font:inherit!important;letter-spacing:0!important;text-shadow:none!important}
+  #runContent .fg579-slot.r-glow{border-top-color:var(--rar-glow-line)!important}
+  #runContent .fg579-slot.r-reverie{border-top-color:var(--rar-reverie-line)!important}
+  #runContent .fg579-slot.r-gospel{border-top-color:var(--rar-gospel-line)!important}
+  #runContent .fg579-slot.r-defiled{border-top-color:var(--rar-defiled-line)!important}
+  #runContent .fg579-slot:not([aria-disabled]):not(.empty){cursor:pointer}
+  #runContent .fg579-slot:not([aria-disabled]):not(.empty):hover{border-color:#9aa6b8!important}
   #runContent .fg579-slot[aria-disabled="true"]{cursor:default}
-  #runContent .fg579-en{font-family:"HC",sans-serif;font-size:22px;line-height:1.1;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #runContent .fg579-slot.on{outline:3px solid #e08a00;outline-offset:-3px;background:#fff6e3!important}
+  #runContent .fg579-slot.bad{background:#efe9e2!important;border-color:#8c8378!important;color:#5b544c!important}
+  #runContent .fg579-slot.fg673-up{background:#f1faf3!important}
+  #runContent .fg579-slot.empty{align-items:center;justify-content:center;color:#5a6679!important;
+    border:2px dashed #b8c6d6!important;background:#f6f8fb!important}
+  #runContent .fg579-slot.fg673-to{align-items:stretch;justify-content:flex-start;color:#2b3448!important;
+    border:2px dashed #e08a00!important;background:#fff9ec!important}
+  #runContent .fg673-hole{margin:auto 0;font-size:14px;color:#7a4b00}
+  #runContent .fg579-en{padding-right:58px;font-family:"HC",sans-serif;font-size:20px;line-height:1.15;overflow-wrap:anywhere}
+  #runContent .fg673-to .fg579-en{padding-right:0}
   #runContent .fg579-pips{display:flex;gap:4px}
-  #runContent .fg579-pips i{width:12px;height:12px;box-sizing:border-box;
-    background:#d5dde8;border:2px solid #b8c6d6}
+  #runContent .fg579-pips i{width:12px;height:12px;box-sizing:border-box;background:#d5dde8;border:2px solid #b8c6d6}
   #runContent .fg579-pips i.on{background:#f0a63c;border-color:#b36800}
-  #runContent .fg579-ed{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-    color:#5a6679!important}
-  #runContent .fg579-tabs{display:flex;gap:10px}
-  #runContent .fg579-tab{flex:1;min-height:44px;padding:0 12px!important;box-sizing:border-box;
-    font-family:"HC",sans-serif;font-size:22px;letter-spacing:0;
-    background:#fffef9!important;background-image:none!important;color:#2b3448!important;
-    border:2px solid #687189!important;border-radius:4px!important;box-shadow:2px 2px 0 #c7d4df!important;
-    text-shadow:none!important;cursor:pointer}
-  #runContent .fg579-tab.on{background:#5d738a!important;color:#ffffff!important;
-    border-color:#4a5568!important;box-shadow:none!important}
-  #runContent .fg579-panel{box-sizing:border-box;padding:10px;display:flex;flex-direction:column;gap:6px;
-    background:#f6f9fc;border:2px solid #d5dde8}
-  #runContent .fg579-panel p{margin:0!important;color:#2b3448!important}
-  /* 材料那一排只摊一行高，多的在框里翻 —— 右栏一共 423，这一排每多 44 高，
-     上面的刃纹槽就少 44（实测 124 高时刃纹一条都露不出来）。 */
-  #runContent .fg579-opts{flex:none;max-height:56px;overflow-y:auto;display:flex;flex-wrap:wrap;
-    align-items:flex-start;align-content:flex-start;gap:8px}
+  #runContent .fg579-pips i.nx{background:#e3f4e8;border:2px dashed #2f7a4f}
+  #runContent .fg579-ed{min-width:0;font-size:14px;line-height:1.4;color:#4a5568!important}
+  #runContent .fg579-ed s{color:#5a6679}
+  #runContent .fg579-ed em{margin-left:2px;padding:0 3px;font-style:normal;font-weight:700;background:#d9f0df;color:#1f5f35}
+  /* 角上那枚牌：这一格在这次改法里会怎样（换掉 / +1 / 满级 / 诅咒 / 接到这里） */
+  #runContent .fg673-tag{position:absolute;top:6px;right:6px;padding:1px 6px;border-radius:3px;
+    font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;background:#e3e7ee;color:#2b3448}
+  #runContent .fg673-pick .fg673-tag,#runContent .fg673-to .fg673-tag{background:#e08a00;color:#2b1a00}
+  #runContent .fg673-up .fg673-tag{background:#2f7a4f;color:#ffffff}
+  #runContent .fg579-slot.bad .fg673-tag{background:#5b544c;color:#ffffff}
+  #runContent .fg673-to .fg673-tag{position:static;align-self:flex-start}
+  #runContent .fg579-panel{box-sizing:border-box;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
+    background:#f6f9fc;border:2px solid #d5dde8;border-radius:4px}
+  #runContent .fg579-panel p{margin:0!important;font-size:15px;line-height:1.4;color:#2b3448!important}
+  /* 「可能变成什么」那一排：多了在框里翻，主钮那一行钉住 */
+  #runContent .fg673-pool{display:flex;flex-wrap:wrap;gap:6px;max-height:60px;overflow-y:auto}
+  #runContent .fg579-opts{display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:8px;
+    max-height:52px;overflow-y:auto}
   #runContent .fg579-opt{flex:0 0 auto;min-height:44px;padding:4px 12px!important;box-sizing:border-box;text-align:left;
     display:flex;align-items:baseline;gap:8px;white-space:nowrap;line-height:1.2;
     background:#fffef9!important;background-image:none!important;color:#2b3448!important;
-    border:2px solid #9aa6b8!important;border-radius:4px!important;box-shadow:none!important;
+    border:2px solid #9aa6b8!important;border-left:6px solid var(--rar-frag-line)!important;border-radius:4px!important;box-shadow:none!important;
     font:inherit!important;letter-spacing:0!important;text-shadow:none!important;cursor:pointer}
-  #runContent .fg579-opt.on{border:3px solid #e08a00!important;background:#fff6e3!important}
-  #runContent .fg579-opt small{color:#5a6679!important}
-  #runContent .fg579-warn{color:#8f1d1d!important}
+  #runContent .fg579-opt.r-glow{border-left-color:var(--rar-glow-line)!important}
+  #runContent .fg579-opt.r-reverie{border-left-color:var(--rar-reverie-line)!important}
+  #runContent .fg579-opt.r-gospel{border-left-color:var(--rar-gospel-line)!important}
+  #runContent .fg579-opt.on{outline:3px solid #e08a00;outline-offset:-3px;background:#fff6e3!important}
+  #runContent .fg579-opt small{color:#4a5568!important}
+  #runContent .fg579-warn{font-size:14px;color:#8f1d1d!important}
+  #runContent .fg579-foot>.fg579-warn{margin-right:auto}
   #runContent .fg579-none{color:#5a6679!important}
-  #runContent .fg579-foot{margin-top:auto;display:flex;justify-content:flex-end}
+  #runContent .fg579-foot{display:flex;align-items:center;justify-content:flex-end;gap:12px}
+  #runContent .fg673-note{margin-right:auto;font-size:13px;color:#4a5568}
   #runContent .btn.fg579-go{height:48px;padding:0 20px;display:flex;align-items:center;box-sizing:border-box;
     border-radius:4px;white-space:nowrap;font-family:"HC",sans-serif;font-size:22px;letter-spacing:0;
     /* 910 行那条给 .btn 写的 background:linear-gradient(...)!important 是**简写 + !important**，
-       这里不带 !important 的 background 会被它整条盖掉 —— 稿上橙色的主钮在屏幕上一直是旧皮肤那张浅渐变。
-       v0.1.582 把这一屏到 v0.1.576 以来五处主钮一起补上（截图上才看出来：边框和投影都对，只有底色不对）。 */
+       这里不带 !important 的 background 会被它整条盖掉（v0.1.582） */
     background:#f0a63c!important;background-image:none!important;color:#3a2a08!important;
     border:3px solid #5a3b06;box-shadow:3px 3px 0 #5a3b06;outline:0;text-shadow:none}
   #runContent .btn.fg579-go[aria-disabled="true"]{background:#f1f3f6!important;background-image:none!important;
     color:#4a5568!important;border:2px dashed #9aa6b8;box-shadow:none;cursor:not-allowed;font-size:18px}
   @media(max-width:768px){
     #runContent .fg579{grid-template-columns:1fr;gap:10px}
-    #runContent .fg579-list{max-height:220px;flex:none}
+    #runContent .fg579-list{max-height:248px;flex:none}
     #runContent .fg579-side{overflow:visible}
     #runContent .fg579-dh b{font-size:22px}
-    #runContent .fg579-slot{grid-template-columns:minmax(0,1fr) 52px;grid-template-areas:"n p" "d d";gap:2px 8px}
-    #runContent .fg579-en{grid-area:n}
-    #runContent .fg579-pips{grid-area:p}
-    #runContent .fg579-ed{grid-area:d}
-    /* 窗在手机上不封顶（v0.1.578 那条 max-height 已经让开了），
-       铁匠铺这一页也不能撑满 —— 撑满之后刃纹槽被挤成 0 高，整段看不见（实测截图上只剩标题）。 */
+    /* 窗在手机上不封顶，铁匠铺这一页也不撑满（撑满之后刃纹槽被挤成 0 高） */
     #runContent .run-view.sh578.sh578-forge{height:auto}
     #runContent .fg579-side{min-height:auto}
     #runContent .fg579-top{flex:none;overflow:visible}
-    #runContent .fg579-opts{max-height:none;overflow:visible}
-    #runContent .fg579-slots{flex:none;max-height:none;overflow:visible}
-    /* 三个页签在 366 宽里排一行放不下（实测「淬火」被切掉半个），缝和内边距各收一号 */
+    #runContent .fg673-pool,#runContent .fg579-opts{max-height:none;overflow:visible}
+    /* 三张服务卡排一行（每张 114 宽）：名字和价钱一行，那一句折两行 */
     #runContent .fg579-tabs{gap:6px}
-    #runContent .fg579-tab{font-size:18px;min-height:44px;min-width:0;padding:0 4px!important}
-    #runContent .btn.fg579-go{height:48px;font-size:18px}
+    /* 三张服务卡排一行（每张 114 宽）：名字 / 价钱 / 那一句各一行（名字和价钱并一行会叠在一起） */
+    #runContent .fg673-svc{grid-template-columns:minmax(0,1fr);grid-template-rows:30px auto 1fr}
+    #runContent .fg673-svc>.fg579-tab{grid-area:1/1/4/2;min-height:92px;padding:5px 8px!important;font-size:20px}
+    #runContent .fg673-sp{grid-area:2/1/3/2;padding:0 8px;font-size:12px}
+    #runContent .fg673-sd{grid-area:3/1/4/2;padding:2px 8px 6px;font-size:12px}
+    #runContent .fg673-hint{display:none}
+    /* 刃纹槽一格一行，说明整段写出来（原来手机上是省略号，后半句看不见） */
+    #runContent .fg579-slots{grid-template-columns:1fr;gap:6px}
+    #runContent .fg579-slot{min-height:0}
+    #runContent .fg579-slot.empty:not(.fg673-to){min-height:40px}
+    #runContent .fg579-foot{flex-wrap:wrap}
+    #runContent .fg579-foot>:is(.fg673-note,.fg579-warn){flex:1 1 100%}
+    #runContent .fg579-top{min-height:0}
+    #runContent .btn.fg579-go{flex:1 1 100%;justify-content:center;height:48px;font-size:18px}
   }`;
   document.head.appendChild(st);
 })();
@@ -48040,29 +48154,48 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      左边名单 400 → 260；右栏竖着排（武器 / 刃纹槽 / 三个页签 / 面板）要 370 高，这一档只有 214 —— 右栏再拆成两列：
      左边武器和刃纹槽，右边页签和面板（面板自己滚，主钮钉在面板底），选哪一条和按哪颗钮都不用翻 */
   body.land637 #runContent .run-view.sh578.sh578-forge{height:calc(100dvh - 60px)}
-  body.land637 #runContent .fg579{grid-template-columns:260px minmax(0,1fr);gap:10px}
-  body.land637 #runContent .fg579-side{display:grid;grid-template-columns:minmax(0,1fr) 230px;grid-template-rows:auto minmax(0,1fr);gap:6px 10px}
-  body.land637 #runContent .fg579-side>.fg579-top{grid-row:1/3;grid-column:1;overflow-y:auto;gap:4px}
+  /* 铁匠铺（v0.1.673 重画）：左 220 的武器名单 | 右边两列 —— 左列抬头 + 刃纹槽（一格一行，这一段滚），
+     右列服务卡（三张一排，只留名字和价钱）+ 面板（「会变成什么」+ 主钮钉在底下） */
+  body.land637 #runContent .fg579{grid-template-columns:220px minmax(0,1fr);gap:10px}
+  body.land637 #runContent .fg579-pick .fw451{padding:5px 8px}
+  body.land637 #runContent .fg579-pick.on .fw451{padding:4px 7px}
+  body.land637 #runContent .fg579-pick .fw451-top b{font-size:15px}
+  body.land637 #runContent .fg579-pick :is(.fw451-who,.fw451-desc){font-size:12px}
+  body.land637 #runContent .fg673-row{margin-top:3px;gap:3px}
+  body.land637 #runContent .fg673-c,body.land637 #runContent .fg673-c b{font-size:12px}
+  body.land637 #runContent .fg673-c small{font-size:11px}
+  body.land637 #runContent .fg579-side{display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto minmax(0,1fr);gap:6px 10px}
+  body.land637 #runContent .fg579-side>.fg579-dh{grid-row:1;grid-column:1;align-self:center}
+  body.land637 #runContent .fg579-side>.fg579-top{grid-row:2;grid-column:1;overflow-y:auto;gap:4px}
   body.land637 #runContent .fg579-side>.fg579-tabs{grid-row:1;grid-column:2;gap:4px}
   body.land637 #runContent .fg579-side>.fg579-panel{grid-row:2;grid-column:2;min-height:0;overflow-y:auto}
-  body.land637 #runContent .fg579-dh{gap:8px}
-  body.land637 #runContent .fg579-dh b{font-size:22px}
-  body.land637 #runContent .fg579-who{font-size:13px}
-  body.land637 #runContent .fg579-stat{font-size:13px;padding:1px 6px}
+  body.land637 #runContent .fg579-dh{gap:6px 8px}
+  body.land637 #runContent .fg579-dh b{font-size:20px}
+  body.land637 #runContent .fg579-who{font-size:12px}
+  body.land637 #runContent .fg579-stat{font-size:12px;padding:0 5px}
+  body.land637 #runContent .fg673-svc>.fg579-tab{min-height:44px;padding:3px 6px!important;font-size:16px}
+  body.land637 #runContent .fg673-sd{display:none}
+  body.land637 #runContent .fg673-sp{grid-area:2/1/3/3;align-self:end;padding:0 6px 3px;font-size:11px}
   body.land637 #runContent .fg579-eh b{font-size:16px}
   body.land637 #runContent .fg579-eh small{font-size:12px}
-  body.land637 #runContent .fg579-slots{gap:4px}
-  body.land637 #runContent .fg579-slot{grid-template-columns:minmax(0,1fr) 44px;gap:2px 8px;min-height:32px;padding:3px 8px!important}
-  body.land637 #runContent .fg579-slot>.fg579-ed{grid-column:1/-1}
-  body.land637 #runContent .fg579-slot.empty{min-height:24px}
-  body.land637 #runContent .fg579-en{font-size:16px}
+  body.land637 #runContent .fg673-hint{display:none}   /* 右边面板那一句已经说了这一下动哪几条；放在这里会把「刃纹」两个字挤成竖排 */
+  body.land637 #runContent .fg579-slots{grid-template-columns:1fr;gap:4px}
+  body.land637 #runContent .fg579-slot{min-height:0;gap:2px;padding:4px 8px!important;border-top-width:4px!important}
+  body.land637 #runContent .fg579-slot.empty:not(.fg673-to){min-height:28px}
+  body.land637 #runContent .fg579-en{font-size:15px;padding-right:48px}
   body.land637 #runContent .fg579-pips i{width:10px;height:10px}
-  body.land637 #runContent .fg579-ed{font-size:12px}
-  body.land637 #runContent .fg579-tab{min-height:36px;font-size:16px;padding:0 4px!important}
+  body.land637 #runContent .fg579-ed{font-size:12px;line-height:1.35}
+  body.land637 #runContent .fg673-tag{top:4px;right:4px;font-size:11px;padding:0 5px}
   body.land637 #runContent .fg579-panel{padding:6px 8px;gap:4px}
-  body.land637 #runContent .fg579-panel p{font-size:13px;line-height:1.4}
-  body.land637 #runContent .fg579-opt{min-height:36px;font-size:13px}
-  body.land637 #runContent .fg579-foot{position:sticky;bottom:0}
+  body.land637 #runContent .fg579-panel p{font-size:12px;line-height:1.35}
+  body.land637 #runContent .fg673-pool{max-height:none;overflow:visible;gap:3px}
+  body.land637 #runContent .fg579-opts{max-height:none;overflow:visible;gap:4px}
+  body.land637 #runContent .fg579-opt{min-height:36px;font-size:12px;padding:2px 8px!important}
+  body.land637 #runContent .fg579-warn{font-size:12px}
+  /* 钉在面板底下的那一行要有底色：面板里的东西多了在它下面滚，没有底色的话代价那一句和主钮直接叠在选项上（第一版截图上就是） */
+  body.land637 #runContent .fg579-foot{position:sticky;bottom:-6px;z-index:1;flex-wrap:wrap;gap:4px;margin:auto -8px -6px;padding:4px 8px 6px;background:#f6f9fc;box-shadow:0 -2px 0 #d5dde8}
+  body.land637 #runContent .fg579-foot>:is(.fg673-note,.fg579-warn){flex:1 1 100%;font-size:11px}
+  body.land637 #runContent .fg579-side>.fg579-top{min-height:0}
   body.land637 #runContent .btn.fg579-go{height:40px;padding:0 14px;font-size:16px}
   /* 获得武器（宝箱 / Boss 掉落）和商店的全队对比（同一份栏，画在弹窗里）：武器一行压到 56；每人一栏立绘 1 倍（40×46 的窗露头，同休息屏），差值字小一号，钮 36 */
   body.land637 :is(#runContent,#modalBox) .wg613{gap:6px}
