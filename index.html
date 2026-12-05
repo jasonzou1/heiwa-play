@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.679</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.680</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.679</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.680</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.679</div>
+          <div class="title-version">Demo v0.1.680</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -26760,12 +26760,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      coin = 通关时据点金币的倍率（clearRun 那一处读）。
      brk = Boss 特殊技解除条件的倍率（v0.1.678 项目方「对低难度的boss机制解除条件也进行调整」；Boss 特殊技那一块的 bNeed 那几个读它，次数四舍五入、至少 1）。
      三档都没有解锁条件（v0.1.631 项目方：取消所有的难度锁）—— 新存档默认选第 Ⅰ 档，玩过肉鸽的老存档默认第 Ⅲ 档（loadSave 那一处）。
-     名字、倍率都只在这一张表里。say = 给玩家看的那一句（选难度那一窗、禁令窗那一行从它生成）——
+     名字、倍率都只在这一张表里。say = 给玩家看的那一句（选难度那一窗、禁令窗那一行从它生成；v0.1.680 起是项目方给的原话，只写这一句）——
      **给玩家看的说明里不写倍率**（v0.1.679 项目方：「不想让玩家觉得是从3调整来的难度」）：每一档只讲它自己，不拿弦月当标准去比。 */
   const MOON674=[
-    {n:1,name:'新月',say:'初次冒险',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6},
-    {n:2,name:'眉月',say:'渐入佳境',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8},
-    {n:3,name:'弦月',say:'全力以赴',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1}
+    {n:1,name:'新月',say:'适合初学者',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6},
+    {n:2,name:'眉月',say:'强敌出现词缀',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8},
+    {n:3,name:'弦月',say:'适合进阶玩家',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1}
   ];
   const MOON_STD674=3;          // 没选过月相的局（机器人 / 门直接调 Game.startRun、v0.1.674 之前的进行中存档）按这一档 —— 就是原来的肉鸽
   let moonArmed674=null;        // 选主角那一页按「出发」时把这一局的月相交给 startRun（只活到那一次 startRun）
@@ -26800,12 +26800,11 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.moonNoAffix674=()=>{const n=Game.moonNow674();return n!=null&&!!Game.moonDef674(n).noAffix};
   Game.moonCoin674=()=>{const n=Game.moonNow674();return n==null?1:Game.moonDef674(n).coin};
   Game.moonBrk674=()=>{const n=Game.moonNow674();return n==null?1:(Number(Game.moonDef674(n).brk)||1)};
-  // 这一档的说明（给玩家看）：那一句 say + 这一档自己的规则（强敌没有词缀）。不写倍率、不写「标准难度」
+  // 这一档的说明（给玩家看）：只写表里那一句 say（项目方给的原话）。不写倍率、不写「标准难度」，也不再自己补「强敌没有词缀」——
+  // 词缀这件事项目方写在眉月那一句里（「强敌出现词缀」）
   Game.moonRules674=function(n){
-    const m=Game.moonDef674(n),out=[];
-    if(m.say)out.push(m.say);
-    if(m.noAffix)out.push('强敌没有词缀');
-    return out.length?out:[m.name];
+    const m=Game.moonDef674(n);
+    return [m.say||m.name];
   };
   // 难度的名字：肉鸽带上月相（选主角那一页、据点、战斗记录共用）
   Game.diffLabel674=function(d,n){
