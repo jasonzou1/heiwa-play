@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.681</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.682</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.681</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.682</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.681</div>
+          <div class="title-version">Demo v0.1.682</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -4343,6 +4343,8 @@ const Game={
      // v0.1.674：这一局的月相（肉鸽的难度档）。只有从选主角那一页按「出发」的那一局才有（Game.moonArm674）；
      // 别的路直接开的局（机器人、门、旧存档）没有这个字段，按第 Ⅲ 档（= 原来的肉鸽）算。地图在下面 prepareNodes 里就建了，所以得写在这里
      moon674:Game.moonTake674?.()};
+   // v0.1.682：月相定这一局走几个地区（新月 2 个：打完第 2 地区的 Boss 就通关，不去红月岛）
+   {const k=Game.moonRegions682?.(run.moon674);if(k>=1&&run.route.length>k)run.route=run.route.slice(0,k)}
    run.party.push(this.createPartyMember(main,1));
    saveAdventureProgress();UI.showScreen('run');this.prepareNodes();
  },
@@ -4361,6 +4363,8 @@ const Game={
    const gate=b=>(!b.mainOnly||b.mainOnly===save.selectedMain)&&(!b.partyOnly||partyIds.includes(b.partyOnly));
    let pool=REGION_DATA[regionId].bosses.filter(b=>gate(b)&&!(b.blockedBy||[]).some(id=>partyIds.includes(id)));
    if(!pool.length)pool=REGION_DATA[regionId].bosses.filter(gate);
+   // v0.1.682：月相不出的 Boss（眉月不出教主）—— 滤完一个不剩就当没滤
+   {const no=Game.moonNoBoss682?.()||[];const left=pool.filter(b=>!no.includes(b.key));if(left.length)pool=left}
    return structuredClone(weightedPick(pool));
  },
  startBoss(){
@@ -4418,7 +4422,7 @@ const Game={
    if(act==='stun'){this.enemyDamage(e,target,'magic',.5);this.applyAllyStatus(target,'stunned',1);this.log(`${target.name}下一次行动被封锁。`)}
    if(act==='freeze'){this.enemyDamage(e,target,'magic',.55);if(Math.random()<.55){this.applyAllyStatus(target,'frozen',1);this.log(`${target.name}被冻结。`)}}
    if(act==='avalanche')alive.forEach(p=>this.enemyDamage(e,p,'physical',.88));
-   if(act==='drain'){const d=this.enemyDamage(e,target,'magic',.82);const h=Math.round(d*.7);e.hp=Math.min(e.maxHp,e.hp+h);this.logFloats(`${e.name}吸取生命并回复${h}点生命。`,h>0?[{unit:e,text:`+${h}`,kind:'heal',src:'吸取生命'}]:[])}
+   if(act==='drain'){const d=this.enemyDamage(e,target,'magic',.82);const h=Math.round(d*.7*(e.healMul682??1));e.hp=Math.min(e.maxHp,e.hp+h);this.logFloats(`${e.name}吸取生命并回复${h}点生命。`,h>0?[{unit:e,text:`+${h}`,kind:'heal',src:'吸取生命'}]:[])}
    if(act==='highAoe')alive.forEach(p=>this.enemyDamage(e,p,'magic',.98));
    if(act==='double'){this.enemyDamage(e,target,'physical',.72);if(target.hp>0)this.enemyDamage(e,target,'physical',.72)}
    if(act==='weaken'){this.applyAllyStatus(target,'weakened',2);this.log(`${target.name}的攻击被削弱。`)}
@@ -4451,7 +4455,7 @@ const Game={
    if(!combat||combat.rewardClaimed)return;
    combat.rewardClaimed=true;
    if(combat.isBoss){
-     if(run.stage===3){this.clearRun()}
+     if(run.stage>=((Array.isArray(run.route)&&run.route.length)||3)){this.clearRun()}   // 路线上最后一个地区（v0.1.682 起新月只有 2 个）
      else{
        /* v0.1.618：「进入下一地区」那一屏要画打倒的是谁、每个人从多少回到多少 —— 回复之前记一份（回复之后读的是真结果，不另算） */
        const 王=(combat.enemies||[]).find(e=>e&&e.boss)||null,前=Object.fromEntries((run.party||[]).map(p=>[p.uid,Number(p.hp)||0]));
@@ -7281,7 +7285,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     if(root)this.beginCombatAction?.(e.name,this.intentText(e),'回复自身生命。','enemy');
     try{
       const before=e.hp,ratio=e.boss?.18:.16;
-      const amount=Math.round(e.maxHp*ratio);e.hp=Math.min(e.maxHp,e.hp+amount);const healed=Math.max(0,e.hp-before);
+      const amount=Math.round(e.maxHp*ratio*(e.healMul682??1));e.hp=Math.min(e.maxHp,e.hp+amount);const healed=Math.max(0,e.hp-before);   // healMul682：福音 · 同罪压上来的枯血（v0.1.682）
       this.log(`${e.name}使用生草能力，回复${healed}点生命。`);
       if(healed>0)this.attachLastCombatFx?.(e.id,`+${healed}`,'heal','生草能力');
       e.lastAction=act;e.lastHealRound=combat.round;
@@ -8566,6 +8570,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
         if(t){
           const paid=Math.max(0,Math.min(Math.round(p.maxHp*(v.cost||.15)),p.hp-1));
           p.hp-=paid;
+          if(paid>0)Game.selfHurt682?.(p,paid,`「${passiveName(p)}」`);   // 异想 · 以痛为刃（v0.1.682）
           const h=healWithOverflow(t,t.maxHp*(v.heal||.30));
           this.logFloats(`${p.name}的${passiveName(p)}：耗去自身${paid}点生命，为${t.name}回复${h}点生命。`,
             [...(paid>0?[{unit:p,text:`-${paid}`,kind:'damage',src:passiveName(p)}]:[]),...(h>0?[{unit:t,text:`+${h}`,kind:'heal',src:passiveName(p)}]:[])]);
@@ -13181,7 +13186,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     }
     // v0.1.482：原来是手抄的 22 种，漏了技能封印 / 摇篮曲 / 麻痹 / 致盲 / 法典印记 —— 文案是「解除全部异常状态」。
     // 改成读减益表（UI.STATUS_DEBUFFS），只跳过说明里写着「无法被…道具解除」的两种：压制、死亡诅咒。
-    if(id==='heaven_flower'){const negative=flowerClears664();for(const k of negative)delete p.statuses[k];this.log(`${p.name}使用天堂之花，解除全部异常状态。`);this.noteCleanse?.()}
+    if(id==='heaven_flower'){const negative=flowerClears664(),removed=negative.filter(k=>(Number(p.statuses[k])||0)>0).map(k=>({k,v:p.statuses[k]}));for(const k of negative)delete p.statuses[k];this.log(`${p.name}使用天堂之花，解除全部异常状态。`);this.noteCleanse?.();Game.counterCurse682?.(removed)}   // 残光 · 反咒（v0.1.682）
     // 同上：只 renderCombat 不 playCombatFxQueue，血条/护盾条会停在行动前的快照上。
     UI.closeModal();
     if(combat){UI.renderCombat();UI.playCombatFxQueue()}else UI.renderRun();
@@ -13236,8 +13241,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       const d=Math.round(p.maxHp*.15*n);
       // v0.1.482：原来走 directLoss120 —— 它里面的 autoRevive120 反噬打死人时当场、一声不吭地喝掉复苏之水，
       // 肉鸽也不排队（文案：肉鸽「下一个我方回合开始时才自动消耗」）。现在只扣血，复活交给同一条规则（Game.itemReviveSweep482）。
+      const lost=Math.min(d,Math.max(0,Number(p.hp)||0));
       p.hp=Math.max(0,p.hp-d);
       this.log(`${p.name}受到不稳定药丸反噬，失去${d}生命${n>1?`（${n}层）`:''}。`);
+      Game.selfHurt682?.(p,lost,'不稳定药丸的反噬');   // 异想 · 以痛为刃（v0.1.682）
       Game.itemReviveSweep482?.();
     }}}
     return enemyTurn119();
@@ -21606,6 +21613,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     {id:'r_pierce',r:'reverie',name:'异想 · 穿透',unique:true,desc:'主动技打主目标时少算一部分防御减伤，并穿过它打到后面的那一名敌人。'},
     {id:'r_focus',r:'reverie',name:'异想 · 聚焦',unique:true,desc:'群体主动技改成选一名敌人、只打它，伤害提高；随机攻击改成每一下都打选的那一名。'},
     {id:'p_omni',r:'gospel',name:'福音 · 万象',unique:true,desc:'本身不加伤害：回旋绕回来、引信炸开的那一下，再触发一次分裂 / 弹射 / 穿透。'},
+    // v0.1.682：项目方 2026-12-05「实装推荐的四个赐福」（docs/bless-archetypes.md 第六节「先做哪几张」：寒壁 → 同罪 → 以痛为刃 → 反咒）
+    // + 一张异想「按诅咒的个数伤害分裂」。说明都是占位 —— 各自实现的那一块加载时从自己的数重写（同 g_missGamble 那一招）。
+    {id:'g_coldWall',r:'glow',name:'残光 · 寒壁',desc:'敌人的攻击被护盾吸收时，攻击者获得霜结。'},
+    {id:'p_sameSin',r:'gospel',name:'福音 · 同罪',unique:true,desc:'身上的永久数值穢土，开战时也压在全部敌人身上。'},
+    {id:'r_painEdge',r:'reverie',name:'异想 · 以痛为刃',unique:true,desc:'我方因自己的效果失去生命时，同样的数打向生命最高的敌人。'},
+    {id:'g_counterCurse',r:'glow',name:'残光 · 反咒',unique:true,desc:'我方被净化掉的减益，转挂到随机一名敌人身上。'},
+    {id:'r_curseSplit',r:'reverie',name:'异想 · 咒裂',unique:true,desc:'主动技的每一下按身上诅咒的条数拆开，总伤害不变。'},
     {id:'g_every10',r:'reverie',name:'异想 · 累积',
       desc:'我方每对敌方造成10次伤害（全体累计），就对随机一名敌人追加一次伤害，数值为该敌人最大生命的3%。'},
 
@@ -21825,6 +21839,67 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     return {k:m.k,v:m.v,name:STAT_NAME621[m.k].replace('与',' / '),
       extra:m.k==='def'?'即受到的伤害 '+(防伤621(m.v)>0?'+':'')+pctText(防伤621(m.v)):''};
   };
+
+  /* ---- 福音 · 同罪（v0.1.682）：身上每条「永久数值」的穢土（上面这张表里 v<0 的那几条：蚀骨 / 钝锋 / 溃甲 / 枯血），开战时同样的数也压在全部敌人身上，Boss 减半。
+     数只从 STAT_MOD621 读（同一个数字不许写两遍）。改敌人数值要等开战流程跑完 —— 第 1 回合的回合开始是在开战流程半中间被调的，
+     那时敌人的血量攻防还没缩放完（CLAUDE.md「fx 管线」那一条），所以登记到回合开始的链尾（Game.roundStartTail），只在第 1 回合做一次。
+     枯血压在敌人身上 = 它的回复变少：落在敌人回复的那两处（生草、吸取生命）读 e.healMul682。 */
+  const SIN_BOSS682=.5;
+  {const b=Game.blessDef?.('p_sameSin');if(b)b.desc=`身上每条永久数值的穢土（蚀骨 / 钝锋 / 溃甲 / 枯血），每场战斗开始时同样的数也压在全部敌人身上（Boss 只压${pctText(SIN_BOSS682)}）：最大生命、攻击、防御、受到的回复。`}
+  (Game.roundStartTail=Game.roundStartTail||[]).push(function sameSin682(){
+    if(!on()||!combat||combat.finished||combat._sameSin682||!(cnt('p_sameSin')>0))return;
+    combat._sameSin682=true;
+    const t={hp:0,atk:0,def:0,heal:0};
+    for(const id in STAT_MOD621){const m=STAT_MOD621[id];if(!(m.v<0))continue;const n=cnt(id);if(n)t[m.k]+=n*m.v}
+    if(!(t.hp||t.atk||t.def||t.heal))return;
+    const fx=[];
+    for(const e of (combat.enemies||[])){
+      if(!e||!(e.hp>0)||e.isShrine)continue;
+      const k=e.boss?SIN_BOSS682:1,f=v=>Math.max(.05,1+v*k);
+      if(t.hp){const r=f(t.hp);e.maxHp=Math.max(1,Math.round(e.maxHp*r));e.hp=Math.max(1,Math.min(e.maxHp,Math.round(e.hp*r)))}
+      if(t.atk){const r=f(t.atk);e.patk=Math.round((Number(e.patk)||0)*r);e.matk=Math.round((Number(e.matk)||0)*r)}
+      if(t.def){const r=f(t.def);e.pdef=Math.round((Number(e.pdef)||0)*r);e.mdef=Math.round((Number(e.mdef)||0)*r)}
+      if(t.heal)e.healMul682=f(t.heal);
+      fx.push({unit:e,text:'同罪',kind:'status'});
+    }
+    const 项=[['hp','最大生命'],['atk','攻击'],['def','防御'],['heal','受到的回复']].filter(([k])=>t[k]).map(([k,n])=>`${n} ${pctText(t[k])}`);
+    if(fx.length)Game.logFloats?.(`「福音 · 同罪」：身上的穢土也压在敌人身上 —— ${项.join('、')}（Boss 减半）。`,fx);
+  });
+  /* ---- 异想 · 以痛为刃（v0.1.682）：我方因为**自己的效果**失去生命时，同样的数作为伤害打向生命最高的敌人。
+     「自己的效果」= 各处自己报进来的那几样（Game.selfHurt682）：不稳定药丸的反噬、刃纹「溃血」「反噬」、艾格莉特「以血浇花」、福音 · 献身。
+     敌人打的、中毒 / 烧伤这些不算。伤害过 Game.absorbSpecial（锁血 / 机制护盾照吃），日志写真正扣掉的数。
+     献身那一下是开战时掉的一大截：攒起来，第 1 回合的链尾（敌人数值定了之后）一次打出去，对 Boss 最多打掉它最大生命的 10%（bless-archetypes 第六节「防」那一条）。 */
+  const PAIN_BOSS_CAP682=.10;
+  {const b=Game.blessDef?.('r_painEdge');if(b)b.desc=`我方因为自己的效果失去生命时（不稳定药丸的反噬、刃纹「溃血」「反噬」、「以血浇花」、「福音 · 献身」），同样的数作为伤害打向生命最高的敌人。献身开战时掉的那一截攒成一下打出去，对 Boss 最多打掉它最大生命的${pctText(PAIN_BOSS_CAP682)}。`}
+  function painStrike682(amount,who,cap){
+    const es=(combat?.enemies||[]).filter(e=>e&&e.hp>0&&!e.isShrine);
+    if(!es.length)return 0;
+    const e=es.reduce((a,b)=>b.hp>a.hp?b:a);
+    let d=Math.max(0,Math.round(amount));
+    if(cap&&e.boss)d=Math.min(d,Math.round(e.maxHp*PAIN_BOSS_CAP682));
+    if(!(d>0))return 0;
+    const before=e.hp;
+    e.hp=Math.max(0,e.hp-Math.max(0,Number(Game.absorbSpecial?Game.absorbSpecial(e,d):d)||0));
+    const got=Math.max(0,before-e.hp);
+    Game.log?.(`「异想 · 以痛为刃」：${who}失去的生命化作伤害，${e.name}受到${got}点伤害。`);
+    if(got>0)Game.attachLastCombatFx?.(e.id,`-${got}`,'damage','以痛为刃');
+    if(e.hp<=0)Game.checkWin?.();
+    return got;
+  }
+  Game.selfHurt682=function(p,amount,src,opts){
+    if(!on()||!combat||combat.finished||!(cnt('r_painEdge')>0))return 0;
+    const n=Math.max(0,Math.round(Number(amount)||0));if(!n)return 0;
+    if(opts&&opts.defer){combat._pain682=(Number(combat._pain682)||0)+n;return 0}
+    return painStrike682(n,`${p?.name||''}因${src}`,false);
+  };
+  (Game.roundStartTail=Game.roundStartTail||[]).push(function painFlush682(){
+    if(!combat||combat.finished)return;
+    const n=Number(combat._pain682)||0;if(!n)return;
+    combat._pain682=0;
+    if(!on()||!(cnt('r_painEdge')>0))return;
+    painStrike682(n,'全队因「福音 · 献身」',true);
+  });
+  Game.sameSinTotals682=()=>{const t={hp:0,atk:0,def:0,heal:0};for(const id in STAT_MOD621){const m=STAT_MOD621[id];if(m.v<0){const n=cnt(id);if(n)t[m.k]+=n*m.v}}return t};
 
   // v0.1.253：昇华 · 芙蕾莱特原本每层辉光再给 7% 四围（8 层 +56%），删除。
   // 函数保留并恒返回 0 —— 下面的裸数值重算把它当成一份要剥掉的加成，
@@ -22732,14 +22807,15 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       // 「最先挂上」= statuses 里的先后（对象按插入顺序；刷新回合不改位置）。
       // 无法被净化的跳过：死亡诅咒、压制（状态一览里都写着「无法被净化」）。
       const NOCLEANSE472=new Set(['deathCurse','suppress']);
-      let any=false;
+      let any=false;const removed=[];
       for(const p of aliveAllies()){
         const k=Object.keys(p.statuses||{}).find(k=>UI.STATUS_DEBUFFS?.has(k)&&!NOCLEANSE472.has(k)&&(Number(p.statuses[k])||0)>0);
         if(!k)continue;
+        removed.push({k,v:p.statuses[k]});
         delete p.statuses[k];
         any=true;
       }
-      if(any){Game.refreshGuardBlock?.();Game.log?.('「异想 · 涤净」洗去了我方全体各1条最先挂上的减益。')}
+      if(any){Game.refreshGuardBlock?.();Game.log?.('「异想 · 涤净」洗去了我方全体各1条最先挂上的减益。');Game.counterCurse682?.(removed)}   // 残光 · 反咒（v0.1.682）
     }
     // 福音 · 恩宠：回合开始回复 20% 最大生命。
     if(has('p_regen20')){
@@ -23647,6 +23723,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       for(const p of aliveAllies()){
         const before=Math.max(1,Number(p.hp)||1);
         p.hp=1;
+        Game.selfHurt682?.(p,before-1,'「福音 · 献身」',{defer:true});   // 异想 · 以痛为刃：攒到第 1 回合的链尾一次打出去（v0.1.682）
         // 失去的生命 ×2.5，和开局护盾类赐福叠加；战斗结束时会统一清掉，不会滚进下一场。
         p.shield=(Number(p.shield)||0)+Math.max(0,before-1)*2.5;
       }
@@ -26578,14 +26655,27 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 演出回放的时候），在它里面改敌人血量等于在别人迭代到一半的时候动数据，
   // 而且 friendlyFire（混乱误伤队友）打的也是同一行日志，会变成「误伤队友还反弹敌人」。
   // 现在只保留 Game.enemyDamage 这一条：拿得到真正的攻击者，边界也清楚。
+  // ---- 残光 · 寒壁（v0.1.682）：同一个时点 —— 敌人的攻击被护盾吸收了，攻击者 +2 层霜结（每层再 +2）。它本身就是霜结的入口（v0.1.285 那一块的 frostOn 认它）。
+  // 「群攻也算一次」：一次群攻会对每个挨打的人各调一次 enemyDamage，所以按「这一只敌人、这一回合」记一次（同一只一回合最多一次）
+  const COLDWALL682=2;
+  {const b=Game.blessDef?.('g_coldWall');if(b)b.desc=`敌人的攻击被我方护盾吸收时，攻击者获得 ${COLDWALL682} 层霜结（同一名敌人每回合最多一次；它本身就能攒霜结，不用别的霜结赐福）。（可叠加，每多一层再+${COLDWALL682}）`}
   let thornBusy=false;
   const enemyDmg216=Game.enemyDamage.bind(Game);
   Game.enemyDamage=function(e,p,type,mul){
-    if(!on()||!has('g_shieldThorn')||thornBusy)return enemyDmg216(e,p,type,mul);
+    const thorn=on()&&has('g_shieldThorn'),wall=on()&&has('g_coldWall');
+    if((!thorn&&!wall)||thornBusy)return enemyDmg216(e,p,type,mul);
     const before=Math.max(0,Number(p?.shield)||0);
     const r=enemyDmg216(e,p,type,mul);
     const absorbed=before-Math.max(0,Number(p?.shield)||0);
-    const back=Math.round(Math.max(0,absorbed)*.30*cnt('g_shieldThorn'));
+    if(wall&&absorbed>0&&combat&&!combat.finished&&e&&Number(e.hp)>0&&!e.isShrine){
+      const key=`${e.id}|${combat.round}`;
+      if(e.coldWall682!==key){
+        e.coldWall682=key;
+        const n=Number(Game.frostAdd285?.(e,COLDWALL682*cnt('g_coldWall')))||0;
+        if(n>0){Game.log?.(`「残光 · 寒壁」：${e.name}的攻击撞上护盾，获得${n}层霜结。`);Game.attachLastCombatFx?.(e.id||e.uid,`霜结+${n}`,'status','残光 · 寒壁')}
+      }
+    }
+    const back=thorn?Math.round(Math.max(0,absorbed)*.30*cnt('g_shieldThorn')):0;
     if(back>0&&combat&&!combat.finished&&e&&Number(e.hp)>0){
       thornBusy=true;
       try{
@@ -26767,13 +26857,15 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      只在肉鸽、只乘血量和攻击（防御一律不乘，同上面那几张表）；Boss 在小怪那一刀之上再乘一刀；第 Ⅰ 档强敌不带词缀（词缀那一块认 noAffix）。
      coin = 通关时据点金币的倍率（clearRun 那一处读）。
      brk = Boss 特殊技解除条件的倍率（v0.1.678 项目方「对低难度的boss机制解除条件也进行调整」；Boss 特殊技那一块的 bNeed 那几个读它，次数四舍五入、至少 1）。
+     regions = 这一局走几个地区（项目方 2026-12-05「新月在击败第二层boss后结束」）：base startRun 建路线时截短，base finishBattle 打完路线上最后一个 Boss 就通关。
+     noBoss = 这一档不出的 Boss（项目方同一天「难度2最终关不会出现教主」—— 红月岛的两个 Boss 里只剩星弦）：base selectBoss 那一处滤掉。
      三档都没有解锁条件（v0.1.631 项目方：取消所有的难度锁）—— 新存档默认选第 Ⅰ 档，玩过肉鸽的老存档默认第 Ⅲ 档（loadSave 那一处）。
      名字、倍率都只在这一张表里。say = 给玩家看的那一句（选难度那一窗、禁令窗那一行从它生成；v0.1.680 起是项目方给的原话，只写这一句）——
      **给玩家看的说明里不写倍率**（v0.1.679 项目方：「不想让玩家觉得是从3调整来的难度」）：每一档只讲它自己，不拿弦月当标准去比。 */
   const MOON674=[
-    {n:1,name:'新月',say:'适合初学者',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6,xp:.45},
-    {n:2,name:'眉月',say:'强敌出现词缀',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8,xp:.7},
-    {n:3,name:'弦月',say:'适合进阶玩家',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1,xp:1}
+    {n:1,name:'新月',say:'适合初学者',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6,xp:.45,regions:2},
+    {n:2,name:'眉月',say:'强敌出现词缀',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8,xp:.7,regions:3,noBoss:['cult_leader']},
+    {n:3,name:'弦月',say:'适合进阶玩家',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1,xp:1,regions:3}
   ];   // xp：月轮之旅的经验倍率（v0.1.681，文件最后那一块按它乘）
   const MOON_STD674=3;          // 没选过月相的局（机器人 / 门直接调 Game.startRun、v0.1.674 之前的进行中存档）按这一档 —— 就是原来的肉鸽
   let moonArmed674=null;        // 选主角那一页按「出发」时把这一局的月相交给 startRun（只活到那一次 startRun）
@@ -26808,6 +26900,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.moonNoAffix674=()=>{const n=Game.moonNow674();return n!=null&&!!Game.moonDef674(n).noAffix};
   Game.moonCoin674=()=>{const n=Game.moonNow674();return n==null?1:Game.moonDef674(n).coin};
   Game.moonBrk674=()=>{const n=Game.moonNow674();return n==null?1:(Number(Game.moonDef674(n).brk)||1)};
+  // 这一档走几个地区（没有月相的局 = 3）；这一局不出哪几个 Boss（没有月相的局一个都不滤）
+  Game.moonRegions682=n=>{const v=Number(Game.moonDef674(n??MOON_STD674).regions);return v>=1?v:3};
+  Game.moonNoBoss682=()=>{const n=Game.moonNow674();return n==null?[]:(Game.moonDef674(n).noBoss||[]).slice()};
   // 这一档的说明（给玩家看）：只写表里那一句 say（项目方给的原话）。不写倍率、不写「标准难度」，也不再自己补「强敌没有词缀」——
   // 词缀这件事项目方写在眉月那一句里（「强敌出现词缀」）
   Game.moonRules674=function(n){
@@ -27346,6 +27441,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       stage:Number(run.stage)||1,
       step:Number(run.stepInStage)||0,
       total:Number(run.totalStep)||0,
+      regions:(Array.isArray(run.route)&&run.route.length)||3,   // v0.1.682：这一局一共几个地区（新月 2）
       region:regionNameOf(run.stage),
       coinGain:s.coinGain,coinSpend:s.coinSpend,
       xpGain:s.xpGain,xpSpend:s.xpSpend,
@@ -27626,7 +27722,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.665：新外框（.rd665，局外淡紫）；里面那几段原样，字放大一档（样式在下面 .rec225-* 那一组后面）；钮在窗底
     const 题=`${esc(diffOf674(r))}　${esc(RESULT_NAME[r.result]||r.result)}`;
     UI.modal(`<div class="dlg558 rd665" role="group" aria-label="${题}"><div class="dlg558-head"><h2>${题}</h2></div>`
-      +`<p class="subtitle rd665-sub">${esc(dateText(r.at))}｜主角 ${esc(who)}｜${whereText(r)}（总 ${Number(r.total)||0}/30）</p>`
+      +`<p class="subtitle rd665-sub">${esc(dateText(r.at))}｜主角 ${esc(who)}｜${whereText(r)}（总 ${Number(r.total)||0}/${(Number(r.regions)||3)*10}）</p>`
       +`<div class="rd665-body"><div class="rec225-lines">`
         +line('队伍',esc((r.party||[]).join('、')||'—'))
         +line('普通战斗',mobsOf(r))
@@ -29998,9 +30094,11 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 
     if(route===2&&chant>=3){
       const keys=['poisoned','weakened','patkDown','matkDown','stunned','frozen','burn','frostbite','confused','frail','thorn','brainwash','blockGuard'];
-      for(const p of party()){const k=keys.find(k=>p.statuses[k]);if(k)delete p.statuses[k]}
+      const removed=[];
+      for(const p of party()){const k=keys.find(k=>p.statuses[k]);if(k){removed.push({k,v:p.statuses[k]});delete p.statuses[k]}}
       Game.log(`${actor.name}的森灵乐章净化全队，并延长本次的攻防削弱。`);
       Game.noteCleanse?.();
+      Game.counterCurse682?.(removed);   // 残光 · 反咒（v0.1.682）
     }
   };
 
@@ -33207,7 +33305,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // v0.1.432：刃纹「凝霜」也是霜结的入口（v0.1.336 加的钩子，v0.1.339 随刃纹系统
   // 一起撤掉，这一版跟着刃纹一起装回来）。上面那句「没有入口赐福时一层都不攒」
   // 针对的是「凭空给全体玩家发一套控制」，而带凝霜刃纹的武器是**捡来的**，不是默认的。
-  const frostOn=()=>on()&&(has('f_frostFrag')||!!Game.frostEntry336?.());
+  const frostOn=()=>on()&&(has('f_frostFrag')||has('g_coldWall')||!!Game.frostEntry336?.());   // v0.1.682：残光 · 寒壁 也是入口（它自己加层，命中加层照旧只认凝霜）
   const frostOf=e=>Math.max(0,Number(e?.frost285)||0);
   Game.frostStack285=frostOf;
   Game.frostThreshold285=e=>frostThreshold(e);   // v0.1.369：状态一览要显示 N/阈值
@@ -33461,6 +33559,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     {key:'paralyze'},{key:'blind'},{key:'burn'},{key:'frostbite'}
   ];
   const FRAG_TURNS=2;
+  // 把这 9 种里的一种挂到敌人身上（衰弱的碎片、残光 · 反咒共用）：
+  // 麻痹 / 致盲 / 烧伤 / 冻伤 走 applyDebuff251：它会补上 burn/frostbite
+  // 那个「施加的当回合不白送一跳 DoT」的时间戳，绕过去就多送一跳。
+  function decayPut(e,row,turns){
+    if(row.power==null){Game.applyDebuff251?.(e,row.key,turns);return hasSt(e,row.key)}
+    Game.applyStatusEnemy(e,row.key,turns);
+    if(!hasSt(e,row.key))return false;
+    const f=(STAMPS[row.key]||[])[0];
+    if(f)e[f]=Math.max(Number(e[f])||0,row.power);
+    if(row.key==='pdefDown'||row.key==='mdefDown')Game.noteEnemyDefDown?.(e,row.key);
+    return true;
+  }
   function fragRoll(e){
     const n=cnt('f_decayFrag');
     if(!n||!e||e.hp<=0||e.isShrine)return;
@@ -33469,16 +33579,29 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       const row=FRAG_POOL[Math.floor(Math.random()*FRAG_POOL.length)];
       // 先抽一条，再掷**它自己的**基础命中率 —— 和安蒂芙一次幻奏的流程完全一样。
       if(Math.random()>=(Number(rate[row.key])||0))continue;
-      // 麻痹 / 致盲 / 烧伤 / 冻伤 走 applyDebuff251：它会补上 burn/frostbite
-      // 那个「施加的当回合不白送一跳 DoT」的时间戳，绕过去就多送一跳。
-      if(row.power==null){Game.applyDebuff251?.(e,row.key,FRAG_TURNS);continue}
-      Game.applyStatusEnemy(e,row.key,FRAG_TURNS);
-      if(!hasSt(e,row.key))continue;
-      const f=(STAMPS[row.key]||[])[0];
-      if(f)e[f]=Math.max(Number(e[f])||0,row.power);
-      if(row.key==='pdefDown'||row.key==='mdefDown')Game.noteEnemyDefDown?.(e,row.key);
+      decayPut(e,row,FRAG_TURNS);
     }
   }
+  /* ---- 残光 · 反咒（v0.1.682）：我方被净化掉的减益，原样挂到随机一名敌人身上 ——
+     是上面这 9 种之一就挂同一种，不是的（中毒、混乱、冻结、技能封印……）折成这 9 种里随机一种；回合数照原来剩的，最多 3。
+     不掷命中率（「原样挂上」），走 applyStatusEnemy / applyDebuff251 —— Boss「施加 N 个减益」那一族的进度照记（noteDebuffHit364 在那一层）。
+     净化的三处（异想 · 涤净、天堂之花、安蒂芙森灵乐章）各自把「拿掉了哪几条、各剩几回合」递进来。 */
+  const COUNTER_TURNS682=3;
+  {const b=Game.blessDef?.('g_counterCurse');if(b)b.desc=`我方的减益被净化时（涤净、天堂之花、森灵乐章……），每一条原样转挂到随机一名敌人身上；不是衰亡那 9 种减益的，换成其中随机一种。持续回合照原来剩的，最多 ${COUNTER_TURNS682} 回合。`}
+  Game.counterCurse682=function(list){
+    if(!on()||!has('g_counterCurse')||!combat||combat.finished||!Array.isArray(list))return 0;
+    const done=[];
+    for(const x of list){
+      const es=(combat.enemies||[]).filter(e=>e&&e.hp>0&&!e.isShrine);if(!es.length)break;
+      const e=es[Math.floor(Math.random()*es.length)];
+      const row=FRAG_POOL.find(r=>r.key===x.k)||FRAG_POOL[Math.floor(Math.random()*FRAG_POOL.length)];
+      const turns=Math.max(1,Math.min(COUNTER_TURNS682,Math.round(Number(x.v)||FRAG_TURNS)));
+      if(decayPut(e,row,turns))done.push({e,key:row.key});
+    }
+    if(done.length)Game.logFloats?.(`「残光 · 反咒」：被净化的减益转到了敌人身上 —— ${done.map(d=>`${d.e.name}${UI.statusName623?.(d.key)||d.key}`).join('、')}。`,
+      done.map(d=>({unit:d.e,text:UI.statusName623?.(d.key)||d.key,kind:'status'})));
+    return done.length;
+  };
 
   // ---------- 福音 · 凋零：衰亡 6 点起，每回合损失当前生命 8% ----------
   // 用**当前**生命而不是最大生命：当前生命的百分比伤害收敛到 0 但永远到不了 0，
@@ -34481,7 +34604,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         const d=Math.max(1,Math.round((Number(p.maxHp)||0)*COLLAPSE_PCT287));
         const real=Game.absorbAllyShield?Game.absorbAllyShield(p,d):d;
         p.hp=Math.max(0,p.hp-real);
-        fx.push({unit:p,text:`-${d}`,kind:'damage'});
+        fx.push({unit:p,text:`-${d}`,kind:'damage',src:'溃散'});   // 来源标签（v0.1.682：fxgold316 要每一枚伤害浮字都有 —— 这一句原来没有，只是机器人以前没走到过溃散的强敌）
         hit.push(`${p.name} -${d}`);
       }
       /* v0.1.534 / 535：浮字挂在**这一句自己**的演出事件上（`logFloats`）。
@@ -34639,8 +34762,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   const SYSTEMS={
     venom :{name:'毒素',ids:['f_venomFrag','f_venomMark','g_venomHit','g_venomSpread','g_venomLinger',
                              'r_venomVuln','r_venomRush','p_venomPlague','p_venomBurst']},
-    frost :{name:'霜结',ids:['f_frostFrag','f_frostEdge','g_frostShatter','r_frostSpike','r_frostArmor','p_frostDeep']},
-    decay :{name:'衰亡',ids:['f_decayFrag','g_decaySpread','g_decayEdge','r_decayCrush','r_decayDelay','p_decayWither']},
+    frost :{name:'霜结',ids:['f_frostFrag','f_frostEdge','g_frostShatter','r_frostSpike','r_frostArmor','p_frostDeep','g_coldWall']},
+    decay :{name:'衰亡',ids:['f_decayFrag','g_decaySpread','g_decayEdge','r_decayCrush','r_decayDelay','p_decayWither','g_counterCurse']},
     shield:{name:'护盾',ids:['f_shield','f_keepShield','g_shieldThorn','r_shield','r_shieldPower',
                              'p_tide','p_overflowShield','p_shieldGambit']},
     active:{name:'主动技',ids:['f_firstActive','g_relay','g_idleBoost','g_firstRoundAuto',
@@ -34663,8 +34786,20 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 只有 safe 的时候，禁令给玩家的信息是单向的（哪条路开着）；加上 crush 之后
   // 三选一里那些熟面孔第一次会变成陷阱 —— 抽到压制体系的残条，接不上后续。
   const CRUSH_MIN=1,CRUSH_MAX=2,KEEP_MIN=1,KEEP_MAX=2;
-  Game.banTuning288=()=>({BAN_MIN,BAN_MAX,GOSPEL_MIN,GOSPEL_MAX,CURSE_BAN,SAFE_MIN,SAFE_MAX,
-                          CRUSH_MIN,CRUSH_MAX,KEEP_MIN,KEEP_MAX});
+  /* 按月相分档（v0.1.682，项目方 2026-12-05「实装禁用赐福难度梯队」；方案、每一档怎么量的在 docs/ban-curve.md，用的是那里推荐的数）：
+     难度低禁得少、高禁得多。第 Ⅲ 档弦月 = 上面那几个数，一个不动（golden310 / 机器人的局没有月相 = 这一档）；
+     新月一般禁令 3~4、不禁福音、不压制；眉月 4~6（福音 0~1）、压一套留 2~3 条。诅咒三档都是 CURSE_BAN。
+     GOSPEL_LEFT682：福音至少留几张 —— 一般禁令里的福音夹到「池子里还剩的福音 − 这个数」。新存档上锁之后福音只剩 3 张，
+     照弦月的数禁 1~2 张，一半的局只剩 1 张（「福音的气息」攒满了永远给同一张）。老存档 13 张，碰不到这条。 */
+  const BAN_TIERS682={
+    1:{BAN_MIN:3,BAN_MAX:4,GOSPEL_MIN:0,GOSPEL_MAX:0,SAFE_MIN:1,SAFE_MAX:2,CRUSH_MIN:0,CRUSH_MAX:0,KEEP_MIN:1,KEEP_MAX:2},
+    2:{BAN_MIN:4,BAN_MAX:6,GOSPEL_MIN:0,GOSPEL_MAX:1,SAFE_MIN:1,SAFE_MAX:2,CRUSH_MIN:1,CRUSH_MAX:1,KEEP_MIN:2,KEEP_MAX:3},
+    3:{BAN_MIN,BAN_MAX,GOSPEL_MIN,GOSPEL_MAX,SAFE_MIN,SAFE_MAX,CRUSH_MIN,CRUSH_MAX,KEEP_MIN,KEEP_MAX}
+  };
+  const GOSPEL_LEFT682=2;
+  const tierOf682=n=>BAN_TIERS682[Number(n)]||BAN_TIERS682[3];
+  // 不给档 = 第 Ⅲ 档（报数工具 tests/tools/bancurve.js 拿它核对自己照抄的算法）
+  Game.banTuning288=n=>({...tierOf682(n??3),CURSE_BAN,GOSPEL_LEFT:GOSPEL_LEFT682});
   // 本局所有被禁的 id（一般禁令 + 体系压制 + 诅咒）。打标记、核标记、测试都走这一个口径，
   // 免得哪一处漏掉 crushBan 让压制静默失效。
   const banIds=b=>(b?.bless||[]).concat(b?.crushBan||[],b?.curse||[]);
@@ -34701,7 +34836,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
 
   /* ---------------- 掷一次禁令 ---------------- */
-  function rollBan(){
+  function rollBan(tier){
+    const T=tierOf682(tier);   // v0.1.682：这一局月相那一档的数（上面 BAN_TIERS682）
     // v0.1.304：先撤掉上一轮的标记再读定义。
     // 标记是**临时**的 retired，而下面这行用 `!b.retired` 判「这条本来就退役了」——
     // 上一局的标记还挂着的时候，那批赐福会被当成永久退役整批排除在池子外。
@@ -34716,7 +34852,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.677：开局池里锁着的那几张不进禁令（不占名额、也不算进压制那一套还剩几条）
     const pool=all.filter(b=>b.r!=='subl'&&b.r!=='defiled'&&!Game.blessLocked677?.(b.id));
     const keys=shuf(Object.keys(SYSTEMS));
-    const safe=keys.slice(0,SAFE_MIN+rnd(SAFE_MAX-SAFE_MIN+1));
+    const safe=keys.slice(0,T.SAFE_MIN+rnd(T.SAFE_MAX-T.SAFE_MIN+1));
     const safeIds=new Set();
     for(const k of safe)for(const id of SYSTEMS[k].ids)safeIds.add(id);
     // v0.1.290：这里原来有一条「从据点带进来的那一条不禁」的豁免 —— 已经删掉。
@@ -34728,13 +34864,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 不然会掷出「本局完整可用的体系：毒素（只剩 2 条）」这种自相矛盾的公告。
     const inPool=new Set(pool.map(b=>b.id));
     const others=keys.slice(safe.length);
-    const crushKeys=others.slice(0,Math.min(others.length,CRUSH_MIN+rnd(CRUSH_MAX-CRUSH_MIN+1)));
+    const crushKeys=others.slice(0,Math.min(others.length,T.CRUSH_MIN+rnd(T.CRUSH_MAX-T.CRUSH_MIN+1)));
     const crush=[],crushBan=[],keepIds=new Set();
     for(const k of crushKeys){
       const ids=SYSTEMS[k].ids.filter(id=>inPool.has(id));
-      if(ids.length<=KEEP_MIN)continue;               // 本来就没几条，压了等于没压
+      if(ids.length<=T.KEEP_MIN)continue;               // 本来就没几条，压了等于没压
       // 留几条要夹到 ids.length-1：留满反而一条都没禁，公告上会写「压制了但什么都没少」。
-      const keepN=Math.min(ids.length-1,KEEP_MIN+rnd(KEEP_MAX-KEEP_MIN+1));
+      const keepN=Math.min(ids.length-1,T.KEEP_MIN+rnd(T.KEEP_MAX-T.KEEP_MIN+1));
       const keep=shuf(ids).slice(0,keepN);
       const ban=ids.filter(id=>keep.indexOf(id)<0);
       keep.forEach(id=>keepIds.add(id));
@@ -34742,17 +34878,19 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       crush.push({key:k,keep,ban});
     }
 
-    const banCap=BAN_MIN+rnd(BAN_MAX-BAN_MIN+1);
-    const wantGospel=GOSPEL_MIN+rnd(GOSPEL_MAX-GOSPEL_MIN+1);
+    const banCap=T.BAN_MIN+rnd(T.BAN_MAX-T.BAN_MIN+1);
+    const wantGospel=T.GOSPEL_MIN+rnd(T.GOSPEL_MAX-T.GOSPEL_MIN+1);
     // 留下来的那 1~2 条也要挡住一般禁令：被顺手带走的话那套体系就是 0 条可用，
     // 「只剩 1~2 条」这句公告当场作废，而玩家是照着它做构筑决定的。
     const taken=new Set(crushBan);
     const cand=pool.filter(b=>!safeIds.has(b.id)&&!keepIds.has(b.id)&&!taken.has(b.id));
-    const gospel=shuf(cand.filter(b=>b.r==='gospel')).slice(0,wantGospel).map(b=>b.id);
+    // 福音至少留 GOSPEL_LEFT682 张（v0.1.682）：夹的只是取几张，shuf 照样吃一样多的随机数 —— 老存档（福音多）掷出来一模一样
+    const gLeft=pool.filter(b=>b.r==='gospel'&&!taken.has(b.id)).length-GOSPEL_LEFT682;
+    const gospel=shuf(cand.filter(b=>b.r==='gospel')).slice(0,Math.max(0,Math.min(wantGospel,gLeft))).map(b=>b.id);
     const rest=shuf(cand.filter(b=>b.r!=='gospel')).slice(0,Math.max(0,banCap-gospel.length)).map(b=>b.id);
     const bless=gospel.concat(rest);
     const curse=shuf(all.filter(b=>b.r==='defiled')).slice(0,CURSE_BAN).map(b=>b.id);
-    return {safe,crush,crushBan,bless,curse,gospel};
+    return {safe,crush,crushBan,bless,curse,gospel,moon682:Number(tier)||3};
   }
 
   /* ---------------- 选主角之前就掷好的那一份（v0.1.671） ----------------
@@ -34764,9 +34902,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      没经过选主角就开的局（机器人、门、试练场直接调 startRun，v0.1.670 之前停在禁令窗的旧存档）照旧在 startRun 之后掷、局里补弹 ——
      同一个 rollBan、同一扇窗，只是落在主角之后。 */
   const pendingOk=p=>!!(p&&Array.isArray(p.bless));
+  // v0.1.682：掷的是选主角那一页按「出发」会用的那一档月相（Game.moonSave674().sel）；在那一页「更改难度」换了月相，掷好的那一份作废、重掷
+  const sel682=()=>Number(Game.moonSave674?.().sel)||3;
   function pendingBan(make){
     if(typeof save!=='object'||!save||save.difficulty!=='roguelike')return null;
-    if(!pendingOk(save.banPending671)&&make){save.banPending671=rollBan();persist?.()}
+    if(pendingOk(save.banPending671)&&(Number(save.banPending671.moon682)||3)!==sel682()){delete save.banPending671;persist?.()}
+    if(!pendingOk(save.banPending671)&&make){save.banPending671=rollBan(sel682());persist?.()}
     return pendingOk(save.banPending671)?save.banPending671:null;
   }
   Game.banPending671=make=>pendingBan(!!make);
@@ -34777,7 +34918,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!on()||!run)return null;
     if(!run.banState||!Array.isArray(run.banState.bless)){
       // 基础实现里第一次排节点就会读到这里：有选主角之前掷好的那一份就直接用（不再掷一次，随机数也不多吃一份）
-      run.banState=pre671?taken671(pre671):rollBan();
+      run.banState=pre671?taken671(pre671):rollBan(Number(run.moon674)||3);   // 没经过选主角的局：按这一局的月相（没有 = 弦月）
       run.banState.shown=!!pre671;
       saveAdventureProgress?.();
     }
@@ -36598,6 +36739,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // 不并进难度牌（「肉鸽 · 新月」）：手机上牌 + 「更改」那一格只有 180 宽，并进去「更改」就出了屏
     const moon=has?(Game.isRoguelike?.()?Game.moonDef674?.(Game.moonNow674())?.name:'')
       :(save?.difficulty==='roguelike'?Game.moonDef674?.(Game.moonSave674().sel)?.name:'');
+    // 路程：这一局（或下一局）走几个地区 —— v0.1.682 起新月只走两个
+    const regs=has?((Array.isArray(run.route)&&run.route.length)||3):(save?.difficulty==='roguelike'?(Game.moonRegions682?.(Game.moonSave674().sel)||3):3);
 
     // v0.1.681：月轮之旅的入口四档（文件最后那一块 Game.passEntry681 画，哪一档露哪一个由那一块的样式定）：手机横屏是顶栏上这颗胶囊
     const pass=k=>Game.passEntry681?.(k)||'';
@@ -36620,7 +36763,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         +(has?'':`<button type="button" class="hq556-link" onclick="UI.openDifficultySelect()">更改</button>`)+`</span>`
       +`<span class="v"><span class="hq556-name">${esc(ch?.name||'未选定')}</span>`
         +(clearsOf?`<span class="hq556-clears">通关 ${clearsOf} 次</span>`:'')+`</span>`
-      +`<span class="v">${has?`第${n(run.stage)||1}地区 · ${n(run.totalStep)}/30 步`:'三十步 · 三个地区'}</span>`
+      +`<span class="v">${has?`第${n(run.stage)||1}地区 · ${n(run.totalStep)}/${regs*10} 步`:`${['','十','二十','三十'][regs]||regs*10}步 · ${['','一','两','三'][regs]||regs}个地区`}</span>`
       // 手机竖屏：「出发」右边一颗同高的钮；≥1280：开始卡右边一整块；761 ~ 1279：开始卡下面一整条（.ps681-row / .ps681-gorow 在别的档是 display:contents）
       +`</span></span><span class="ps681-gorow">${go}${pass('mini')}</span></section>${pass('card')}</div>${pass('strip')}`;
 
@@ -43955,6 +44098,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     p.hp-=got;
     Game.log(`刃纹「${why}」的代价：${p.name}失去${got}点生命。`);
     Game.attachLastCombatFx?.(p.uid,`-${got}`,'damage','刃纹 · '+why);
+    Game.selfHurt682?.(p,got,`刃纹「${why}」`);   // 异想 · 以痛为刃（v0.1.682）
   }
   // 溃血：每个我方回合结束时 —— 我方被动都结算完、敌方行动之前（v0.1.484：原来挂在 startPlayerRound 上，
   // 实际是「每个回合开始时」，开战第一回合就先扣一口）
@@ -47529,7 +47673,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     g_split:{piece:.45,two:.90},// 残光 · 分裂：三片各 45%（主目标一片、另外两只各一片）；只剩两只时主目标留 90%、另一只 45%
     r_pierce:{dr:.70,ratio:.70},// 异想 · 穿透：防御换算的减伤只算 70%；单体技再打后面那一只 70%
     r_focus:{mul:1.80},         // 异想 · 聚焦：群体技收成一只 ×1.8；随机技每一下都打选的那只（不乘）
-    p_omni:{}                   // 福音 · 万象：没有自己的数（回旋 / 引信落下那一下再走一次分裂 / 弹射 / 穿透，各按各的）
+    p_omni:{},                  // 福音 · 万象：没有自己的数（回旋 / 引信落下那一下再走一次分裂 / 弹射 / 穿透，各按各的）
+    r_curseSplit:{min:2,max:10} // 异想 · 咒裂（v0.1.682）：按身上诅咒的条数 x 拆，x 少于 min 不拆、最多拆 max 下；总伤害不变（项目方 2026-12-05 选的「总伤害不变，平分」）
   };
   Game.shapeTable650=()=>JSON.parse(JSON.stringify(SHAPE650));
   {
@@ -47542,6 +47687,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       r_focus:`群体主动技改成选一名敌人、只打它，伤害变为${P(SHAPE650.r_focus.mul)}；随机攻击改成每一下都打选的那一名（伤害不变）。单体技没有变化。全队回复、施加状态这些附带效果照常。`,
       // v0.1.656 改成大白话（项目方 2026-11-30「目前的描述看不懂」）：先说它本身不加伤害、要两边都拿着才有用 —— 原来那句「算作一次新的主目标那一下」读不出这两件事
       p_omni:`本身不加伤害。「残光 · 回旋」绕回来的那一下、「异想 · 引信」炸开的那一下，会像又出手打了一次一样，再触发你手上的「残光 · 分裂」「残光 · 弹射」「异想 · 穿透」。要同时拿着回旋 / 引信 和 分裂 / 弹射 / 穿透 才有效果，缺一边就什么都不做。（再触发出来的那几下不会生出新的回旋 / 引信；群体技、随机攻击绕回来的那一下不触发。）`,
+      r_curseSplit:`主动技打敌人的每一下，按身上诅咒的条数（记作 x）拆开，总伤害不变：单体技对目标打 x 下、群体技对每一名敌人各打 x 下，每下是原来的 1/x；多段技（包括随机攻击）多打 x 下，总伤害按段数平分。每一下都算一次命中，「残光 · 弹射」也按下数各弹一次。诅咒少于 ${SHAPE650.r_curseSplit.min} 条时没有效果，最多拆成 ${SHAPE650.r_curseSplit.max} 下。`,
       r_fuse:`主动技打敌人的那一下当场不打，化作一颗引信挂在它身上，下一个我方回合开始时引爆，造成那一下${P(SHAPE650.r_fuse.ratio)}的伤害（全队回复、施加状态这些附带效果照常当场生效）。群体技、随机攻击打到的每一名敌人各挂一颗。每次施放挂一颗「引信-主动技名」，同一名敌人身上可以同时挂好几颗，各炸各的。引信不算减益，驱散不掉；它先倒下的话，炸给生命百分比最低的另一名敌人。引爆打倒敌人不算「主动技击败」，炸开那一下也不会被荆棘反弹。`
     };
     for(const id in D){const b=Game.blessDef?.(id);if(b)b.desc=D[id]}
@@ -47601,23 +47747,74 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!f.mainT)f.mainT=(f.target&&f.target.hp>0&&(combat.enemies||[]).includes(f.target))?f.target:t;
     return f.mainT;
   }
+  // 异想 · 咒裂（v0.1.682）：这一次施放要拆成几下（施放那一刻按身上诅咒的条数定，存在施放框上）。
+  // 只拆这一招自己打出去的那几下 —— 形态打出来的（弹射 / 分裂另两片 / 回旋…，busy）、命中里面再打出来的（depth）都不拆
+  const curseCount682=()=>{let n=0;for(const b of (Game.blessAll?.()||[]))if(b&&b.r==='defiled')n+=cnt(b.id);return n};
+  function curseX682(){
+    if(!has('r_curseSplit'))return 0;
+    const x=Math.min(SHAPE650.r_curseSplit.max,curseCount682());
+    return x>=SHAPE650.r_curseSplit.min?x:0;
+  }
+  Game.curseSplit682=()=>(on()?curseX682():0);
+  function splitHere682(actor,target){
+    const f=frames[frames.length-1];
+    if(!f||!f.curseX||busy||depth>0||!live()||actor!==f.actor||!target||!(target.hp>0)||!(combat.enemies||[]).includes(target))return 0;
+    return f.curseX;
+  }
   if(typeof newDamage==='function'){
     const nd650=newDamage;
-    newDamage=function(actor,target,type,power,name,ctx){
+    const one=function(actor,target,type,power,name,ctx){
       const rec=frames.length?note(actor,target,type,power,name,ctx):null;
       // 引信（这一下当场不打）/ 聚焦拿掉的那几下：在最外层拦住，里面几层（命中计数、荆棘、钝锋……）一层都不走，它根本没打出去
       if(rec&&(rec.fused||rec.drop))return 0;
       depth++;
       try{return rec?nd650(actor,rec.call.target,type,rec.call.power,name,rec.call.ctx):nd650(actor,target,type,power,name,ctx)}finally{depth--}
     };
+    // 咒裂：一段的那一下（单体技打主目标、群体技打每一只）拆成 x 下、每下 1/x，各自走一遍上面那一层（各记一笔、各算一次命中）。目标半路倒下，剩下的几下不打
+    newDamage=function(actor,target,type,power,name,ctx){
+      const x=splitHere682(actor,target);
+      if(!x)return one(actor,target,type,power,name,ctx);
+      let tot=0;
+      for(let i=0;i<x;i++){
+        if(!live()||combat.finished||!(target.hp>0))break;
+        tot+=Number(one(actor,target,type,(Number(power)||0)/x,name,ctx))||0;
+      }
+      return tot;
+    };
+  }
+  // 咒裂 · 多段技（含随机攻击）：多打 x 下、总威力按段数平分 —— 随机的那几下 n 段 → n+x 段（多出来的落点照随机，走 focusPick650：带聚焦就落在选的那一只）；
+  // 固定目标的按目标分组，每组 k 段 → k+x 段。多出来的那几下不带技能自己的 afterHit（「第一击施毒」这类是那一段自己的，不跟着复制）
+  function curseExpand682(f,actor,hits){
+    const x=f.curseX,list=hits.filter(h=>h&&h.target);
+    if(!x||!list.length)return hits;
+    const rand=list.filter(h=>h.rand),fixed=list.filter(h=>!h.rand);
+    const groups=new Map();for(const h of fixed){const g=groups.get(h.target)||[];g.push(h);groups.set(h.target,g)}
+    const mr=rand.length?rand.length/(rand.length+x):1;
+    const clone=(h,patch)=>{const c=Object.assign({},h,patch);delete c.afterHit;return c};
+    const out=hits.map(h=>{
+      if(!h||!h.target)return h;
+      const m=h.rand?mr:(groups.get(h.target).length/(groups.get(h.target).length+x));
+      return Object.assign({},h,{power:(Number(h.power)||0)*m});
+    });
+    if(rand.length){
+      const last=out.filter(h=>h&&h.rand).pop();
+      for(let i=0;i<x;i++){
+        const ts=(combat.enemies||[]).filter(e=>e&&e.hp>0);if(!ts.length)break;
+        out.push(clone(last,{target:Game.focusPick650?Game.focusPick650(actor,ts):ts[Math.floor(Math.random()*ts.length)]}));
+      }
+    }
+    for(const [t,g] of groups){const last=out.filter(h=>h&&!h.rand&&h.target===t).pop();for(let i=0;i<x;i++)out.push(clone(last,{}))}
+    return out;
   }
   if(window.V196&&typeof window.V196.multiHit==='function'){
     const mh650=window.V196.multiHit;
     window.V196.multiHit=function(actor,hits,options){
       let list=hits;
       if(frames.length&&Array.isArray(hits)){
+        const f0=frames[frames.length-1];
+        const src=(f0&&f0.curseX&&!busy&&depth===0&&actor===f0.actor&&live())?curseExpand682(f0,actor,hits):hits;   // 异想 · 咒裂（v0.1.682）
         list=[];
-        for(const h of hits){
+        for(const h of src){
           const rec=h?note(actor,h.target,h.type,h.power,h.name,h.ctx,!!h.rand):null;
           // 引信挂上的那几段当场不打：从这一招里拿掉；那一段自己的附带效果（伏此绎第一击的施毒这类，挂在 afterHit 上）照给，
           // 口径和基础实现里「目标已经倒下、这一段跳过」那一句一样（skipped）
@@ -47666,6 +47863,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     f.fuse=has('r_fuse')&&f.kind!=='copyAlly';
     f.split=has('g_split')&&f.kind==='enemy';     // 分裂只认单体技
     f.pierce=has('r_pierce')&&f.kind!=='copyAlly';
+    f.curseX=f.kind!=='copyAlly'?curseX682():0;    // 异想 · 咒裂：这一次施放拆成几下（同调本身不拆，被复制的那一招按它自己的拆）
     frames.push(f);
     let r;
     try{r=fn()}
@@ -47754,8 +47952,14 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         for(const t of ts)hit(t,piece,SHAPE650.g_split.piece);
       }
     }
-    // 弹射：每层多弹一只不同的，按生命百分比从低到高（主目标那一下 × 50%）
-    if(bounceN)for(const t of lowest([main.t],bounceN)){
+    // 弹射：每层多弹一只不同的，按生命百分比从低到高（主目标那一下 × 50%）。
+    // 咒裂（v0.1.682）拆开的这一招按落在主目标身上的下数各弹一次，每次是那一下的 50%（合起来还是主目标那一份的 50%，只是分成好几下）
+    const reps=(f.curseX&&!delayed)?Math.max(1,f.hits.filter(h=>h.t===main.t&&!h.fused).length):1;
+    if(bounceN&&reps>1){
+      const ts=lowest([main.t],bounceN);
+      if(ts.length)Game.log?.(`「${nameOf('g_bounce')}」：${f.actor.name}的${skill}拆成${reps}下，每一下都弹向${ts.map(t=>t.name).join('、')}。`);
+      for(let r=0;r<reps;r++)for(const t of ts){if(!live()||combat.finished||!(t.hp>0))continue;hit(t,bare(main),SHAPE650.g_bounce.ratio/reps)}
+    }else if(bounceN)for(const t of lowest([main.t],bounceN)){
       if(!live()||combat.finished||!(t.hp>0))continue;
       Game.log?.(`「${nameOf('g_bounce')}」：${f.actor.name}的${skill}弹向${t.name}。`);
       hit(t,bare(main),SHAPE650.g_bounce.ratio);
