@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.677</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.678</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.677</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.678</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.677</div>
+          <div class="title-version">Demo v0.1.678</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -16044,7 +16044,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           name:'困惘之牢·看穿',target:'all',
           desc:'开战即进入发动状态，第 1 回合的敌方阶段就会落下。对我方全体施加「无法格挡」：本场战斗结束前所有角色都无法使用格挡，且无法被净化、道具或任何技能解除。本身不造成伤害。',
           brk:{type:'heals',need:2,label:'本回合治疗次数',
-            desc:'开战的第 1 回合就是它的预兆回合：必须在第 1 回合内发动 2 次治疗效果才能解除，否则第 1 回合的敌方阶段就会落下。主动技能、被动、道具的治疗都算；同一次技能治疗多名角色只算 1 次。解除成功时，赛斯本回合不会行动。'}
+            desc:'开战的第 1 回合就是它的预兆回合：必须在第 1 回合内发动 {need} 次治疗效果才能解除，否则第 1 回合的敌方阶段就会落下。主动技能、被动、道具的治疗都算；同一次技能治疗多名角色只算 1 次。解除成功时，赛斯本回合不会行动。'}
         },
         {
           key:'weakSpot',at:.90,lock:false,name:'弱点窥探',target:'self',
@@ -16056,7 +16056,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           key:'fiveSlash',at:.65,lock:true,name:'困惘之牢·五连魔斩',target:'single',
           desc:'对我方1名角色连续造成5次0.8倍魔法伤害。若赛斯持有「情报解明」，除了伤害本身提高之外，这一击还会无视格挡。',
           brk:{type:'bigHits',need:3,min:2000,min2:3000,label:'本回合重击',
-            desc:'在特殊技的预兆回合内，对赛斯造成 3 次单次 {min} 点以上的伤害即可解除。只统计单次伤害达标的命中，多段技能的每一段单独计算。解除成功时，赛斯本回合不会行动。'}
+            desc:'在特殊技的预兆回合内，对赛斯造成 {need} 次单次 {min} 点以上的伤害即可解除。只统计单次伤害达标的命中，多段技能的每一段单独计算。解除成功时，赛斯本回合不会行动。'}
         },
         {
           key:'ultimate',at:.30,lock:true,name:'困惘之牢·奥义',target:'multi',target2:'all',count:2,chant:2,targetHint:'生命最低的2人',
@@ -16137,7 +16137,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           key:'fakeLullaby',at:.80,lock:false,chant:3,name:'伪·幻奏摇篮曲',target:'all',
           desc:'吟唱3回合。发动时对我方全体造成4倍魔法伤害；并按解除进度的缺口计层（缺1次算1层，最多6层）：每层回复自身最大生命的7%（最多42%），并对我方全体随机施加1次削弱——物攻-15% / 魔攻-15% / 物防-25% / 魔防-25%，各持续2回合，可叠加。',
           brk:{type:'healsTotal',need:6,label:'吟唱期间回复/增伤',
-            desc:'吟唱期间累计达成 6 次即可解除。每次回复效果算 1 次（主动、被动、道具的治疗都算），用带有自身增伤的技能命中她也算 1 次（和星弦的判定一致：命中那一刻自己身上只要挂着任意增益就算，不要求是自身增伤专属的强化，队友给的增益也算，被动触发的攻击同样计入；多段技能里倍率高于首段的后续段额外各算1次）；同一次技能只算 1 次。进度不会按回合清零，差多少次就是发动时的层数。'}
+            desc:'吟唱期间累计达成 {need} 次即可解除。每次回复效果算 1 次（主动、被动、道具的治疗都算），用带有自身增伤的技能命中她也算 1 次（和星弦的判定一致：命中那一刻自己身上只要挂着任意增益就算，不要求是自身增伤专属的强化，队友给的增益也算，被动触发的攻击同样计入；多段技能里倍率高于首段的后续段额外各算1次）；同一次技能只算 1 次。进度不会按回合清零，差多少次就是发动时的层数。'}
         },
         {
           key:'fakeAnthem',at:.10,lock:true,chant:2,name:'伪·森灵乐章',target:'all',
@@ -16149,7 +16149,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
             +'5层：这次伤害无视我方格挡；'
             +'6层：我方全体获得倒计时2回合的「死亡诅咒」。追加效果全部先结算，最后才落下伤害。',
           brk:{type:'healsTotal',need:6,label:'吟唱期间回复/增伤',
-            desc:'吟唱期间累计达成 6 次即可解除。每次回复效果算 1 次（主动、被动、道具的治疗都算），用带有自身增伤的技能命中她也算 1 次（和星弦的判定一致：命中那一刻自己身上只要挂着任意增益就算，不要求是自身增伤专属的强化，队友给的增益也算，被动触发的攻击同样计入；多段技能里倍率高于首段的后续段额外各算1次）；同一次技能只算 1 次。差多少次就是发动时的层数，一次都没做到会吃满6层。'}
+            desc:'吟唱期间累计达成 {need} 次即可解除。每次回复效果算 1 次（主动、被动、道具的治疗都算），用带有自身增伤的技能命中她也算 1 次（和星弦的判定一致：命中那一刻自己身上只要挂着任意增益就算，不要求是自身增伤专属的强化，队友给的增益也算，被动触发的攻击同样计入；多段技能里倍率高于首段的后续段额外各算1次）；同一次技能只算 1 次。差多少次就是发动时的层数，一次都没做到会吃满{need}层。'}
         }
       ]
     },
@@ -16248,7 +16248,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
             +'这些额外效果同样会兑现该角色自身的神力碎片，也计入教主三个神力汲取的解除进度。'
             +'宽恕属于增益，不会被净化，但会被「神力汲取·妖精森林」驱散。',
           brk:{type:'bigHits',need:3,min:4000,label:'本回合重击',
-            desc:'在特殊技的预兆回合内，对教主造成 3 次单次 {min} 点以上的伤害即可解除。只统计单次伤害达标的命中，多段技能的每一段单独计算。解除成功时，教主本回合不会行动。'}
+            desc:'在特殊技的预兆回合内，对教主造成 {need} 次单次 {min} 点以上的伤害即可解除。只统计单次伤害达标的命中，多段技能的每一段单独计算。解除成功时，教主本回合不会行动。'}
         },
         {
           key:'manaDrain',at:.70,lock:true,name:'魔力汲取',target:'all',noFusion:true,
@@ -16271,18 +16271,19 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
             +'信徒重新站着的期间，教主又会变得无法被直接指定为目标，也不会受到任何伤害与减益。'
             +'无论这一击被解除还是发动，教主都会在下一回合立刻开始吟唱「加速融合」。',
           brk:{type:'debuffCount',need:5,label:'本回合施加debuff',
-            desc:'在特殊技的预兆回合内对教主施加 5 个 debuff 即可解除。进入预兆之前挂上的不算，需要在预兆回合内重新施加；对同一种debuff重复施加会延长回合数，同样计入次数。解除成功时，教主本回合不会行动。'}
+            desc:'在特殊技的预兆回合内对教主施加 {need} 个 debuff 即可解除。进入预兆之前挂上的不算，需要在预兆回合内重新施加；对同一种debuff重复施加会延长回合数，同样计入次数。解除成功时，教主本回合不会行动。'}
         },
         {
           key:'fusionChant',trigger:'afterStage',after:'reviveGuards',chant:3,lock:false,
           name:'加速融合',target:'self',noFusion:true,
-          desc:'教主与血红神的融合正在加速，一旦完全融合将无人能敌。吟唱3个回合，每个回合都有各自的门槛：\n'
-            +'· 第1回合：没达成则融合条 +1。达成条件——对教主造成 3 次 5,000 点以上的伤害。\n'
-            +'· 第2回合：没达成则融合条 +2。达成条件——对教主造成 3 次 6,500 点以上的伤害。\n'
-            +'· 第3回合：没达成则融合条 +3。达成条件——对教主造成 3 次 8,000 点以上的伤害。\n'
-            +'吟唱结束时，教主还会按「没能达成的回合数」再前进 1／2／3 点融合条；三个回合全部达成则整个吟唱被解除，一点也不会前进。',
+          desc(){
+            const t=bTiers(this),n=bNeed(this);
+            return '教主与血红神的融合正在加速，一旦完全融合将无人能敌。吟唱3个回合，每个回合都有各自的门槛：\n'
+              +t.map((x,k)=>`· 第${k+1}回合：没达成则融合条 +${k+1}。达成条件——对教主造成 ${n} 次 ${fmtCombat(x)} 点以上的伤害。\n`).join('')
+              +'吟唱结束时，教主还会按「没能达成的回合数」再前进 1／2／3 点融合条；三个回合全部达成则整个吟唱被解除，一点也不会前进。';
+          },
           brk:{type:'fusionRounds',need:3,tiers:[5000,6500,8000],label:'本回合重击',
-            desc:'每个吟唱回合单独判定：在该回合内对教主造成 3 次达到当回合门槛（5,000 → 6,500 → 8,000）的伤害即可挡下那一回合的融合推进。三个回合全部挡下，整个吟唱直接解除。'}
+            desc:'每个吟唱回合单独判定：在该回合内对教主造成 {need} 次达到当回合门槛（{tiers}）的伤害即可挡下那一回合的融合推进。三个回合全部挡下，整个吟唱直接解除。'}
         }
       ]
     },
@@ -16300,7 +16301,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           desc:'星弦使用受到火之灵加护的铳进行射击，对我方全体造成1.5倍魔法伤害，并100%施加「烧伤」2回合。'
             +'星弦再次获得火之灵的加护，获得5层火之灵力。',
           brk:{type:'hits',need:8,label:'本回合命中',
-            desc:'在特殊技的预兆回合内对星弦造成 8 次伤害即可解除。只看命中次数，不看伤害数值；被动攻击、多段技能的每一段、持续伤害都各算1次。把它打进这条血线的那个回合不计入。'
+            desc:'在特殊技的预兆回合内对星弦造成 {need} 次伤害即可解除。只看命中次数，不看伤害数值；被动攻击、多段技能的每一段、持续伤害都各算1次。把它打进这条血线的那个回合不计入。'
               +'解除成功时，星弦本回合不会行动，火之灵力额外降低5层，并按星弦的灵力机制再随机降低2层灵力。'}
         },
         {
@@ -16308,7 +16309,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           desc:'星弦使用受到冰之灵加护的刃剑进行斩击，对我方1名角色造成3倍魔法伤害，并施加「冻结」与「冻伤」各2回合。'
             +'星弦再次获得冰之灵的加护，获得5层冰之灵力。',
           brk:{type:'debuffCount',need:2,label:'本回合施加debuff',
-            desc:'在特殊技的预兆回合内对星弦施加 2 个 debuff 即可解除。进入预兆之前挂上的不算，需要在预兆回合内重新施加。'
+            desc:'在特殊技的预兆回合内对星弦施加 {need} 个 debuff 即可解除。进入预兆之前挂上的不算，需要在预兆回合内重新施加。'
               +'解除成功时，星弦本回合不会行动，冰之灵力额外降低5层，并按星弦的灵力机制再随机降低2层灵力。'}
         },
         {
@@ -16316,7 +16317,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           desc:'星弦装备了受到风之灵加护的靴子，接下来2个回合进入「回避」状态：我方所有攻击对其无效，等同于无敌。'
             +'星弦再次获得风之灵的加护，获得5层风之灵力。',
           brk:{type:'heals',need:5,cleanseNeed:2,label:'本回合治疗/净化',
-            desc:'在特殊技的预兆回合内，对我方发动 5 次治疗效果，或者发动 2 次净化自身debuff的效果，满足其一即可解除。'
+            desc:'在特殊技的预兆回合内，对我方发动 {need} 次治疗效果，或者发动 {cleanseNeed} 次净化自身debuff的效果，满足其一即可解除。'
               +'解除成功时，星弦本回合不会行动，风之灵力额外降低5层，并按星弦的灵力机制再随机降低2层灵力。'}
         },
         {
@@ -16324,7 +16325,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           desc:'星弦服下了受到土之灵加护的魔药，回复自身20%最大生命值。'
             +'星弦再次获得土之灵的加护，获得5层土之灵力。',
           brk:{type:'selfBuffHits',need:3,label:'本回合强化后命中',
-            desc:'在特殊技的预兆回合内，用身上带着任意增益状态（哪怕只是被动给的）的角色命中星弦 3 次即可解除——'
+            desc:'在特殊技的预兆回合内，用身上带着任意增益状态（哪怕只是被动给的）的角色命中星弦 {need} 次即可解除——'
               +'不要求增伤类型的增益，只要命中那一刻自己身上挂着增益就算，被动触发的攻击同样计入。'
               +'解除成功时，星弦本回合不会行动，土之灵力额外降低5层，并按星弦的灵力机制再随机降低2层灵力。'}
         },
@@ -16406,17 +16407,35 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   const stageDesc=(e,stage)=>typeof stage.desc==='function'?stage.desc(obsessionOf(e)):String(stage.desc||'');
   const stageHp=(e,s)=>Math.max(1,Math.ceil((Number(e.maxHp)||0)*s.at));
   // 第二层（及以后）出现的 boss 采用更硬的解除条件；数据里用 need2/min2 硬性指定。
+  // 肉鸽月相低的两档再打一个折（月相表 MOON674 的 brk，Game.moonBrk674；弦月 / 简单 / 困难是 1）：
+  // 次数四舍五入、至少 1；伤害门槛（bigHits 的 min、damage 的 need、加速融合的 tiers）取整到百。
+  // 不打折的只有两种：curseTargets / buffRounds 的 need 是「几个吟唱回合」，是这一招的结构，不是要做多少。
+  // **解除门槛只从这几个读**（判定、目标条、解除那一句、说明的占位符、图鉴都走它们）；别的块用 Game.brk678。
   const runStage=()=>Math.max(1,Number(run&&run.stage)||1);
-  const bNeed=st=>!st.brk?Infinity:(runStage()>=2&&st.brk.need2!=null)?st.brk.need2:st.brk.need;
-  const bMin=st=>!st.brk?Infinity:(runStage()>=2&&st.brk.min2!=null)?st.brk.min2:st.brk.min;
-  const bDeb=st=>!st.brk?Infinity:(runStage()>=2&&st.brk.debuffNeed2!=null)?st.brk.debuffNeed2:st.brk.debuffNeed;
-  const bShield=st=>!st.brk?Infinity:(runStage()>=2&&st.brk.shieldNeed2!=null)?st.brk.shieldNeed2:st.brk.shieldNeed;
-  // 解除说明里的 {need}/{min} 占位符按当前层数替换成实际数值。
+  const brkK=()=>{const k=Number(Game.moonBrk674?.());return k>0&&k<1?k:1};
+  const easeN=v=>{const k=brkK();return (k===1||!Number.isFinite(v))?v:Math.max(1,Math.round(v*k))};
+  const easeD=v=>{const k=brkK();return (k===1||!Number.isFinite(v))?v:Math.max(100,Math.round(v*k/100)*100)};
+  const ROUNDS_BRK=new Set(['curseTargets','buffRounds']);
+  const pick2=(st,a,b)=>(runStage()>=2&&st.brk[b]!=null)?st.brk[b]:st.brk[a];
+  const bNeed=st=>{
+    if(!st.brk)return Infinity;
+    const v=pick2(st,'need','need2');
+    return ROUNDS_BRK.has(st.brk.type)?v:st.brk.type==='damage'?easeD(v):easeN(v);
+  };
+  const bMin=st=>!st.brk?Infinity:easeD(pick2(st,'min','min2'));
+  const bDeb=st=>!st.brk?Infinity:easeN(pick2(st,'debuffNeed','debuffNeed2'));
+  const bShield=st=>!st.brk?Infinity:easeN(pick2(st,'shieldNeed','shieldNeed2'));
+  const bClean=st=>!st.brk?Infinity:easeN(st.brk.cleanseNeed||2);
+  const bTiers=st=>(st.brk?.tiers||[0]).map(easeD);
+  // 解除说明里的占位符按当前层数（和月相）替换成实际数值。
   const brkDesc=st=>String(st.brk?.desc||'')
     .replace(/\{need\}/g,fmtCombat(bNeed(st)))
     .replace(/\{min\}/g,fmtCombat(bMin(st)))
     .replace(/\{debuffNeed\}/g,fmtCombat(bDeb(st)))
-    .replace(/\{shieldNeed\}/g,fmtCombat(bShield(st)));
+    .replace(/\{shieldNeed\}/g,fmtCombat(bShield(st)))
+    .replace(/\{cleanseNeed\}/g,fmtCombat(bClean(st)))
+    .replace(/\{tiers\}/g,bTiers(st).map(fmtCombat).join(' → '));
+  Game.brk678={need:bNeed,min:bMin,debuff:bDeb,shield:bShield,cleanse:bClean,tiers:bTiers,desc:brkDesc};
 
   // ===== 翠木神龛：史瑞妮召唤出来的敌方单位 =====
   const isShrine=u=>!!(u&&u.isShrine);
@@ -16927,7 +16946,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       if(stage.brk.type==='hitsTotal')st.progress=(Number(st.progress)||0)+1;
       // 「加速融合」：每个吟唱回合各有自己的伤害门槛，达标只挡下当回合的推进。
       if(stage.brk.type==='fusionRounds'){
-        const tiers=stage.brk.tiers||[0];
+        const tiers=bTiers(stage);
         const idx=Math.max(0,Math.min(tiers.length-1,(stage.chant||1)-(Number(st.chantLeft)||stage.chant||1)));
         if(amt>=tiers[idx])st.progress=(Number(st.progress)||0)+1;
       }
@@ -17467,7 +17486,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         pct:Math.max(0,Math.min(100,pneed?pgot/pneed*100:0)),ok:!!st.broken};
     }
     if(stage.brk.type==='fusionRounds'){
-      const tiers=stage.brk.tiers||[0];
+      const tiers=bTiers(stage);
       const idx=Math.max(0,Math.min(tiers.length-1,(stage.chant||1)-(Number(st.chantLeft)||stage.chant||1)));
       const need=bNeed(stage),got=Math.round(Number(st.progress)||0),done=Number(st.cleared)||0;
       return {label:`${stage.brk.label}（${fmtCombat(tiers[idx])}+）`,
@@ -17571,7 +17590,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       :stage.brk.type==='healAllOrShield'?(shieldedCount()>=bShield(stage)?`让${bShield(stage)}名角色在本回合获得了护盾`:`让全体角色各受到了${bNeed(stage)}次治疗`)
       :stage.brk.type==='guardOrHealAll'?(st.broken?`让全体角色各受到了${bNeed(stage)}次治疗`:'全员进入格挡')
       :stage.brk.type==='hitsOrDebuffs'?((Number(st.debuffs)||0)>=bDeb(stage)?`一回合内施加了${bDeb(stage)}次debuff`:`一回合内命中${bNeed(stage)}次`)
-      :stage.key==='windBoots'?((Number(st.cleanseCount)||0)>=(stage.brk.cleanseNeed||2)&&(Number(st.progress)||0)<bNeed(stage)?`一回合内净化了自身${stage.brk.cleanseNeed||2}次异常状态`:`一回合内发动了${bNeed(stage)}次治疗`)
+      :stage.key==='windBoots'?((Number(st.cleanseCount)||0)>=bClean(stage)&&(Number(st.progress)||0)<bNeed(stage)?`一回合内净化了自身${bClean(stage)}次异常状态`:`一回合内发动了${bNeed(stage)}次治疗`)
       :stage.brk.type==='selfBuffHits'?`一回合内带着增益命中了它${bNeed(stage)}次`
       :stage.brk.type==='defDown'?`成功对它施加了「${UI.STATUS_LABELS?.[st.gotDebuff]||'物理防御下降/魔法防御下降'}」`
       :`施加了「${UI.STATUS_LABELS?.[st.gotDebuff]||st.gotDebuff||'debuff'}」`;
@@ -18506,7 +18525,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(st0.phase==='chanting'&&breakOK(e,i)){breakSpecial(e,i);return}
     // 「加速融合」：每个吟唱回合单独结算一次，没挡下就推进融合条。
     if(st0.phase==='chanting'&&stage0.brk?.type==='fusionRounds'){
-      const tiers=stage0.brk.tiers||[0];
+      const tiers=bTiers(stage0);
       const roundNo=Math.max(1,Math.min(tiers.length,(stage0.chant||1)-(Number(st0.chantLeft)||stage0.chant||1)+1));
       const need=bNeed(stage0),got=Math.round(Number(st0.progress)||0);
       if(got>=need){
@@ -20402,7 +20421,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   .dif558-card:hover .dif558-go{background:#f0a63c;color:#3a2a08;border:3px solid #5a3b06;box-shadow:3px 3px 0 #5a3b06}
   .dif558-last{position:absolute;right:10px;top:10px;padding:2px 8px;background:#665879;color:#fff;line-height:1.15}
   /* v0.1.674：肉鸽那张卡里的三档月相 —— 一档一颗钮，名字 + 这一档改了什么；上次选的那一档描琥珀框 */
-  .dif558-card.dif674{cursor:pointer}
+  /* 间距 12 → 8：新月那一句多了「解除条件 ×0.60」，电脑上折成三行，这一张卡要比稿上的 383 高 16（四个间距各让 4，整窗照旧 520） */
+  .dif558-card.dif674{cursor:pointer;gap:8px}
   .dif674-h{margin-top:auto;font-weight:700;color:#5f5776}
   .dif674-ms{display:flex;flex-direction:column;gap:4px}
   #modalBox .dif674-m{min-height:44px;padding:2px 10px;box-sizing:border-box;display:flex;align-items:baseline;gap:10px;text-align:left;cursor:pointer;
@@ -21124,7 +21144,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
           const stage=sp.stages[i],st=e.specialState[i];
           if(stage?.brk?.type==='selfBuffHits'&&!st.broken){
             st.progress=(Number(st.progress)||0)+1;
-            if(st.progress>=(stage.brk.need||3))st.broken=true;
+            if(st.progress>=(Game.brk678?.need(stage)??stage.brk.need??3))st.broken=true;
           }
         }
       }
@@ -21345,7 +21365,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       const stage=sp.stages[i],st=e.specialState[i];
       if(stage.key!=='windBoots'||!stage.brk||st.broken)continue;
       st.cleanseCount=(Number(st.cleanseCount)||0)+1;
-      if(st.cleanseCount>=(stage.brk.cleanseNeed||2))st.broken=true;
+      if(st.cleanseCount>=(Game.brk678?.cleanse(stage)??stage.brk.cleanseNeed??2))st.broken=true;
     }
   };
 
@@ -26739,12 +26759,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      项目方 2026-12-01 定的：现在的肉鸽 = 第 Ⅲ 档「弦月」，Ⅰ、Ⅱ 在它的基础上做减法（docs/meta-progression.md 第三节）。
      只在肉鸽、只乘血量和攻击（防御一律不乘，同上面那几张表）；Boss 在小怪那一刀之上再乘一刀；第 Ⅰ 档强敌不带词缀（词缀那一块认 noAffix）。
      coin = 通关时据点金币的倍率（clearRun 那一处读）。
+     brk = Boss 特殊技解除条件的倍率（v0.1.678 项目方「对低难度的boss机制解除条件也进行调整」；Boss 特殊技那一块的 bNeed 那几个读它，次数四舍五入、至少 1）。
      三档都没有解锁条件（v0.1.631 项目方：取消所有的难度锁）—— 新存档默认选第 Ⅰ 档，玩过肉鸽的老存档默认第 Ⅲ 档（loadSave 那一处）。
      名字、倍率、说明里的数都只在这一张表里；选难度那一窗、选主角那一页、局内、战斗记录的说明全从它生成。 */
   const MOON674=[
-    {n:1,name:'新月',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6},
-    {n:2,name:'眉月',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8},
-    {n:3,name:'弦月',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1}
+    {n:1,name:'新月',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6},
+    {n:2,name:'眉月',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8},
+    {n:3,name:'弦月',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1}
   ];
   const MOON_STD674=3;          // 没选过月相的局（机器人 / 门直接调 Game.startRun、v0.1.674 之前的进行中存档）按这一档 —— 就是原来的肉鸽
   let moonArmed674=null;        // 选主角那一页按「出发」时把这一局的月相交给 startRun（只活到那一次 startRun）
@@ -26778,6 +26799,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
   Game.moonNoAffix674=()=>{const n=Game.moonNow674();return n!=null&&!!Game.moonDef674(n).noAffix};
   Game.moonCoin674=()=>{const n=Game.moonNow674();return n==null?1:Game.moonDef674(n).coin};
+  Game.moonBrk674=()=>{const n=Game.moonNow674();return n==null?1:(Number(Game.moonDef674(n).brk)||1)};
   // 「这一档改了什么」—— 从表生成；标准那一档写「标准难度」
   const 倍674=v=>'×'+Number(v).toFixed(2);
   Game.moonRules674=function(n){
@@ -26785,6 +26807,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(m.hp!==1||m.at!==1)out.push(m.hp===m.at?`敌人血量、攻击 ${倍674(m.hp)}`:`敌人血量 ${倍674(m.hp)}、攻击 ${倍674(m.at)}`);
     if(m.bossHp!==1||m.bossAt!==1)out.push(m.bossHp===m.bossAt?`Boss 再 ${倍674(m.bossHp)}`:`Boss 血量再 ${倍674(m.bossHp)}、攻击再 ${倍674(m.bossAt)}`);
     if(m.noAffix)out.push('强敌没有词缀');
+    if(m.brk!=null&&m.brk!==1)out.push(`解除条件 ${倍674(m.brk)}`);
     return out.length?out:['标准难度'];
   };
   // 难度的名字：肉鸽带上月相（选主角那一页、据点、战斗记录共用）
@@ -31787,13 +31810,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(i<0)return;
     const sp=Game.cultSpecialOf?.(owner);const stage=sp?.stages?.[i];const st=owner.specialState[i];
     if(!stage?.brk||st.broken)return;
-    const two=(Number(run?.stage)||1)>=2;
-    const need=(two&&stage.brk.need2!=null)?stage.brk.need2:stage.brk.need;
+    const need=Game.brk678.need(stage);
     if(HIT_BRK.has(stage.brk.type)){
       st.hits=(Number(st.hits)||0)+1;
       st.progress=(Number(st.progress)||0)+1;
     }else if(stage.brk.type==='bigHits'){
-      const min=(two&&stage.brk.min2!=null)?stage.brk.min2:stage.brk.min;
+      const min=Game.brk678.min(stage);
       if(amt>=min)st.progress=(Number(st.progress)||0)+1;else return;
     }else return;
     if(need!=null&&(Number(st.progress)||0)>=need)st.broken=true;
@@ -32920,9 +32942,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       try{desc=typeof st.desc==='function'?st.desc(1):String(st.desc||'')}catch(e){desc=''}
       desc=Game.fmtDesc277(desc);
       const brk=st.brk
-        ? `<div class="dex277-brk"><b>解除条件 · ${esc(st.brk.label||'')}</b>${Game.fmtDesc277(String(st.brk.desc||'')
-            .replace(/\{need\}/g,String(st.brk.need??'—')).replace(/\{min\}/g,String(st.brk.min??'—'))
-            .replace(/\{debuffNeed\}/g,String(st.brk.debuffNeed??'—')).replace(/\{shieldNeed\}/g,String(st.brk.shieldNeed??'—')))}</div>`
+        ? `<div class="dex277-brk"><b>解除条件 · ${esc(st.brk.label||'')}</b>${Game.fmtDesc277(Game.brk678.desc(st))}</div>`
         : `<div class="dex277-brk none"><b>没有解除条件</b>这一段不能用常规方式打断（个别 Boss 会在上面的说明里给出另一条路）。</div>`;
       return `<div class="dex277-stage"><div class="dex277-stage-head"><span class="dex277-when">${esc(when)}</span>`
         +`<b>${esc(st.name||'')}</b>${lockTag}${kind}${two}</div>`
