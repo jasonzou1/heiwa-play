@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.682</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.683</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.682</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.683</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.682</div>
+          <div class="title-version">Demo v0.1.683</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -5026,6 +5026,14 @@ Object.assign(Game,{
        e.hp=Math.max(0,e.hp-got);
        if(got>0)this.logFloats(`${e.name}受到${got}点中毒伤害。`,[{unit:e,text:`-${got}`,kind:'damage',src:'中毒'}]);
        else this.log(`${e.name}的中毒伤害被挡下了，血量没有下降。`);
+       // v0.1.683 异想 · 寒毒：这一回合被冻结 / 麻痹控住没动的，毒再发作一次（倍数在毒那一块，Boss 半跳）。
+       // 只是再扣一次血：不加层（淬毒）、不多减回合、不算新施加 —— 所以排在 poisonAfterTick 之前、只走这一处
+       const xm=e.hp>0?(Number(Game.frostVenom683?.(e))||0):0;
+       if(xm>0){
+         const d2=Math.max(1,Math.round(d*xm)),got2=Math.max(0,Number(Game.absorbSpecial?Game.absorbSpecial(e,d2):d2)||0);
+         e.hp=Math.max(0,e.hp-got2);
+         if(got2>0)this.logFloats(`「异想 · 寒毒」：${e.name}动弹不得，毒又发作了一次，受到${got2}点中毒伤害。`,[{unit:e,text:`-${got2}`,kind:'damage',src:'寒毒'}]);
+       }
      }else this.log(`${e.name}的「圣洁」抵消了这次中毒伤害。`);
        // v0.1.239 毒体系：结算完这一跳之后才处理「淬毒」的加层，否则加的层会立刻被本跳吃掉。
        Game.poisonAfterTick?.(e);
@@ -10449,6 +10457,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       this.attachLastCombatFx?.(p.uid,`+${p.hp}`,'heal','复苏之水');
       this.attachLastCombatFx?.(p.uid,'复活','status');
       Game.reviveWipe482?.(p);
+      Game.afterglow683?.(p);   // 福音 · 回光（肉鸽才有）
       this.endCombatAction?.();
       UI.closeModal();
       UI.renderCombat();
@@ -17627,6 +17636,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!st.punched)Game.grantRoused?.();
     // 星弦：解除时自身灵力额外重挫——同名灵力 -5，再按机制随机降低2层。
     if(sp.xingxianSpirit)Game.spiritOnBreak?.(e,stage);
+    // 福音 · 破局（在赐福那一块）：打穿血线不算 —— 和上面激昂同一个口径
+    if(!st.punched)Game.breakthrough683?.(e);
   }
 
   // ===== 「本回合发动N次治疗」解除条件 =====
@@ -21619,7 +21630,15 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     {id:'p_sameSin',r:'gospel',name:'福音 · 同罪',unique:true,desc:'身上的永久数值穢土，开战时也压在全部敌人身上。'},
     {id:'r_painEdge',r:'reverie',name:'异想 · 以痛为刃',unique:true,desc:'我方因自己的效果失去生命时，同样的数打向生命最高的敌人。'},
     {id:'g_counterCurse',r:'glow',name:'残光 · 反咒',unique:true,desc:'我方被净化掉的减益，转挂到随机一名敌人身上。'},
-    {id:'r_curseSplit',r:'reverie',name:'异想 · 咒裂',unique:true,desc:'主动技的每一下按身上诅咒的条数拆开，总伤害不变。'},
+    // 咒裂 v0.1.683 从异想改成残光（项目方 2026-12-05）。id 照旧是 r_ 开头：v0.1.682 已经上线，进行中的局里有人拿着它，改 id 旧存档就丢了这张卡
+    //（前缀本来就不是稀有度 —— g_every10 是异想）。
+    {id:'r_curseSplit',r:'glow',name:'残光 · 咒裂',unique:true,desc:'主动技的每一下按身上诅咒的条数拆开，总伤害不变。'},
+    // v0.1.683：项目方 2026-12-05「残光蚀心 异想寒毒 残光寒壁 福音回光 福音破局实装」（docs/bless-archetypes.md 第六节；寒壁 v0.1.682 已经有了）。
+    // 说明同样是占位 —— 各自实现的那一块加载时从自己的数重写。
+    {id:'g_venomHeart',r:'glow',name:'残光 · 蚀心',unique:true,desc:'敌人身上的毒每满几层，算作它多一种减益（衰亡 +1）。'},
+    {id:'r_frostVenom',r:'reverie',name:'异想 · 寒毒',unique:true,desc:'因为冻结 / 麻痹没能行动的敌人，那一回合毒多结算一次。'},
+    {id:'p_afterglow',r:'gospel',name:'福音 · 回光',unique:true,desc:'角色被复活时，对全体敌人造成伤害。'},
+    {id:'p_breakthrough',r:'gospel',name:'福音 · 破局',unique:true,desc:'每解除一次 Boss 的特殊技，全队回复生命，下一回合多发动一次主动技。'},
     {id:'g_every10',r:'reverie',name:'异想 · 累积',
       desc:'我方每对敌方造成10次伤害（全体累计），就对随机一名敌人追加一次伤害，数值为该敌人最大生命的3%。'},
 
@@ -22768,7 +22787,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       }
     }
     // 福音 · 复生：全体自动复活 1 次。
-    if(has('p_autoRevive'))for(const p of party())p.blessRevive=1;
+    // 福音 · 回光（AFTERGLOW683，下面复生那一段旁边）：拿着它，复生本场每人可以多站起来一次
+    if(has('p_autoRevive'))for(const p of party())p.blessRevive=has('p_afterglow')?AFTERGLOW683.revive:1;
     // 福音 · 献身在 v0.1.194 重写，见后面的补丁块。
     // 昇华 · 芙蕾莱特：开场 8 层辉光。
     if(has('s_fuleilait'))for(const p of aliveAllies())if(p.charId==='fuleilait')p.statuses.glow=Math.max(Number(p.statuses.glow)||0,8);
@@ -22799,6 +22819,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!on()||!combat||combat.finished)return;
     combat._blessExtraActive=cnt('p_extraActive');combat._extraSrc648=[];   // 本回合还能多发动几次主动技（谁给的另记，见 extraSrc648）
     combat._blessPassiveBlockUid=null;
+    // 福音 · 破局：上一个敌方回合解除特殊技攒下的「下一回合多一次主动」（Game.breakthrough683 记的）
+    {const k=Number(combat._breakNext683)||0;if(k>0){combat._breakNext683=0;Game.extraGrant648?.('p_breakthrough',k)}}
 
     // 福音 · 涤净：净化我方全体减益。
     if(has('p_cleanse')){
@@ -23190,7 +23212,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 「无法复活」挂在人身上的（行刑 / 团灭）照旧不起来 —— 那两处是在扣血的同一个函数里挂上的，早于任何一次 checkLose。
   function revive470(p){
     if(!on()||!p||p.hp>0||!(Number(p.blessRevive)>0)||p.noRevive)return;
-    p.blessRevive=0;
+    p.blessRevive=Math.max(0,(Number(p.blessRevive)||0)-1);   // 平常是 1 → 0；带回光是 2 次（AFTERGLOW683.revive）
     p.hp=Math.max(1,Math.round(p.maxHp*.30));
     // v0.1.482：站起来那一刻清状态（Game.reviveWipe482，那一句排在前面），**再**挂攻击下降、再说复生那一句 ——
     // 文案里那一回合攻击下降不能被清掉；它的浮字也跟着落在复生那一句上（先说复生再清的话，浮字漂到下一条日志去）。
@@ -23199,10 +23221,37 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     p.statuses.weakened=Math.max(Number(p.statuses.weakened)||0,1);
     Game.log?.(`「福音 · 复生」让${p.name}重新站了起来（生命30%，攻击下降1回合）。`);
     Game.attachLastCombatFx?.(p.uid,'复活','status');
+    Game.afterglow683?.(p);
   }
   Game.blessReviveSweep470=function(){
     if(!on()||!combat||combat.finished)return;
     for(const p of party())revive470(p);
+  };
+
+  // ---------- 福音 · 回光：被「福音 · 复生」/ 复苏之水 扶起来的那一刻，对全体敌人造成被复活者最大生命 pct 的伤害 ----------
+  // 追加后效：三处复活（上面的 revive470、复苏之水自动 / 手动那两处）站起来、写完自己那一句之后各调一次。
+  // 每场最多炸 cap 次（combat._afterglow683）；复生的次数在开战那一段（revive 次）。幻奏摇篮曲这类技能复活不算（卡上只写了这两样）。
+  // 伤害是定数：过 Game.absorbSpecial（锁血 / 机制护盾照吃），日志写真正扣掉的数；打不到翠木神龛。
+  const AFTERGLOW683={pct:.25,cap:2,revive:2};
+  {const b=Game.blessDef?.('p_afterglow');if(b)b.desc=`角色被「福音 · 复生」或复苏之水复活时，对全体敌人造成被复活者最大生命 ${pctText(AFTERGLOW683.pct)} 的伤害（每场最多 ${AFTERGLOW683.cap} 次）。拿着它，「福音 · 复生」本场每人可以站起来 ${AFTERGLOW683.revive} 次。`}
+  Game.afterglow683=function(p){
+    if(!on()||!combat||combat.finished||!has('p_afterglow')||!p||!(p.hp>0))return 0;
+    if((Number(combat._afterglow683)||0)>=AFTERGLOW683.cap)return 0;
+    const es=foes().filter(e=>!e.isShrine);
+    if(!es.length)return 0;
+    combat._afterglow683=(Number(combat._afterglow683)||0)+1;
+    const d=Math.max(1,Math.round((Number(p.maxHp)||0)*AFTERGLOW683.pct));
+    const fl=[],parts=[];let sum=0;
+    for(const e of es){
+      const before=e.hp;
+      e.hp=Math.max(0,e.hp-Math.max(0,Number(Game.absorbSpecial?Game.absorbSpecial(e,d):d)||0));
+      const got=Math.max(0,before-e.hp);sum+=got;
+      parts.push(got>0?`${e.name}受到${got}点伤害`:`${e.name}的血量没有下降`);
+      if(got>0)fl.push({unit:e,text:`-${got}`,kind:'damage',src:'回光'});
+    }
+    Game.logFloats?.(`「福音 · 回光」：${p.name}站起来的那一刻迸出一圈光 —— ${parts.join('、')}。`,fl);
+    if(!foes().length)Game.checkWin?.();
+    return sum;
   };
 
   // ---------- 回合结束 / 战斗结束 ----------
@@ -23272,7 +23321,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 这里另记一张表 combat._extraSrc648，和次数一一对上、先给先用，只用来写提示；次数本身还是那个数说了算。
   // 对不上的时候（旧存档、哪条路改了次数没登记）以次数为准：多出来的当成已经用掉的，缺的当成连祷给的（原来的写法）。
   // c_kill668：队长技能「未尽的杀意」（伏此绎，v0.1.668）—— 只许击杀者用的那一次，见下面连祷那一层
-  const EXTRA_SRC648={p_extraActive:'福音 · 连祷',r_chain:'异想 · 连锁',r_venomRush:'异想 · 溃散',c_kill668:'未尽的杀意'};
+  const EXTRA_SRC648={p_extraActive:'福音 · 连祷',r_chain:'异想 · 连锁',r_venomRush:'异想 · 溃散',c_kill668:'未尽的杀意',p_breakthrough:'福音 · 破局'};
   function extraSrc648(){
     if(!combat)return [];
     const n=Math.max(0,Number(combat._blessExtraActive)||0);
@@ -23290,6 +23339,25 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     for(let i=0;i<k;i++)front?list.unshift(id):list.push(id);
     combat._blessExtraActive=(Number(combat._blessExtraActive)||0)+k;
     combat._extraSrc648=list;
+  };
+  // ---------- 福音 · 破局：每解除一次 Boss 的特殊技，全队回复 heal 最大生命，下一回合多发动 1 次主动技（每场最多 cap 次） ----------
+  // 追加后效：Boss 特殊技那一块的 breakSpecial（解除只在那一处结算，敌方回合里）调它；打穿血线那种「跳过了机制」不算（同那里的激昂）、翠木神龛不算。
+  // 按次数计费：每场封顶（combat._break683）。解除不是一次出手，复制施放 / 自动出手的闸门在这里用不上。
+  // 追加的那一次攒在 combat._breakNext683，下一个我方回合开始（blessRoundStart，连祷把数重设之后）走 extraGrant648 给出去。
+  const BREAK683={heal:.15,cap:2};
+  {const b=Game.blessDef?.('p_breakthrough');if(b)b.desc=`每解除一次 Boss 的特殊技，全队回复 ${pctText(BREAK683.heal)} 最大生命，下一回合可以多发动 1 次主动技（每场最多 ${BREAK683.cap} 次）。把血量打穿到下一条血线跳过的那种不算解除。`}
+  Game.breakthrough683=function(e){
+    if(!on()||!combat||combat.finished||!has('p_breakthrough')||!e||e.isShrine)return false;
+    if((Number(combat._break683)||0)>=BREAK683.cap)return false;
+    combat._break683=(Number(combat._break683)||0)+1;
+    combat._breakNext683=(Number(combat._breakNext683)||0)+1;
+    const fl=[];
+    for(const p of aliveAllies()){
+      const before=p.hp;Game.heal(p,Math.round(p.maxHp*BREAK683.heal));
+      const h=Math.max(0,p.hp-before);if(h>0)fl.push({unit:p,text:`+${h}`,kind:'heal',src:'破局'});
+    }
+    Game.logFloats?.(`「福音 · 破局」：机制被拆穿，全队回复${pctText(BREAK683.heal)}最大生命，下一回合可以多发动 1 次主动技（本场第 ${combat._break683} / ${BREAK683.cap} 次）。`,fl);
+    return true;
   };
   // 「「福音 · 连祷」「异想 · 连锁」」：现在还剩的这几次是哪几条给的（按先后，去重）
   Game.extraLabel648=()=>[...new Set(extraSrc648())].map(id=>`「${EXTRA_SRC648[id]||EXTRA_SRC648.p_extraActive}」`).join('');
@@ -28520,6 +28588,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     Game.log?.(`复苏之水使${p.name}重新站起。`);
     Game.attachLastCombatFx?.(p.uid,`+${p.hp}`,'heal','复苏之水');
     Game.reviveWipe482?.(p);
+    Game.afterglow683?.(p);   // 福音 · 回光
     return true;
   }
   // 排在最前面的那个（先倒下的先救）
@@ -28865,6 +28934,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 只要没中毒就当 0 层（下一次 tick 会把残留字段顺手删掉）。
   const stackOf=e=>((Number(e?.statuses?.poison)||0)>0)
     ?Math.max(0,Math.min(STACK_MAX,Number(e?.poisonStack)||0)):0;
+  Game.poisonStackOf683=stackOf;   // 残光 · 蚀心（衰亡那一块）按这个数折衰亡点数
+  // 异想 · 寒毒（v0.1.683）：这一回合被冻结 / 麻痹控住没动的敌人（控制那一层记的 _ctl683），毒在它回合末再结算一次（倍数 FROST_VENOM683：普通 again、Boss boss）。
+  // 第二跳在 base enemyTurn 的毒那一段（dotAfter263）自己打：不加层、不算新施加，Boss「施加减益」的进度不动。
+  const FROST_VENOM683={again:1,boss:.5};
+  Game.frostVenom683=e=>(run&&Game.isRoguelike?.()&&has('r_frostVenom')&&e&&!e.isShrine&&combat&&e._ctl683===combat.round)
+    ?(e.boss?FROST_VENOM683.boss:FROST_VENOM683.again):0;
+  {const b=Game.blessDef?.('r_frostVenom');if(b)b.desc=`因为冻结 / 麻痹而没能行动的敌人，那一回合身上的毒多结算一次（Boss 多结算半次）。多出来的那一次不加层、不算新的施加。`}
 
   // ---------- tick 管线 ----------
   const poisonTick238=poisonTickDamage;
@@ -29832,6 +29908,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
             :`${e.name}被${label}，本次行动推迟到下一个回合。`);
           Game.attachLastCombatFx?.(e.id,label,'status');
           Game.markFire369?.(e.id,label);  // v0.1.371：这一下是**发动**，不是施加
+          e._ctl683=combat.round;          // 纯记账：这一回合是被冻结 / 麻痹控住没动的（异想 · 寒毒在它回合末的毒那一跳读）
           return true;                   // phase 原样留着 → 横幅还在，解除进度可以跨回合接着攒
         }
       }
@@ -33272,7 +33349,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   const has=id=>!!Game.blessHas?.(id);
   const cnt=id=>Number(Game.blessCount?.(id))||0;
   // v0.1.367：衰亡体系全部六条 —— 前三条积攒、后三条兑现。界面门槛认这一整张表。
-  const DECAY_BLESS285=['f_decayFrag','g_decaySpread','r_decayDelay',
+  // v0.1.683 补上两条积攒的：反咒（v0.1.682）、蚀心 —— 拿着它们的时候正是最需要看见衰亡点数的时候（v0.1.367 那一句同样的道理）。
+  const DECAY_BLESS285=['f_decayFrag','g_decaySpread','r_decayDelay','g_counterCurse','g_venomHeart',
                         'g_decayEdge','r_decayCrush','p_decayWither'];
   // v0.1.369：状态一览（UI.showUnitStatus）用同一道门槛，两处口径不能各写各的。
   Game.decayShown369=()=>DECAY_BLESS285.some(has);
@@ -33427,10 +33505,17 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 收益按 9 点封顶：9 是纯弱化流的天花板（那 9 条随机池），
   // 再往上只能靠毒 / 霜结混搭，混出来的部分不再加价 —— 否则「三套全上」会变成唯一解。
   const DECAY_CAP=9;
+  // 残光 · 蚀心（v0.1.683）：毒每满 per 层算多一种减益，最多 +max。**只算数**：不往 statuses 里挂东西，
+  // 所以 Boss「施加 N 个减益」那几条解除条件（看的是施加记录）不吃它；读衰亡点数的地方（积弱 / 崩解 / 凋零、卡上的数、成就「衰亡」）都吃。
+  const VENOM_HEART683={per:5,max:3};
+  const heartOf683=e=>(on()&&has('g_venomHeart'))
+    ?Math.min(VENOM_HEART683.max,Math.floor((Number(Game.poisonStackOf683?.(e))||0)/VENOM_HEART683.per)):0;
+  Game.venomHeart683=e=>heartOf683(e);
+  {const b=Game.blessDef?.('g_venomHeart');if(b)b.desc=`敌人身上的毒每满 ${VENOM_HEART683.per} 层，算作它多一种减益（衰亡 +1，最多 +${VENOM_HEART683.max}）。只算进衰亡点数，不是真的挂上减益：Boss「施加减益」的解除条件不算它。`}
   function decayOf(e){
     if(!e||e.isShrine)return 0;
     let n=0;for(const k of DECAY_KEYS)if(hasSt(e,k))n++;
-    return n;
+    return n+heartOf683(e);
   }
   Game.decayCount285=decayOf;
   const decayScored=e=>Math.min(DECAY_CAP,decayOf(e));
@@ -33725,8 +33810,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       // 衰亡点数一个字都看不见 —— 而那三条正是让这份资源开始涨的入口，
       // 恰恰是最需要看见数字的时候。六条里有任意一条就显示。
       if(DECAY_BLESS285.some(has)){
-        const d=decayOf(unit);
-        if(d>0)html+=`<span class="status debuff" title="衰亡＝它身上不同减益的种类数。积弱按每点 +5% 我方伤害、崩解按每点 −5% 它的伤害结算，两者都在 9 点封顶；凋零在 ${WITHER_NEED} 点起每回合蚀掉它当前生命的 8%。">衰亡 ${d}</span>`;
+        const d=decayOf(unit),vh=heartOf683(unit);
+        if(d>0)html+=`<span class="status debuff" title="衰亡＝它身上不同减益的种类数${vh?`（其中 ${vh} 点是「残光 · 蚀心」从毒层折出来的）`:''}。积弱按每点 +5% 我方伤害、崩解按每点 −5% 它的伤害结算，两者都在 9 点封顶；凋零在 ${WITHER_NEED} 点起每回合蚀掉它当前生命的 8%。">衰亡 ${d}</span>`;
       }
       return html;
     };
@@ -34759,11 +34844,13 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   /* ---------------- 体系表 ---------------- */
   // 「体系」＝能靠它一路走到底的那几条构筑路线。纯功能牌（拾遗、财运、王冠…）
   // 不属于任何体系，它们本来就是散装的，保不保护都不改变打法。
+  // 一张卡只归一个体系（sysOf 取第一个）。接两个体系的桥接卡归它**产出**的那一份：寒壁产霜结 → 霜结；
+  // 反咒、蚀心产衰亡点数 → 衰亡；寒毒产毒伤 → 毒素（v0.1.682 / 683）。
   const SYSTEMS={
     venom :{name:'毒素',ids:['f_venomFrag','f_venomMark','g_venomHit','g_venomSpread','g_venomLinger',
-                             'r_venomVuln','r_venomRush','p_venomPlague','p_venomBurst']},
+                             'r_venomVuln','r_venomRush','p_venomPlague','p_venomBurst','r_frostVenom']},
     frost :{name:'霜结',ids:['f_frostFrag','f_frostEdge','g_frostShatter','r_frostSpike','r_frostArmor','p_frostDeep','g_coldWall']},
-    decay :{name:'衰亡',ids:['f_decayFrag','g_decaySpread','g_decayEdge','r_decayCrush','r_decayDelay','p_decayWither','g_counterCurse']},
+    decay :{name:'衰亡',ids:['f_decayFrag','g_decaySpread','g_decayEdge','r_decayCrush','r_decayDelay','p_decayWither','g_counterCurse','g_venomHeart']},
     shield:{name:'护盾',ids:['f_shield','f_keepShield','g_shieldThorn','r_shield','r_shieldPower',
                              'p_tide','p_overflowShield','p_shieldGambit']},
     active:{name:'主动技',ids:['f_firstActive','g_relay','g_idleBoost','g_firstRoundAuto',
@@ -39757,8 +39844,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       }
       const d=Number(Game.decayCount285?.(e))||0;
       if(d>0&&Game.decayShown369?.()){
+        const vh=Number(Game.venomHeart683?.(e))||0;
         rows.push(row369(`衰亡 ${d}`,'跟着减益走',
           `衰亡＝它身上**不同减益的种类数**，不是层数，所以同一种上两次只算 1 点。`
+          +(vh?`其中 ${vh} 点是「残光 · 蚀心」从它身上的毒层折出来的。`:'')
           +`「残光 · 积弱」按每点 +5% 我方伤害、「异想 · 崩解」按每点 −5% 它的伤害，`
           +`两者都在 9 点封顶；「福音 · 凋零」在 6 点起每回合蚀掉它当前生命的 8%。`));
       }
@@ -47674,7 +47763,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     r_pierce:{dr:.70,ratio:.70},// 异想 · 穿透：防御换算的减伤只算 70%；单体技再打后面那一只 70%
     r_focus:{mul:1.80},         // 异想 · 聚焦：群体技收成一只 ×1.8；随机技每一下都打选的那只（不乘）
     p_omni:{},                  // 福音 · 万象：没有自己的数（回旋 / 引信落下那一下再走一次分裂 / 弹射 / 穿透，各按各的）
-    r_curseSplit:{min:2,max:10} // 异想 · 咒裂（v0.1.682）：按身上诅咒的条数 x 拆，x 少于 min 不拆、最多拆 max 下；总伤害不变（项目方 2026-12-05 选的「总伤害不变，平分」）
+    r_curseSplit:{min:2,max:10} // 残光 · 咒裂（v0.1.682 起；v0.1.683 从异想改成残光）：按身上诅咒的条数 x 拆，x 少于 min 不拆、最多拆 max 下；总伤害不变（项目方 2026-12-05 选的「总伤害不变，平分」）
   };
   Game.shapeTable650=()=>JSON.parse(JSON.stringify(SHAPE650));
   {
@@ -47747,7 +47836,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!f.mainT)f.mainT=(f.target&&f.target.hp>0&&(combat.enemies||[]).includes(f.target))?f.target:t;
     return f.mainT;
   }
-  // 异想 · 咒裂（v0.1.682）：这一次施放要拆成几下（施放那一刻按身上诅咒的条数定，存在施放框上）。
+  // 残光 · 咒裂（v0.1.682）：这一次施放要拆成几下（施放那一刻按身上诅咒的条数定，存在施放框上）。
   // 只拆这一招自己打出去的那几下 —— 形态打出来的（弹射 / 分裂另两片 / 回旋…，busy）、命中里面再打出来的（depth）都不拆
   const curseCount682=()=>{let n=0;for(const b of (Game.blessAll?.()||[]))if(b&&b.r==='defiled')n+=cnt(b.id);return n};
   function curseX682(){
@@ -47812,7 +47901,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       let list=hits;
       if(frames.length&&Array.isArray(hits)){
         const f0=frames[frames.length-1];
-        const src=(f0&&f0.curseX&&!busy&&depth===0&&actor===f0.actor&&live())?curseExpand682(f0,actor,hits):hits;   // 异想 · 咒裂（v0.1.682）
+        const src=(f0&&f0.curseX&&!busy&&depth===0&&actor===f0.actor&&live())?curseExpand682(f0,actor,hits):hits;   // 残光 · 咒裂（v0.1.682）
         list=[];
         for(const h of src){
           const rec=h?note(actor,h.target,h.type,h.power,h.name,h.ctx,!!h.rand):null;
@@ -47863,7 +47952,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     f.fuse=has('r_fuse')&&f.kind!=='copyAlly';
     f.split=has('g_split')&&f.kind==='enemy';     // 分裂只认单体技
     f.pierce=has('r_pierce')&&f.kind!=='copyAlly';
-    f.curseX=f.kind!=='copyAlly'?curseX682():0;    // 异想 · 咒裂：这一次施放拆成几下（同调本身不拆，被复制的那一招按它自己的拆）
+    f.curseX=f.kind!=='copyAlly'?curseX682():0;    // 残光 · 咒裂：这一次施放拆成几下（同调本身不拆，被复制的那一招按它自己的拆）
     frames.push(f);
     let r;
     try{r=fn()}
