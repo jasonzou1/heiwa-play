@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.684</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.685</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.684</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.685</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.684</div>
+          <div class="title-version">Demo v0.1.685</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -22027,25 +22027,29 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      项目方 2026-12-02：「选择引路人时，相关体系的牌更容易获得 出现率+20%；当同体系的卡持有超过2张时，更容易抽到同体系的卡
      （出现几率增加，但是同体系卡越多，这个增加概率越少，衰减到只缺一张时，最后一张的出现概率不会增加（也就是正常出现几率））」。
      · 只改「这一稀有度里抽到哪一张」，**不改稀有度本身** —— 稀有度照旧只看 RARITY_TABLES，福缘（只量稀有度）不受影响。
-     · 「体系」就是本局禁令那张体系表（Game.banSystems288：毒素 / 霜结 / 衰亡 / 护盾 / 主动技）；引路人吃哪一套读 Game.guideSys665
-       （疫 / 霜 / 蚀 / 垒四位，那张对照表在引路人那一块；贾 / 牧 / 测 / 引不碰赐福池，没有这一条）。
-     · 权重 = 1 + 引路人那一套的 guide + 成套的那一份，两份相加。成套：这一套手上有几种（同一张叠几层只算一种）、
+     · 「一套」= 本局禁令那张体系表（Game.banSystems288）里的一套，或者队长套（Game.captainSets685：经济 / 成长 / 路线 / 命运，
+       表在队长那一块，两张表没有同一张卡）。队长吃哪一套读 Game.guideSys665（九位每位一套，对照表在队长那一块）。
+     · 权重 = 1 + 队长那一套的 guide + 成套的那一份，两份相加。成套：这一套手上有几种（同一张叠几层只算一种）、
        还缺几种这一局拿得到的（被禁的、没定义的不算）—— 手上到 from 种时加 max，之后每多一种少一截，只缺最后一种时是 0。
+     · 成套那一份**只给手上还没有的那几种**（项目方 2026-12-05「只增加同体系不同类型的卡 而不是一直出现重复的卡」）：
+       已经拿了的（能叠层的那些还在池子里）照常出、不加；队长那一份 guide 不分拿没拿过。
      · 所有权重都是 1 的时候，pickBless665 和原来的 pick 用同一个随机数抽到同一张：只吃一次 Math.random，
        r = R×n 每过一张减 1，落在第「R×n 向下取整」张 —— golden310 的局只要没碰上这两条，一张都不会变。 */
   const PULL665={guide:.20,from:3,max:.50};
   Game.pull665=()=>Object.assign({},PULL665);
   let sysMap665=null;
+  const sets665=()=>Object.assign({},Game.banSystems288?.()||{},Game.captainSets685?.()||{});
   function sysOf665(id){
     if(!sysMap665){
-      const S=Game.banSystems288?.();
-      if(!S)return null;               // 体系表那一块还没跑（不会发生在抽赐福的时候，防一手）
+      // 体系表 / 队长那一块还没跑（不会发生在抽赐福的时候，防一手）—— 这时候不缓存，下次再建
+      if(!Game.banSystems288||!Game.captainSets685)return null;
+      const S=sets665();
       sysMap665={};for(const k of Object.keys(S))for(const x of (S[k].ids||[]))sysMap665[x]=k;
     }
     return sysMap665[id]||null;
   }
   function setPull665(key){
-    const ids=(Game.banSystems288?.()||{})[key]?.ids||[];
+    const ids=sets665()[key]?.ids||[];
     let have=0,miss=0;
     for(const id of ids){const b=BY_ID[id];if(!b)continue;if(cnt(id)>0)have++;else if(ownable(b,false))miss++}
     if(have<PULL665.from||miss<2)return 0;
@@ -22056,7 +22060,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!b||!on())return 1;
     const key=sysOf665(b.id);
     if(!key)return 1;
-    return 1+(Game.guideSys665?.()===key?PULL665.guide:0)+setPull665(key);
+    return 1+(Game.guideSys665?.()===key?PULL665.guide:0)+(cnt(b.id)>0?0:setPull665(key));
   }
   Game.blessWeight665=id=>blessWeight665(BY_ID[id]);
   function pickBless665(pool){
@@ -42076,11 +42080,28 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
        · 「<体系>赐福更容易出现」那一句 → 选主角那一屏的队长技能那一块（UI.captainHTML668）；
        · 「<体系>被禁 N 条（点开看是哪几条）」→ 本局禁令那一窗（Game.captainBanNote668，项目方 2026-12-01 要的「点开才能看详细」照旧）。 */
 
-  // 队长吃哪一套赐福（抽赐福那一层 v0.1.193 的 pickBless665 读 Game.guideSys665：这一套 +20%，PULL665.guide）
-  // 贾 / 牧 / 测 / 引 / 杀 不碰赐福池，没有这一条。
-  const GUIDE_SYS567={yi:'venom',shuang:'frost',shi:'decay',lei:'shield'};
+  // 队长吃哪一套赐福（抽赐福那一层 v0.1.193 的 pickBless665 读 Game.guideSys665：这一套 +20%，PULL665.guide）。九位每位一套：
+  //   · 五位吃体系表里的一套（GUIDE_SYS567，名字和名单读 Game.banSystems288）；
+  //   · 另外四位吃「队长套」（CAPTAIN_SET685）—— 功能卡凑的一套，靠它打不赢 Boss，所以不进体系表：不进本局禁令的保护 / 压制、
+  //     福音不上锁；但和体系一样算「成套」（抽赐福那一层读 Game.captainSets685）。两张表不许有同一张卡（门 set685 守着）。
+  //   思路和量过的数在 docs/captain-bless.md。
+  const GUIDE_SYS567={yi:'venom',shuang:'frost',shi:'decay',lei:'shield',sha:'execute'};
+  const CAPTAIN_SET685={
+    jia:{key:'econ',name:'经济',ids:['r_goldUp','g_shopCut','g_itemDouble','g_itemAfterBattle','r_itemKeep']},
+    mu:{key:'grow',name:'成长',ids:['r_xpUp','g_trainCut','r_dmgTrade','r_defTrade']},
+    ce:{key:'route',name:'路线',ids:['f_eventExtra','g_battleExtra','g_miniExtra','g_restExtra','r_bossExtra']},
+    yin:{key:'fate',name:'命运',ids:['f_wardDefiled','g_missGamble','r_curseSplit','r_painEdge','p_sameSin']}
+  };
+  Game.captainSets685=()=>{const o={};for(const g in CAPTAIN_SET685){const c=CAPTAIN_SET685[g];o[c.key]={name:c.name,ids:c.ids.slice(),guide:g}}return o};
+  // 一位队长吃的那一套：{key, name, ids}；没有 → null
+  function pullSet685(gid){
+    const sys=GUIDE_SYS567[gid];
+    if(sys){const s=Game.banSystems288?.()?.[sys];return s?{key:sys,name:s.name,ids:s.ids}:null}
+    const c=CAPTAIN_SET685[gid];
+    return c?{key:c.key,name:c.name,ids:c.ids}:null;
+  }
   // 只认已经落下来的那一条：读 st()（新开的一局第一次读的时候按队长落下），只在肉鸽
-  Game.guideSys665=()=>{const g=on()?st():null;return (g&&g.done&&GUIDE_SYS567[g.id])||null};
+  Game.guideSys665=()=>{const g=on()?st():null;return (g&&g.done&&(GUIDE_SYS567[g.id]||CAPTAIN_SET685[g.id]?.key))||null};
 
   const esc419=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   // 说明里的 **粗体** 直接转成 <b>，和赐福说明的写法保持一致。
@@ -42091,7 +42112,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      画在这里：表在这一块，选主角那一屏在前面那一块拿不到它。 */
   UI.captainHTML668=function(charId){
     const g=BY_WHO[charId];if(!g)return '';
-    const sys=GUIDE_SYS567[g.id],sysName=sys?(Game.banSystems288?.()?.[sys]?.name||''):'';
+    const sysName=pullSet685(g.id)?.name||'';
     return `<div class="cap668" role="group" aria-label="队长技能">`
       +`<span class="cap668-h"><i class="cap668-k">队长技能</i>${UI.iconImg623?.('guide',g.id,'cap668-ic')||''}`
       +`<b class="cap668-n">${esc419(g.name)}</b><span class="cap668-tag">${esc419(g.tag)}</span></span>`
@@ -42108,15 +42129,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 不给参数：这一局生效的那一条对这一局的禁令（局里补弹的禁令窗）；v0.1.671 选主角那一屏传 (主角, 选主角之前掷好的那一份)
   Game.captainBanNote668=function(charId,ban){
     const s=!charId&&on()?st():null,g=charId?BY_WHO[charId]:(s&&BY_ID[s.id]);
-    const key=g&&GUIDE_SYS567[g.id];
-    if(!key)return null;
+    const set=g&&pullSet685(g.id);
+    if(!set)return null;
     const b=ban||Game.banState288?.();
     if(!b)return null;
-    const S=Game.banSystems288?.()||{},sysName=S[key]?.name||key;
-    if((b.safe||[]).indexOf(key)>=0)return {good:true,name:g.name,sys:sysName,t:'合拍',ids:[]};
+    const sysName=set.name||set.key;
+    // 「合拍」只有体系有（禁令保护的是体系）；队长套只会有「被禁 N 条」那一种（一般禁令从整个池子里掷，套里的卡也会被抽中）
+    if(GUIDE_SYS567[g.id]&&(b.safe||[]).indexOf(set.key)>=0)return {good:true,name:g.name,sys:sysName,t:'合拍',ids:[]};
     // 数**这一局真有的**那几条：v0.1.427 删掉定义的旧 id 还留在体系表里，blessDef 返回 null
     const banned=new Set(Game.banAllIds288?.(b)||[]);
-    const ids=(S[key]?.ids||[]).filter(x=>banned.has(x)&&Game.blessDef?.(x));
+    const ids=set.ids.filter(x=>banned.has(x)&&Game.blessDef?.(x));
     return ids.length?{good:false,name:g.name,sys:sysName,t:`${sysName}被禁 ${ids.length} 条`,ids}:null;
   };
 
