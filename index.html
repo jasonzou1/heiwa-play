@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.680</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.681</title>
 <style>
 
   *{box-sizing:border-box}
@@ -657,7 +657,7 @@
   .title-mode .topbar{display:none}
   .title-mode .app{width:100%;max-width:none;padding:0}
   .title-mode .screen{margin:0}
-  /* 自带全宽顶栏的屏（body.own-head：据点、角色与技能、图鉴、据点商店、扭蛋、回忆大厅、战斗记录、选择本局主角）：全局 .topbar 和 .app 的限宽、内边距都让出来，页面自己画 */
+  /* 自带全宽顶栏的屏（body.own-head：据点、角色与技能、图鉴、据点商店、扭蛋、回忆大厅、战斗记录、选择本局主角、月轮之旅）：全局 .topbar 和 .app 的限宽、内边距都让出来，页面自己画 */
   body.own-head{background:#ece7f3}
   body.own-head:not(.title-mode) .topbar{display:none!important}
   body.own-head:not(.title-mode) .app{width:100%!important;max-width:none!important;padding:0!important}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.680</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.681</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.680</div>
+          <div class="title-version">Demo v0.1.681</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -3617,6 +3617,7 @@
   <section id="screen-memory" class="screen"><div class="pg559 mem563"><header class="pg559-head"><h1>回忆大厅</h1><button type="button" class="pg559-btn" onclick="UI.showScreen('hq')">返回据点</button></header><div id="memoryContent" class="pg559-body"></div></div></section>
   <section id="screen-collection" class="screen"><div class="pg559 dex560"><header class="pg559-head"><h1>图鉴</h1><button type="button" class="pg559-btn" onclick="UI.showScreen('hq')">返回据点</button></header><div id="collectionContent" class="pg559-body"></div></div></section>
 
+  <section id="screen-pass" class="screen"></section>
   <section id="screen-runsetup" class="screen"><div class="pg559 rs564"><header class="pg559-head"><h1>选择本局主角</h1><span id="runSetupHead564" class="rs564-head"></span><button type="button" class="pg559-btn" onclick="UI.showScreen('hq')">返回据点</button></header><div id="runSetupContent" class="pg559-body"></div></div></section>
   <section id="screen-run" class="screen"><div class="panel"><div id="runContent"></div></div></section>
   <section id="screen-combat" class="screen"><div class="panel"><div id="combatContent"></div></div></section>
@@ -4076,6 +4077,9 @@ const SKINS=[
   {id:'fuleilait_snow_branch',char:'fuleilait',name:'枯枝白雪',owned:false},
   {id:'fuleilait_rain_mushroom',char:'fuleilait',name:'雨后蘑菇',owned:false}
 ];
+// 扭蛋还能抽到的皮肤：没拥有、那个人已经解锁、而且不是月轮之旅给的那 9 件（v0.1.681，表在文件最后那一块）。
+// 扭蛋本身（UI.gacha）和扭蛋屏的概率（Game.gachaOdds562）都读这一句 —— 原来两处各写一遍同一个 filter。
+function gachaSkinPool(){return SKINS.filter(s=>!s.owned&&!(save.skins||[]).includes(s.id)&&save.unlocked.includes(s.char)&&!Game.passHas681?.('skin',s.id))}
 /* 道具回复 / 护盾的比例：说明、使用弹窗里的预览、真用的那一下都读这一张（同一个数原来在三处各写一遍）。 */
 const ITEM_PCT={potion:.4,revive:.35,charm:.25,cheese:.12};
 const ITEMS={potion:{name:'果糖',desc:`回复一名存活队友${pctText(ITEM_PCT.potion)}最大生命，可在冒险中随时使用。`},revive:{name:'复苏之水',desc:`队友倒下时自动消耗，回复${pctText(ITEM_PCT.revive)}最大生命；也可主动对已倒下队友使用。肉鸽难度下改为在下一个我方回合开始时才自动消耗，每回合最多一瓶（但如果全队都倒下了会立刻消耗，避免直接团灭）。自动使用可以在设置里关掉。`}};
@@ -4264,7 +4268,7 @@ function loadSave(){
     // v0.1.674：月相（肉鸽的难度档，表在 v0.1.216 那一块的 MOON674）。没有这一项的存档：玩过肉鸽的从第 Ⅲ 档（= 原来的肉鸽）起，
     // 没玩过的（新存档）从第 Ⅰ 档「新月」起。三档都能随时换，这里定的只是默认选中哪一档
     if(!s.moon674||typeof s.moon674!=='object')s.moon674={sel:玩过?3:1,best:{},cleared:{}};
-    // v0.1.677：开局池上锁（锁哪几张、怎么解锁在文件最后那一块）。没有这一项的存档：玩过肉鸽的全部算已解锁（on:false），
+    // v0.1.677：开局池上锁（锁哪几张、怎么解锁在成就那一块，v0.1.675）。没有这一项的存档：玩过肉鸽的全部算已解锁（on:false），
     // 没玩过的（新存档）上锁、靠成就一张张解开（got 里是解开了的那几张）
     if(!s.blessLock677||typeof s.blessLock677!=='object')s.blessLock677={on:!玩过,got:{}};
     if(!s.unlocked.includes(s.selectedMain))s.selectedMain=s.unlocked[0]||'miaojiu';
@@ -4491,7 +4495,7 @@ const Game={
 };
 
 const UI={
- showScreen(id){const changed=this.currentScreen!==id;this.currentScreen=id;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');document.body.classList.toggle('title-mode',id==='title');document.body.classList.toggle('own-head',id==='hq'||id==='roster'||id==='collection'||id==='hqshop'||id==='gacha'||id==='memory'||id==='record'||id==='runsetup');document.body.classList.toggle('adventure-mode',id==='run'||id==='combat');document.body.classList.toggle('combat-mode',id==='combat');this.applyRegionTheme();if(changed)window.scrollTo(0,0);this.updateTop();if(id==='title')this.renderTitle();if(id==='roster')this.renderRoster();if(id==='hqshop')this.renderHQShop();if(id==='gacha')this.renderGacha();if(id==='hq')this.renderHQ();if(id==='run'&&run){
+ showScreen(id){const changed=this.currentScreen!==id;this.currentScreen=id;document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById('screen-'+id).classList.add('active');document.body.classList.toggle('title-mode',id==='title');document.body.classList.toggle('own-head',id==='hq'||id==='roster'||id==='collection'||id==='hqshop'||id==='gacha'||id==='memory'||id==='record'||id==='runsetup'||id==='pass');document.body.classList.toggle('adventure-mode',id==='run'||id==='combat');document.body.classList.toggle('combat-mode',id==='combat');this.applyRegionTheme();if(changed)window.scrollTo(0,0);this.updateTop();if(id==='title')this.renderTitle();if(id==='roster')this.renderRoster();if(id==='hqshop')this.renderHQShop();if(id==='gacha')this.renderGacha();if(id==='hq')this.renderHQ();if(id==='run'&&run){
 try{
   if(!run.route)run.route=buildRoute(run.main||'city');
   if(!run.nodeChoices||!Array.isArray(run.nodeChoices))run.nodeChoices=['battle','training','shop'];
@@ -4562,7 +4566,7 @@ try{
  },
  gacha(useCoins,free=false){if(!free){if(useCoins){if(save.metaCoins<GACHA_RULES.coinCost)return this.modal(this.noticeHTML665({题:'金币不足',句:`使用据点金币扭蛋需要${GACHA_RULES.coinCost}金币，当前持有${save.metaCoins}。`,钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));save.metaCoins-=GACHA_RULES.coinCost}else{if(save.tickets<1)return this.modal(this.noticeHTML665({题:'没有扭蛋券',句:'可以改用据点金币，或看广告免费扭蛋。',钮:[{字:'返回',点:'UI.closeModal()',主:true}]}));save.tickets--}}
    let rewardId='',rewardType='',rewardChar='',rewardName='',rewardCoins=0;const locked=GACHA_CHARACTER_IDS.filter(id=>!save.unlocked.includes(id)&&gachaEligible(id));/* v0.1.461：`owned:true` 的皮肤**不进扭蛋池**。v0.1.370 的注释写着「池子里已经抽不到皮肤了」，但代码里这一行只看 `save.skins` —— 而常驻皮肤从来不写进那个数组，所以它们一直在池子里，抽到了也只是重复通知一次「获得皮肤」。两张的时候只是个小瑕疵；v0.1.461 一次加到 13 张之后，这一支会**排在金币之前**连中十一次空，所以在这一版一并按注释里说的改回去。将来接通行证/扭蛋时：把新皮肤的 `owned` 写成 false，它自己就回到池子里。 */
-   const unownedSkins=SKINS.filter(s=>!s.owned&&!save.skins.includes(s.id)&&save.unlocked.includes(s.char));
+   const unownedSkins=gachaSkinPool();
    const r=Math.random();if(locked.length&&r<GACHA_RULES.charRate){const id=weightedPick(locked.map(id=>({id,weight:GACHA_RULES.weight(id)}))).id;save.unlocked.push(id);rewardId=id;rewardType='char'}
    else if(unownedSkins.length){const s=pick(unownedSkins);save.skins.push(s.id);rewardId=s.id;rewardType='skin';rewardChar=s.char;rewardName=s.name}
    else{const c=rand(GACHA_RULES.coinReward[0],GACHA_RULES.coinReward[1]);save.metaCoins+=c;rewardType='coin';rewardCoins=c}
@@ -6240,7 +6244,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
         const src=skin?(Game.skinArt370?.[skin.id]||''):(CHARACTER_SPRITES[id]||'');
         const pic=`<span class="dex560-sk-art" style="background:${mine?ground:'#efeaf5'}">${src?`<img src="${src}" alt=""${mine?'':' class="sil"'}>`:'<i>?</i>'}</span>`
           +`<b>${esc560(skin?skin.name:'原版')}</b>`;
-        if(!mine)return `<div class="dex560-skin off">${pic}<small>未获得 · 扭蛋</small></div>`;
+        if(!mine)return `<div class="dex560-skin off">${pic}<small>未获得 · ${esc560(Game.passWhere681?.('skin',sid)||'扭蛋')}</small></div>`;
         return on?`<div class="dex560-skin on">${pic}<small>使用中</small></div>`
           :`<button type="button" class="dex560-skin" onclick="UI.pickSkin370('${id}','${sid}')">${pic}<small>更换</small></button>`;
       };
@@ -6480,7 +6484,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
   const pull562=()=>{
     const G=GACHA_RULES,pool=GACHA_CHARACTER_IDS.filter(id=>!save.unlocked.includes(id));
     const can=pool.filter(id=>gachaEligible(id)),wait=pool.filter(id=>!gachaEligible(id));
-    const skins=SKINS.filter(s=>!s.owned&&!(save.skins||[]).includes(s.id)&&save.unlocked.includes(s.char));
+    const skins=gachaSkinPool();
     const pChar=can.length?G.charRate:0,pSkin=skins.length?1-pChar:0,wsum=can.reduce((a,id)=>a+G.weight(id),0);
     return {can,wait,skins,pChar,pSkin,pCoin:1-pChar-pSkin,each:id=>pChar*G.weight(id)/wsum};
   };
@@ -6850,7 +6854,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
         +格('金币',fmtCombat(rec.coinGain),`花掉 ${fmtCombat(rec.coinSpend)}`)
       +`</div>`:'';
     return `<div class="end623 wipe623" role="dialog" aria-label="队伍全灭">`
-      +`<div class="end623-head"><span class="end623-t wipe623-t">队伍全灭</span><span class="end623-where">${e(区)} · 第 ${Number(run.stepInStage)||0} 步 · ${种}</span>${moonChip674()}</div>`
+      +`<div class="end623-head"><span class="end623-t wipe623-t">队伍全灭</span><span class="end623-where">${e(区)} · 第 ${Number(run.stepInStage)||0} 步 · ${种}</span>${moonChip674('defeat')}</div>`
       +`<div class="end623-mid"><div class="end623-team">${队}</div><span class="end623-gap"></span>`
         +`<div class="end623-side">${敌}<div class="end623-coin">${Game.hqSvg300?.('coin')||''}`
           +`<span><span class="end623-cn">+${fmtCombat(Game.abandonReward())}</span><small>据点金币</small></span></div>${luck623()}</div></div>`
@@ -6871,7 +6875,9 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
      view.reward / view.clears 是 clearRun 入账时带过来的（就是真加进存档的那两样）；统计读 Game.runRecNow623（和归档同一份）；
      道具那一格和那一行读 run.recover / Game.recoverLines304（通关结算那一块算的）。 */
   // v0.1.674：局终两屏抬头上这一局的月相（只有肉鸽）
-  const moonChip674=()=>{const n=Game.moonNow674?.();return n==null?'':`<span class="end674-moon">月相 · ${escHtml357(Game.moonDef674(n).name)}</span>`};
+  // v0.1.681：后面跟一枚「月轮之旅 +N」（这一局会拿到的经验；文件最后那一块 Game.passEndChip681）
+  // 「月相 · 」包一层：手机上标题那一行还要放「月轮之旅 +N」，只留「弦月」两个字（样式在 .end674-moon i）
+  const moonChip674=result=>{const n=Game.moonNow674?.();return n==null?'':`<span class="end674-moon"><i>月相 · </i>${escHtml357(Game.moonDef674(n).name)}</span>`+(Game.passEndChip681?.(result)||'')};
   UI.clearHTML624=function(view){   // v0.1.675：「新成就」那一行在统计下面（Game.featNewHTML675）
     const e=escHtml357;
     const rec=Game.runRecNow623?.('clear')||null;
@@ -6893,7 +6899,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       +`</div>`:'';
     const 回=Game.recoverLines304?.()||[];
     return `<div class="run-view end623 clear624">`
-      +`<div class="end623-head"><span class="end623-t clear624-t">冒险通关</span><span class="end623-where">世界暂时恢复了和平。</span>${moonChip674()}</div>`
+      +`<div class="end623-head"><span class="end623-t clear624-t">冒险通关</span><span class="end623-where">世界暂时恢复了和平。</span>${moonChip674('clear')}</div>`
       +`<div class="end623-mid"><div class="end623-team">${队}</div><span class="end623-gap"></span>`
         +`<div class="end623-side"><div class="end623-coin">${Game.hqSvg300?.('coin')||''}`
           +`<span><span class="end623-cn">+${fmtCombat(view.reward)}</span><small>据点金币</small></span></div>`
@@ -11458,6 +11464,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     font-family:"HB","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:18px;line-height:1.3;color:#2b3448}
   :is(#runContent,#combatContent) .end623-head{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
   :is(#runContent,#combatContent) .end674-moon{padding:1px 8px;background:#eef3f8;border:2px solid #b8c6d6;color:#2b3448;line-height:1.3;white-space:nowrap}
+  :is(#runContent,#combatContent) .end674-moon i{font-style:normal}
   :is(#runContent,#combatContent) .end623-t{font-family:"HC",sans-serif;font-weight:normal;font-size:44px;line-height:1;color:#2b3448}
   #combatContent .wipe623-t{color:#8f1d1d}
   /* 冒险通关（.clear624，在 #runContent 里）：标题金色；通关次数 +1 的挂绿底牌；第二格是紫底的扭蛋券；统计下面一行道具回收；顶栏同样只留「走到哪儿」 */
@@ -11547,6 +11554,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     :is(#runContent,#combatContent) .end623-head{gap:4px 12px}
     /* 月相小牌排在标题那一行（标题后面还空着 200 多 px），地点那一句折到下一行 —— 排在地点后面它自己占一行，全灭那一页的钮掉出首屏 34px（mobile400 ⑦） */
     :is(#runContent,#combatContent) .end674-moon{order:1;align-self:center}
+    :is(#runContent,#combatContent) .end674-moon i{display:none}
     :is(#runContent,#combatContent) .end623-where{order:2}
     :is(#runContent,#combatContent) .end623-t{font-size:33px}
     :is(#runContent,#combatContent) .end623-mid{flex-direction:column;gap:10px}
@@ -21872,7 +21880,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.217：retired 的条目不再进入任何抽取池，但定义保留下来 ——
     // 旧存档里已经拿到的那几条还要能查名字、能正常结算、能被以物换物换掉。
     if(b.retired)return false;
-    // v0.1.677：开局池上锁（新存档没解开的那几张不进任何抽取池；表和判据在文件最后那一块）。
+    // v0.1.677：开局池上锁（新存档没解开的那几张不进任何抽取池；表和判据在成就那一块，v0.1.675）。
     // 和上面那句 retired 分开两个判据：retired 归本局禁令（_ban288），两件事别混成一个标记
     if(Game.blessLocked677?.(b.id))return false;
     if(forExtra&&b.noExtra)return false;
@@ -26763,10 +26771,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      名字、倍率都只在这一张表里。say = 给玩家看的那一句（选难度那一窗、禁令窗那一行从它生成；v0.1.680 起是项目方给的原话，只写这一句）——
      **给玩家看的说明里不写倍率**（v0.1.679 项目方：「不想让玩家觉得是从3调整来的难度」）：每一档只讲它自己，不拿弦月当标准去比。 */
   const MOON674=[
-    {n:1,name:'新月',say:'适合初学者',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6},
-    {n:2,name:'眉月',say:'强敌出现词缀',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8},
-    {n:3,name:'弦月',say:'适合进阶玩家',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1}
-  ];
+    {n:1,name:'新月',say:'适合初学者',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6,xp:.45},
+    {n:2,name:'眉月',say:'强敌出现词缀',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8,xp:.7},
+    {n:3,name:'弦月',say:'适合进阶玩家',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1,xp:1}
+  ];   // xp：月轮之旅的经验倍率（v0.1.681，文件最后那一块按它乘）
   const MOON_STD674=3;          // 没选过月相的局（机器人 / 门直接调 Game.startRun、v0.1.674 之前的进行中存档）按这一档 —— 就是原来的肉鸽
   let moonArmed674=null;        // 选主角那一页按「出发」时把这一局的月相交给 startRun（只活到那一次 startRun）
   Game.moonTable674=()=>MOON674;
@@ -27195,12 +27203,14 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         startedAt:Date.now(),
         main:run.party?.[0]?.charId||save?.selectedMain||'',
         coinGain:0,coinSpend:0,xpGain:0,xpSpend:0,itemGain:0,itemUse:0,
-        mobs:0,elites:0,bosses:0,chests:0,events:0,bossList:[],
+        mobs:0,elites:0,bosses:0,chests:0,events:0,bossList:[],eliteWins:0,
         routes:[],
         _coins:Number(run.coins)||0,_xp:Number(run.teamXp)||0,_items:itemTotal()
       };
     }
     if(!Array.isArray(s.routes))s.routes=[];
+    // v0.1.681：打赢了几场强敌（月轮之旅按它给经验）。之前的进行中存档没有这一项：进过的强敌战都算打赢了（局还开着），正在打的那一场不算
+    if(typeof s.eliteWins!=='number')s.eliteWins=Math.max(0,(Number(s.elites)||0)-((combat&&!combat.finished&&(combat.enemies||[]).some(e=>e&&e.elite209))?1:0));
     if(!Array.isArray(s.bossList))s.bossList=[];
     // v0.1.229 之前的进行中存档只有「战斗总数」，倒推一个普通战斗数出来接着记。
     if(typeof s.mobs!=='number')
@@ -27269,7 +27279,10 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const checkWin229=Game.checkWin.bind(Game);
     Game.checkWin=function(...a){
       const wasFinished=!!combat?.finished,isBoss=!!combat?.isBoss;
+      const isElite=!isBoss&&(combat?.enemies||[]).some(e=>e&&e.elite209);
       const won=checkWin229(...a);
+      // v0.1.681：强敌也记「打赢了」（上面那个 elites 是进过几场）—— 月轮之旅按打赢的给经验
+      if(won&&!wasFinished&&isElite){const s=ensureStat();if(s)s.eliteWins=(Number(s.eliteWins)||0)+1}
       if(won&&!wasFinished&&isBoss){
         const s=ensureStat();
         const last=s&&s.bossList[s.bossList.length-1];
@@ -27337,7 +27350,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       coinGain:s.coinGain,coinSpend:s.coinSpend,
       xpGain:s.xpGain,xpSpend:s.xpSpend,
       itemGain:s.itemGain,itemUse:s.itemUse,
-      mobs:s.mobs,elites:s.elites,bosses:s.bosses,
+      mobs:s.mobs,elites:s.elites,bosses:s.bosses,eliteWins:Number(s.eliteWins)||0,
       bossList:s.bossList.map(x=>({name:x.name,win:!!x.win,...(x.key?{key:x.key,flawless:!!x.flawless}:{})})),
       chests:s.chests,events:s.events,
       routes:s.routes.slice(),
@@ -27360,7 +27373,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(lk)rec.luck662={i:lk.i,tier:lk.tier,n:lk.n,g:lk.g,su:lk.su,pity:lk.pity};
     return rec;
   }
-  /* v0.1.677：解锁成就要的局内计数（开局池上锁那一套，表在文件最后那一块）—— 挂在这一局的账本上，归档时跟着记录走（rec.feat677）。
+  /* v0.1.677：解锁成就要的局内计数（开局池上锁那一套，表在成就那一块）—— 挂在这一局的账本上，归档时跟着记录走（rec.feat677）。
      各处只管把数递进来：max 那几样记一局里最大的一次，sum 那几样累加。只在肉鸽记（赐福只在肉鸽），不吃随机数、不改任何结果。
        poison 同一只敌人身上的毒层（加层那一个入口）   decay 一只敌人的衰亡点数（上减益那一刻）   acts 一个我方回合里玩家自己出手几次
        frost  霜结触发几次                              shield 护盾替我方吸收的伤害                 heal 我方实际回复的生命 */
@@ -27392,6 +27405,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     }catch(e){console.error('战斗记录写入失败',e)}
     // v0.1.675：成就在归档这一刻判（四个出口都走这里）；放弃冒险没有局终那一页，回据点时说一句
     try{const nw=Game.featJudge675?.(rec,true)||[];if(result==='abandon')Game.featToastQueue675?.(nw)}catch(e){console.error('成就判定失败',e)}
+    // v0.1.681：月轮之旅的经验也在这一刻入账（只有肉鸽给；按这一条记录算，表在文件最后那一块）
+    try{Game.passGain681?.(rec)}catch(e){console.error('月轮之旅经验入账失败',e)}
   }
 
   const clearRun225=Game.clearRun.bind(Game);
@@ -36584,7 +36599,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const moon=has?(Game.isRoguelike?.()?Game.moonDef674?.(Game.moonNow674())?.name:'')
       :(save?.difficulty==='roguelike'?Game.moonDef674?.(Game.moonSave674().sel)?.name:'');
 
-    const head=`<header class="pg559-head"><h1>临时据点</h1>`
+    // v0.1.681：月轮之旅的入口四档（文件最后那一块 Game.passEntry681 画，哪一档露哪一个由那一块的样式定）：手机横屏是顶栏上这颗胶囊
+    const pass=k=>Game.passEntry681?.(k)||'';
+    const head=`<header class="pg559-head"><h1>临时据点</h1>${pass('pill')}`
       +`<div class="hq556-res">`+RES.map(r=>chip300(r,s)).join('')+`</div>`
       +`<div class="hq556-acts"><button type="button" class="pg559-btn" onclick="UI.openSettings()">设置</button>`
       +`<button type="button" class="pg559-btn" onclick="UI.showScreen('title')">返回标题</button></div></header>`;
@@ -36595,7 +36612,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
         +`<button type="button" class="pg559-btn hq556-redo" onclick="UI.openDifficultySelect()">放弃并重开一局</button></span>`
       // v0.1.671：肉鸽先揭示本局禁令、再选主角（UI.openRunSetup 里那一扇），简单 / 困难直接选主角
       : `<button type="button" class="hq556-go" onclick="UI.openRunSetup()"><b>出发</b><span>${save?.difficulty==='roguelike'?'下一步看本局禁令':'下一步选主角'}</span></button>`;
-    const card=`<section class="hq556-start" aria-label="${title}">`
+    const card=`<div class="ps681-row"><section class="hq556-start" aria-label="${title}">`
       +`<span class="hq556-face pixel-portrait">${sprite?`<img src="${sprite}" alt="${esc(ch?.name||'')}">`:''}</span>`
       +`<span class="hq556-info"><span class="hq556-h">${title}</span><span class="hq556-meta">`
       +`<span class="k">难度</span><span class="k">${has?'主角':'上次主角'}</span><span class="k">路程</span>`
@@ -36604,7 +36621,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       +`<span class="v"><span class="hq556-name">${esc(ch?.name||'未选定')}</span>`
         +(clearsOf?`<span class="hq556-clears">通关 ${clearsOf} 次</span>`:'')+`</span>`
       +`<span class="v">${has?`第${n(run.stage)||1}地区 · ${n(run.totalStep)}/30 步`:'三十步 · 三个地区'}</span>`
-      +`</span></span>${go}</section>`;
+      // 手机竖屏：「出发」右边一颗同高的钮；≥1280：开始卡右边一整块；761 ~ 1279：开始卡下面一整条（.ps681-row / .ps681-gorow 在别的档是 display:contents）
+      +`</span></span><span class="ps681-gorow">${go}${pass('mini')}</span></section>${pass('card')}</div>${pass('strip')}`;
 
     const tiles=`<nav class="hq556-grid" aria-label="据点设施">`+PLACES.map(p=>{
       const num=p.num(s);
@@ -48091,7 +48109,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   body.land637 #screen-hq .hq556-go,body.land637 #screen-hq .hq556-gos{flex:0 0 220px;width:220px}
   body.land637 #screen-hq .hq556-go,body.land637 #screen-hq .hq556-gos .hq556-go{height:64px;gap:4px}
   body.land637 #screen-hq .hq556-gos{gap:6px}
-  body.land637 #screen-hq .hq556-gos .hq556-go{height:48px}
+  body.land637 #screen-hq .hq556-gos .hq556-go{flex:0 0 auto;height:48px}   /* 上面那一句的 flex 也套到了这一颗（纵排里 flex-basis 220 压过 height）：有进行中的一局时「继续冒险」220 高、据点多滚 74（v0.1.681 量出来的） */
   body.land637 #screen-hq .hq556-redo{height:36px}
   body.land637 #screen-hq .hq556-go b{font-size:33px}
   body.land637 #screen-hq .hq556-go span{font-size:14px}
@@ -49177,8 +49195,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      · 只锁新存档：save.blessLock677.on 是 loadSave 定的 —— 玩过肉鸽的老存档 on:false，全部算已解锁。
      · 锁着 = 不进任何抽取池（v0.1.193 那一块的 ownable()：三选一、商店、宝箱、事件、以物换物、实验室、福音保底、回响都走它）、
        不进本局禁令、整档锁着的稀有度不算进福缘的期望。
-     · 解开 = 成就的奖励 {bless:[…]}，写进 save.blessLock677.got（一局归档那一刻判，和别的成就同一处）。 */
-  const LOCK_EXTRA677=['p_double','p_regen20'];   // 体系外锁的两张福音：回响、恩宠
+     · 解开 = 成就的奖励 {bless:[…]}，写进 save.blessLock677.got（一局归档那一刻判，和别的成就同一处）。
+     v0.1.681 起还锁月轮之旅（下一块）给的那 9 张：形态 7 张 + 回响、恩宠（原来是体系外单锁的两张，靠「满载」「长青」两条成就解开）——
+     到了那一夜点「领取」才写进 got；「满载」「长青」两条成就留着、奖励改成扭蛋券（项目方定的方案里推荐的那一条）。 */
   const SUBL_MOON677=2;                           // 昇华：这个人当主角，在第 N 档（眉月）或更难的一档通关
   // 体系福音 / 回响 · 恩宠 的条件（局内计数 rec.feat677，v0.1.225 那一块的 Game.featNote677 记的）。
   // 写死在卡上的门槛不在这里另写：毒读剧变那一层（Game.venomBurstAt）、衰亡读凋零那一层（Game.witherNeed677），连祷 = 一回合两次。
@@ -49190,15 +49209,18 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!lockSet677){
       const all=(Game.blessAll?.()||[]).filter(b=>b&&b.id);
       const sys=new Set(Object.values(Game.banSystems288?.()||{}).flatMap(x=>x.ids||[]));
-      lockSet677=new Set([...all.filter(b=>b.r==='subl'),...all.filter(b=>b.r==='gospel'&&sys.has(b.id)),
-        ...all.filter(b=>LOCK_EXTRA677.includes(b.id))].map(b=>b.id));
+      const pass=Game.passBlessIds681?.();   // 月轮之旅那一块在后面：它还没跑到就先不记这一份（不缓存），跑到了再算
+      const set=new Set([...all.filter(b=>b.r==='subl'),...all.filter(b=>b.r==='gospel'&&sys.has(b.id)),
+        ...all.filter(b=>(pass||[]).includes(b.id))].map(b=>b.id));
+      if(!pass)return set;
+      lockSet677=set;
     }
     return lockSet677;
   }
   const 锁=()=>(typeof save==='object'&&save&&save.blessLock677&&typeof save.blessLock677==='object')?save.blessLock677:null;
   Game.blessLockIds677=()=>[...lockIds677()];
-  // 图鉴里锁着的那一张写「怎么解开」：表里奖励解锁它的那一条成就的条件（没有就空）
-  Game.blessUnlockHow677=id=>{const f=feats().find(x=>x.reward.bless?.includes(id));return f?f.cond:''};
+  // 图鉴里锁着的那一张写「怎么解开」：月轮之旅给的写「月轮之旅 第 N 夜」，别的是表里奖励解锁它的那一条成就的条件（没有就空）
+  Game.blessUnlockHow677=id=>{const w=Game.passWhere681?.('bless',id);if(w)return w;const f=feats().find(x=>x.reward.bless?.includes(id));return f?f.cond:''};
   Game.blessLocked677=id=>{const L=锁();return !!(L&&L.on&&lockIds677().has(id)&&!(L.got&&L.got[id]))};
   Game.blessRarityLocked677=r=>{const bs=(Game.blessAll?.()||[]).filter(b=>b&&b.r===r);return bs.length>0&&bs.every(b=>Game.blessLocked677(b.id))};
   // 这个人的昇华：赐福表里那张「昇华 · <名字>」（表里没有角色 → 昇华的对照，按名字认）
@@ -49252,9 +49274,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       if(!ids.length)continue;
       F.push({id:'sys_'+k,cat:'unlock',name:S[k].name,cond:c.cond,reward:解(...ids),rec:c.rec});
     }
-    // 解锁 · 回响 / 恩宠：体系外那两张（LOCK_EXTRA677）
-    F.push({id:'echo',cat:'unlock',name:'满载',cond:`一局结束时身上有 ${HELD_NEED677} 条赐福`,reward:解('p_double'),rec:r=>(Number(r?.blessGain)||0)>=HELD_NEED677});
-    F.push({id:'grace',cat:'unlock',name:'长青',cond:`一局里我方回复 ${千(HEAL_NEED677)} 点生命`,reward:解('p_regen20'),rec:r=>fe(r,'heal')>=HEAL_NEED677});
+    // 满载 / 长青：v0.1.677 ~ 680 解开回响 / 恩宠，v0.1.681 起那两张归月轮之旅（领取才解开），这两条留着、奖励改成扭蛋券（已经靠它们解开的不收回）
+    F.push({id:'echo',cat:'luck',name:'满载',cond:`一局结束时身上有 ${HELD_NEED677} 条赐福`,reward:券(1),rec:r=>(Number(r?.blessGain)||0)>=HELD_NEED677});
+    F.push({id:'grace',cat:'luck',name:'长青',cond:`一局里我方回复 ${千(HEAL_NEED677)} 点生命`,reward:券(1),rec:r=>fe(r,'heal')>=HEAL_NEED677});
     F.push({id:'nine',cat:'moon',name:'九曜',cond:`${九.length} 个人各当一次主角，在「${档名}」或更难的一档通关`,reward:券(NINE_TICKETS675),
       state:r=>九.length>0&&九.every(id=>最高(id,r)>=NINE_MOON675)});
     for(const b of bosses()){
@@ -49390,5 +49412,548 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   .ft675-cat[data-cat="boss"] .ft675-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
   @media(max-width:760px){.ft675-grid{grid-template-columns:1fr}.ft675-cat[data-cat="boss"] .ft675-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
   document.head.appendChild(st);
+})();
+</script>
+
+
+<script>
+/* ===== v0.1.681：月轮之旅（通行证） =====
+   项目方 2026-12-04 ~ 05 定的：一条 30 级的永久进度线（不按赛季重置）；每人挪一件皮肤进来（9 件，另 9 件留在扭蛋）、赐福放形态 7 张 + 回响 / 恩宠；
+   只有肉鸽给经验，低难度经验少、高难度经验多；皮肤和赐福打到 2/3（第 20 夜）就拿完，后十夜只给扭蛋券和据点金币；
+   起名「月轮之旅」、横着滑的长路、**点「领取」才给**、没领的不过期。思路和每一个数怎么来的在 docs/battle-pass.md。
+
+   **表是这一处**：PASS681（三十夜给什么）、COST681（每一夜要多少经验）、XP681（一局怎么算经验）；月相倍率是月相表 MOON674 的 xp 那一列。
+   页面上的「每走一步 +10」这些小牌、入口上的「还差 N 经验」都从这几张表现算，不另写数。
+   · 经验：一局归档的那一刻（v0.1.225 那一块的 finalize 调 Game.passGain681）按那一条记录算 —— 输了、放弃也按走到哪儿算；简单 / 困难不给。
+   · 领取：到了那一夜点「领取」才进存档（save.pass681.got[夜] = 领的时间）。皮肤进 save.skins；赐福写进开局池上锁那一套的 got（判据照旧只在 v0.1.193 那一块的 ownable）；
+     已经有了的（扭蛋抽到的皮肤、成就早解开的赐福、玩过肉鸽的老存档本来就全解锁）换成扭蛋券。
+   · 老存档：第一次跑到这一版（存档里还没有 pass681）按战斗记录里的肉鸽局补算经验（项目方定的方案里推荐「补」）。
+   · 满级之后经验照攒（以后加新一页时接着用）。
+   画面：除了四个 PixelLab 小装饰（灯笼、标题的弯月、两朵云，照项目方的图标出的）和项目方自己的图标（宝箱 / 奖杯 / 对勾），月亮、星空、远山、路、纸牌、印章、对话框全是代码画的；
+   源图在 assets/pass681/（这里是副本）。 */
+(function(){
+  if(typeof Game!=='object'||!Game||typeof UI==='undefined')return;
+  const PASS_NAME681='月轮之旅';
+  const esc=v=>escHtml357(v);
+  const 券=n=>({t:'ticket',n}),金=n=>({t:'coin',n}),皮=id=>({t:'skin',id}),福=id=>({t:'bless',id});
+  // 三十夜：赐福「先会打、再学改落点」（恩宠 → 弹射 / 分裂 → 聚焦 / 穿透 → 回旋 / 引信 → 万象最后），皮肤每两夜一件、开局就有的四个人在前
+  const PASS681=[
+    券(1),福('p_regen20'),皮('miaojiu_peace_new'),福('g_bounce'),皮('jieluosi_white_sailor'),福('g_split'),皮('ruyin_past_self'),券(1),皮('moonrabbit_magic_heal'),福('r_focus'),
+    皮('aigelite_seaside'),福('p_double'),皮('fuleilait_rain_mushroom'),福('r_pierce'),皮('antifu_spring_tea'),福('g_boomerang'),皮('shaonuo_noble_lady'),福('r_fuse'),皮('fuciyi_green_dress'),福('p_omni'),
+    金(150),券(1),金(150),券(1),券(2),金(150),券(1),金(150),券(1),券(3)
+  ].map((r,i)=>Object.assign({lv:i+1},r));
+  const MAX681=PASS681.length;
+  const COST681=[{to:10,xp:120},{to:20,xp:180},{to:30,xp:240}];   // 第 1~10 夜每夜 120、11~20 夜 180、21~30 夜 240（合计 5,400）
+  const XP681={step:10,elite:20,boss:50,clear:100};                // 每走一步 / 打赢一场强敌 / 打赢一个 Boss / 通关；整局再乘月相的 xp
+  const DUP681=券(1);                                               // 已经有了的皮肤 / 赐福换成这个
+  const IMG681={lantern:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAmUlEQVR4nGPUV7ZgoAQwUaSbGAMu7PX5T5EBf8RS8cozEggDmO2MuBSwENBI0CAWbJr3zhQEM4TFhcH025dvwWyDgDv/0Q1hwud+mGZ8gAWbIMxmBl4NBmFeBgaGzzcoSwdv8biCCYsYo0HAHRRNwirWIP+D5UiJxv/oaol1AQOaBhCNMx0QDANNhf/kJ+W+KRMImU8wKRMEAEjmJGbvbuDYAAAAAElFTkSuQmCC',crescent:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtElEQVR4nGPUV7ZgoAQwUaSbGgawEJD/j8RmJMUF/0H4wgYVBk2F/8ia/xNjwP/phX8ZQJoNAu4wXH/ACNcMEpu3YtZ/TYX//7F6QRNJAqQZm7OTItJAwnBxRrRoBNsCApEFt5FtR/YaIyWxwIguwIRL5fIJqjAbUbyI7E1sBjBC/Q4GIO80Rj8HawLhxZs3YTpJH3tSBseEpb06iiC2gGXEkxcw4hxbGOBLiVhTHjoY+MwEACocPcVHzpHhAAAAAElFTkSuQmCC',cloudA:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAxUlEQVR4nGPUV7ZgoAQwUaR7UBjAQkD+PxKbkRQD/oOI/LR5DEqqUgwaZgwM7vYe/7EZwoglFv6vW3UQzHj88DuDrDwnmM0t/h1kCIZLmJA52ir6/yd274DzYZpB4OtLTgao3H9cBvx3ccqH2wzDIJuRXQN13X8UA7RV9MH+84qWYrh3+xlYIbLtyABkELIhTOgBBwJBYfZwwRunIDTIYJi3kOUZ0QIRZggjcmBCNTCiyWM1gAENYGhAB4QSEk6NMDDweQEA7bxDfUvmAvwAAAAASUVORK5CYII=',cloudB:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAsklEQVR4nGPUV7ZgoAQwUaR7UBjAQkD+PxKbkRQD/oOInQd3MAgL/QQLmOj6/8dmCBM2zWcub2QAYWQA5f/Ha4C2iv5/kK0wALP97Tt2MF636iCGIYxI6eA/VAEDt/h3FENAmpHZ7vYeYL3ILvgPcqKc5gewZpBCmO3IAGYQsneYoE4HBRLcFhD70XUBhq8vOcE0CIDYMABTi+4FZP8xYgswJMCIKxoZcbBxgoFPyhQbAABhUkJyZRv8fAAAAABJRU5ErkJggg==',
+    chest:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAvklEQVR4AcyPMQoCMRBFv+sFBCFqLdpY2HoGbyI2nsDCC3gKj6CN1mJrqWAp2IhHUH7xw8yKIYvNBh6TTP48kgJ/rhoKxv3JO0X5x+4LHNxvRkjBjJVEAS84eF09kYIZZiWJAjWq1i/BcNmGmF8eIDqzorSc4Lg7wKKs7XGvPqsTsPHa9iAWLYDozMqMxQlCCBh0ukmY+SmwF7l79wIOFdM7UjBjiYLz7dSYrZvIgVlJooANXuTArHACNavUDwAAAP//39QEaQAAAAZJREFUAwCWgI4hJhVrDQAAAABJRU5ErkJggg==',trophy:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAtUlEQVR4AdyQMQrCQBRER6+iva3HsPMStoJHEGy9hJ2lvU0KC+0EI+QCnkF5kcBuMhsW0iUwyez82fk/f6qBzxgDFrPltw/tlUU74OL5IN2vGwtqeMKQKODxLiarrVQVR+lziYBGDU8yICzk8mgCLtGBTtWr5FgDjkatFoJXJ4AaRi7AARwN3oYNaEx0Bs3ZfW0Am96v53re/oCjZQdg3J1KhUBzsBPwvw7ZAc6Y0uwEKbPTfwAAAP//vLZuBAAAAAZJREFUAwCscWYhmyITywAAAABJRU5ErkJggg==',check:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAv0lEQVR4AeTRvQnCQBgG4NNVHMDWFZzCGZzBJRzBwiEsbQRTirEW7JxAeQJfSOIdBiwNvOS79+9yl2n68fm3gvls8YLutY2+A8FNvU1gjpJRBQKr0zrVz0vaXw+Rbd5fCyLMfX7cU7Xcpep2nFhDr4AZCGC2szkXxrcFYY4zxpqpFKa1BRaMzmlXCG742fhAW+BcjEpCNONowQ3fbQGBUUAQzDhaCb0CJoEmOLhtWg4fBUxNSedX4UrIFpTMOf4NAAD//05CQOcAAAAGSURBVAMABeZyIX2zPGQAAAAASUVORK5CYII='};
+
+  const cost=lv=>(COST681.find(c=>lv<=c.to)||COST681[COST681.length-1]).xp;
+  const cum=lv=>{let a=0;for(let i=1;i<=lv;i++)a+=cost(i);return a};
+  const 存=()=>{
+    if(typeof save!=='object'||!save)return {xp:0,got:{}};
+    let p=save.pass681;
+    if(!p||typeof p!=='object')p=save.pass681={xp:0,got:{}};
+    if(!(Number(p.xp)>=0))p.xp=0;
+    if(!p.got||typeof p.got!=='object')p.got={};
+    return p;
+  };
+  function lvInfo(){
+    const xp=Number(存().xp)||0;let lv=0,acc=0;
+    while(lv<MAX681&&acc+cost(lv+1)<=xp){acc+=cost(lv+1);lv++}
+    return {xp,lv,into:lv<MAX681?xp-acc:0,need:lv<MAX681?cost(lv+1):0};
+  }
+  // 一局给多少经验（按归档的那一条记录）：只有肉鸽；没有 moon 的肉鸽记录是 v0.1.674 之前的 = 弦月；
+  // 没有 eliteWins 的是 v0.1.681 之前的，按进过几场强敌算（死在强敌手上的那一场会多算 20，老记录只有这一处不准）
+  function xpOf(rec){
+    if(!rec||rec.diff!=='roguelike')return 0;
+    const k=Number(Game.moonDef674?.(Number(rec.moon??3))?.xp);
+    const boss=(Array.isArray(rec.bossList)?rec.bossList:[]).filter(x=>x&&x.win).length;
+    const elite=rec.eliteWins!=null?(Number(rec.eliteWins)||0):(Number(rec.elites)||0);
+    const raw=(Number(rec.total)||0)*XP681.step+elite*XP681.elite+boss*XP681.boss+(rec.result==='clear'?XP681.clear:0);
+    return Math.max(0,Math.round(raw*(k>0?k:1)));
+  }
+  const skinDef=id=>(typeof SKINS!=='undefined'?SKINS:[]).find(s=>s.id===id)||null;
+  // 已经有了：皮肤看 save.skins；赐福看开局池上锁（没锁着 = 本来就抽得到）
+  function owned(r){
+    if(r.t==='skin'){const s=skinDef(r.id);return !!(s&&(s.owned||(Array.isArray(save?.skins)&&save.skins.includes(s.id))))}
+    if(r.t==='bless')return !Game.blessLocked677?.(r.id);
+    return false;
+  }
+  const stateOf=(r,L)=>存().got[r.lv]?'got':r.lv<=(L||lvInfo()).lv?'can':'lock';
+  function give(r){
+    const P=存();
+    if(P.got[r.lv])return null;
+    const dup=(r.t==='skin'||r.t==='bless')&&owned(r),out=dup?DUP681:r;
+    if(out.t==='ticket')save.tickets=(Number(save.tickets)||0)+out.n;
+    else if(out.t==='coin')save.metaCoins=(Number(save.metaCoins)||0)+out.n;
+    else if(out.t==='skin'){if(!Array.isArray(save.skins))save.skins=[];if(!save.skins.includes(out.id))save.skins.push(out.id)}
+    else if(out.t==='bless'){const L=save.blessLock677;if(!L.got||typeof L.got!=='object')L.got={};L.got[out.id]=1}
+    P.got[r.lv]=Date.now();
+    return {r,out,dup};
+  }
+
+  /* ---------- 导出 ---------- */
+  Game.passName681=()=>PASS_NAME681;
+  Game.passTable681=()=>PASS681.map(r=>({...r}));
+  Game.passRules681=()=>({cost:COST681.map(c=>({...c})),xp:{...XP681},dup:{...DUP681}});
+  Game.passXpOf681=xpOf;
+  Game.passState681=()=>{const L=lvInfo();return {...L,can:PASS681.filter(r=>stateOf(r,L)==='can').length,got:{...存().got}}};
+  Game.passBlessIds681=()=>PASS681.filter(r=>r.t==='bless').map(r=>r.id);
+  // 这一件在第几夜（没有 = null）：扭蛋池不放通行证的皮肤；图鉴里锁着的赐福 / 没拿到的皮肤写「月轮之旅 第 N 夜」
+  Game.passHas681=(t,id)=>{const r=PASS681.find(x=>x.t===t&&x.id===id);return r?r.lv:null};
+  Game.passWhere681=(t,id)=>{const lv=Game.passHas681(t,id);return lv?`${PASS_NAME681} 第 ${lv} 夜`:''};
+  // 一局归档时入账（v0.1.225 那一块的 finalize）；返回这一局给了多少
+  Game.passGain681=function(rec){
+    const n=xpOf(rec);
+    if(n>0){存().xp+=n;try{persist()}catch(e){}}
+    return n;
+  };
+  // 领取：lv 给一个数 = 领那一夜；不给 = 全部领取。返回领到的那几件（{r, out, dup}）
+  Game.passClaim681=function(lv){
+    const L=lvInfo(),P=存();
+    const list=PASS681.filter(r=>r.lv<=L.lv&&!P.got[r.lv]&&(lv==null||r.lv===Number(lv)));
+    const got=list.map(give).filter(Boolean);
+    if(got.length)try{persist()}catch(e){}
+    return got;
+  };
+
+  // 老存档：第一次跑到这一版，按战斗记录里的肉鸽局补算经验
+  if(typeof save==='object'&&save&&!(save.pass681&&typeof save.pass681==='object')){
+    const xp=(Array.isArray(save.runLog225)?save.runLog225:[]).reduce((a,r)=>a+xpOf(r),0);
+    存().xp=xp;
+    try{persist()}catch(e){}
+  }
+
+  /* ---------- 画：月亮（16×16 的格子照「第几夜」画月相，第 15 夜满月）、星空、远山 ---------- */
+  const moonCache=new Map();
+  function moon(n,on,cls){
+    const key=`${n}|${on?1:0}`;
+    let body=moonCache.get(key);
+    if(!body){
+      const p=n/30,R=7,out=[];
+      const L=on?'#ffd35c':'#6b5a8f',H=on?'#fff1a8':'#7d6aa3',D=on?'#5a4885':'#2e2347';
+      const inside=(x,y)=>{const dx=x+.5-8,dy=y+.5-8;return dx*dx+dy*dy<=R*R};
+      for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+        if(!inside(x,y))continue;
+        const dx=x+.5-8,dy=y+.5-8,xr=dx/R,w=Math.sqrt(Math.max(0,1-(dy/R)**2));
+        const lit=p<=.5?xr>=w*Math.cos(2*Math.PI*p):xr<=w*Math.cos(2*Math.PI*(p-.5));
+        const edge=!inside(x-1,y)||!inside(x+1,y)||!inside(x,y-1)||!inside(x,y+1);
+        out.push(`<rect x="${x}" y="${y}" width="1" height="1" fill="${edge?'#2f2338':lit?((dx<-2&&dy<-2)?H:L):D}"/>`);
+      }
+      body=out.join('');moonCache.set(key,body);
+    }
+    return `<svg class="${cls||'t681-moon'}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
+  }
+  function stars(w,h,n,seed){
+    let s=seed;const rnd=()=>(s=s*16807%2147483647)/2147483647,out=[];
+    for(let i=0;i<n;i++){
+      const x=Math.floor(rnd()*w),y=Math.floor(rnd()*h),big=rnd()<.12,c=rnd()<.3?'#ffe084':'#e8e4f0';
+      out.push(big?`<rect x="${x}" y="${y}" width="2" height="2" fill="${c}"/><rect x="${x-1}" y="${y+.5}" width="4" height="1" fill="${c}" opacity=".5"/>`
+        :`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}" opacity="${(.4+rnd()*.6).toFixed(2)}"/>`);
+    }
+    return `<svg class="t681-stars" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">${out.join('')}</svg>`;
+  }
+  function hills(w,h,seed,color){
+    let s=seed;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+    let y=h*.55,d='';
+    for(let x=0;x<=w;x+=4){y=Math.max(h*.2,Math.min(h*.85,y+(rnd()-.5)*6));d+=`<rect x="${x}" y="${Math.round(y)}" width="4" height="${h}" fill="${color}"/>`}
+    return `<svg class="t681-hills" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${d}</svg>`;
+  }
+  const SKY681=stars(480,220,170,7),HILLS681=hills(1600,60,11,'#2a2140');
+
+  /* ---------- 一件奖励：名字、图 ---------- */
+  function title(r){
+    if(r.t==='skin'){const s=skinDef(r.id);return {big:s?.name||r.id,kind:`${(typeof CHARACTERS==='object'&&CHARACTERS[s?.char]?.name)||''}的皮肤`}}
+    if(r.t==='bless'){const b=Game.blessDef?.(r.id);return {big:String(b?.name||r.id).split(' · ').pop(),kind:`${Game.blessRarityName?.(b?.r)||''}赐福`}}
+    if(r.t==='ticket')return {big:`扭蛋券 ×${r.n}`,kind:'补给'};
+    return {big:`据点金币 ${r.n}`,kind:'补给'};
+  }
+  function art(r,cls){
+    const c=cls?' '+cls:'';
+    if(r.t==='skin'){const src=Game.skinArt370?.[r.id]||(typeof CHARACTER_SPRITES==='object'&&CHARACTER_SPRITES[skinDef(r.id)?.char])||'';
+      return `<span class="pa681 skin${c}">${src?`<img src="${src}" alt="" draggable="false">`:''}</span>`}
+    if(r.t==='bless'){const rr=Game.blessDef?.(r.id)?.r||'',ic=UI.icon623?.('rarity',rr)||'';
+      return `<span class="pa681 bl${c}" style="--rb:var(--rar-${rr}-bg,#e6e2ef)">${ic?`<img src="${ic}" alt="" draggable="false">`:''}</span>`}
+    return `<span class="pa681 sup${c}">${Game.hqSvg300?.(r.t==='ticket'?'ticket':'coin')||''}</span>`;
+  }
+  const nextBig=L=>PASS681.find(r=>r.lv>L.lv&&(r.t==='skin'||r.t==='bless'))||null;
+
+  /* ---------- 据点入口（v0.1.300 那一块 panelHTML300 自己调）：四种屏幕四种放法，长得是同一个东西 ----------
+     card  = 宽 ≥ 1280：开始卡右边一整块，带下一件皮肤 / 赐福；  strip = 761 ~ 1279：开始卡下面一整条；
+     mini  = 手机竖屏：「出发」右边一颗同高的钮；              pill  = 手机横屏：顶栏上一颗胶囊。
+     红牌 = 到了还没领的件数。哪一档露哪一个由样式定（下面「据点入口」那一段）。 */
+  Game.passEntry681=function(kind){
+    const L=lvInfo(),can=PASS681.filter(r=>stateOf(r,L)==='can').length;
+    const lvT=`<span class="ps681-lv">Lv.${L.lv}<small> / ${MAX681}</small></span>`;
+    const w=L.need?Math.round(L.into/L.need*100):100;
+    const bar=`<span class="ps681-bar"><i style="width:${w}%"></i></span>`;
+    const dot=can?`<span class="ps681-dot">${can}</span>`:'';
+    const open=`type="button" onclick="UI.showPass681()" aria-label="${PASS_NAME681} Lv.${L.lv}${can?`，${can} 件可领取`:''}"`;
+    const nb=nextBig(L);
+    if(kind==='card'){
+      const tt=nb&&title(nb);
+      return `<button ${open} class="ps681-card"><span class="ps681-h"><b>${PASS_NAME681}</b>${lvT}</span>${bar}`
+        +(nb?art(nb)+`<span class="ps681-nx"><small>第 ${nb.lv} 夜 · ${nb.t==='skin'?'皮肤':'赐福'}</small><b>${esc(tt.big)}</b><em>还差 ${cum(nb.lv)-L.xp} 经验</em></span>`:'')
+        +`${dot}</button>`;
+    }
+    if(kind==='strip'){
+      const tt=nb&&title(nb);
+      return `<button ${open} class="ps681-strip">${nb?art(nb):''}<b>${PASS_NAME681}</b>${lvT}${bar}`
+        +(nb?`<span class="ps681-nx2">第 ${nb.lv} 夜 ${esc(tt.big)} · <i>还差 ${cum(nb.lv)-L.xp} 经验</i></span>`:'')+`<span class="ps681-chev">›</span>${dot}</button>`;
+    }
+    return `<button ${open} class="ps681-${kind==='pill'?'pill':'mini'}"><b>${PASS_NAME681}</b>${lvT}${bar}${dot}</button>`;
+  };
+
+  /* ---------- 月轮之旅那一页：三十夜排成一条横着滑的长路 ---------- */
+  function node(r,L,fresh){
+    const st=stateOf(r,L),tt=title(r),on=r.lv<=L.lv,dup=st!=='got'&&(r.t==='skin'||r.t==='bless')&&owned(r);
+    const main=save?.selectedMain||'miaojiu',hero=Game.skinSprite370?.(main)||(typeof CHARACTER_SPRITES==='object'&&CHARACTER_SPRITES[main])||'';
+    const lantern=r.lv===L.lv+1?`<img class="t681-lantern" src="${IMG681.lantern}" alt="">`:'';
+    const me=r.lv===L.lv&&L.lv>0&&hero?`<img class="t681-hero" src="${hero}" alt="">`:'';
+    const foot=st==='got'?'<span class="t681-gotx">已领取</span>'
+      :st==='can'?`<button type="button" class="t681-take" onclick="UI.passClaim681(${r.lv})">领取</button>`
+      :`<span class="t681-left">还差 ${cum(r.lv)-L.xp} 经验</span>`;
+    return `<div class="t681-n ${st}${on?' on':''}${r.lv===15?' full':''}${fresh?.has(r.lv)?' fresh':''}" data-lv="${r.lv}">`
+      +lantern+me+moon(r.lv,on)+`<span class="t681-night">第 ${r.lv} 夜</span>`
+      +`<div class="t681-card">${art(r)}<small>${esc(dup?'已拥有 · 换券':tt.kind)}</small><b>${esc(tt.big)}</b><span class="t681-foot">${foot}</span></div></div>`;
+  }
+  function pageHTML(fresh){
+    const L=lvInfo(),can=PASS681.filter(r=>stateOf(r,L)==='can').length,seg=12,onSeg=L.need?Math.round(L.into/L.need*seg):seg;
+    const mini=PASS681.map(r=>`<button type="button" class="${stateOf(r,L)==='can'?'can':''}${r.lv===L.lv+1?' here':''}" data-lv="${r.lv}" aria-label="第 ${r.lv} 夜">${moon(r.lv,r.lv<=L.lv,'m')}</button>`
+      +(r.lv===20?'<span class="sep"></span>':'')).join('');
+    const lane=PASS681.map(r=>node(r,L,fresh)+(r.lv===20?`<span class="t681-post"><img src="${IMG681.chest}" alt=""></span>`:r.lv===MAX681?`<span class="t681-post"><img src="${IMG681.trophy}" alt=""></span>`:'')).join('');
+    return `<div class="t681">${SKY681}`
+      +`<img class="t681-cloud" src="${IMG681.cloudA}" style="top:84px;left:46%" alt=""><img class="t681-cloud" src="${IMG681.cloudB}" style="top:60px;left:62%;animation-delay:-20s" alt="">`
+      +`<header class="t681-top"><img src="${IMG681.crescent}" alt=""><h1>${PASS_NAME681}</h1><button type="button" class="t681-back" onclick="UI.showScreen('hq')">返回据点</button></header>`
+      +`<div class="t681-head"><div class="t681-lv">${moon(Math.max(1,L.lv),true,'t681-big')}<b>Lv.${L.lv}</b><span><i>/ ${MAX681}</i><span class="t681-bar">${Array.from({length:seg},(_,i)=>`<u class="${i<onSeg?'on':''}"></u>`).join('')}</span>${L.need?`${L.into} / ${L.need} 经验`:'满级'}</span></div>`
+      +`<button type="button" class="t681-all" onclick="UI.passClaim681()"${can?'':' disabled'}>全部领取${can?`<em>${can}</em>`:''}</button></div>`
+      // 点这一条的哪儿就滑到最近的那一夜：手机上三十颗各只有 12 宽，按得准的是整条（≥44 高），不是每一颗
+      +`<nav class="t681-mini" aria-label="三十夜" onclick="UI.passMini681(event)">${mini}</nav>`
+      +`<div class="t681-wrap"><button type="button" class="t681-nav" onclick="UI.passPage681(-1)" aria-label="往前">‹</button>`
+      +`<div class="t681-track" tabindex="0"><div class="t681-lane">${HILLS681}<span class="t681-rail"></span><span class="t681-rail on"></span>${lane}</div></div>`
+      +`<button type="button" class="t681-nav" onclick="UI.passPage681(1)" aria-label="往后">›</button></div>`
+      +`<div class="t681-legend"><span>每走一步 <b>+${XP681.step}</b></span><span>强敌 <b>+${XP681.elite}</b></span><span>Boss <b>+${XP681.boss}</b></span><span>通关 <b>+${XP681.clear}</b></span></div>`
+      +`<div class="t681-msg" role="status" hidden onclick="this.hidden=true"></div></div>`;
+  }
+  const $=q=>document.querySelector('#screen-pass '+q);
+  const active=()=>!!document.getElementById('screen-pass')?.classList.contains('active');
+  // 路：一条灰紫虚线贯穿全程，走过的那一段换金色（按排好之后月亮的位置量；SVG 没有 offsetTop，按盒子量、相对这条路本身）
+  function rails(){
+    const lane=$('.t681-lane');if(!lane)return;
+    const ns=[...lane.querySelectorAll('.t681-n')];if(!ns.length)return;
+    const lb=lane.getBoundingClientRect(),L=lvInfo();
+    const at=n=>{const m=n.querySelector('.t681-moon').getBoundingClientRect();return [m.left+m.width/2-lb.left,m.top+m.height/2-lb.top]};
+    const [x0,y]=at(ns[0]),x1=at(ns[ns.length-1])[0],xk=L.lv>0?at(ns[Math.min(ns.length-1,L.lv-1)])[0]:x0;
+    const [all,on]=lane.querySelectorAll('.t681-rail');
+    Object.assign(all.style,{left:x0+'px',width:(x1-x0)+'px',top:(y-2)+'px'});
+    Object.assign(on.style,{left:x0+'px',width:(xk-x0)+'px',top:(y-2)+'px',display:L.lv>1?'':'none'});
+  }
+  function go(lv,smooth){
+    const tr=$('.t681-track'),n=$(`.t681-n[data-lv="${lv}"]`);if(!tr||!n)return;
+    const left=n.offsetLeft+n.offsetWidth/2-tr.clientWidth/2;
+    try{tr.scrollTo({left,behavior:smooth===false?'auto':'smooth'})}catch(_){tr.scrollLeft=left}
+  }
+  function render(keep,fresh){
+    const sec=document.getElementById('screen-pass');if(!sec)return;
+    const old=$('.t681-track')?.scrollLeft;
+    sec.innerHTML=pageHTML(fresh);
+    rails();
+    if(keep&&old!=null)$('.t681-track').scrollLeft=old;else go(Math.min(MAX681,lvInfo().lv+1),false);
+  }
+  UI.showPass681=function(){
+    UI.showScreen('pass');
+    render(false);
+    // 字体 / 立绘落定之后再量一次路（第一次量的时候图可能还没撑开）
+    setTimeout(()=>{if(active()){rails();go(Math.min(MAX681,lvInfo().lv+1),false)}},60);
+  };
+  UI.passGo681=lv=>go(lv);
+  UI.passMini681=function(e){
+    const bs=[...document.querySelectorAll('#screen-pass .t681-mini button[data-lv]')];if(!bs.length)return;
+    const hit=e?.target?.closest?.('button[data-lv]');
+    const x=Number(e?.clientX);
+    const b=hit||(Number.isFinite(x)?bs.reduce((a,c)=>{const r=c.getBoundingClientRect(),d=Math.abs(r.left+r.width/2-x);return d<a.d?{b:c,d}:a},{b:bs[0],d:Infinity}).b:null);
+    if(b)go(Number(b.dataset.lv));
+  };
+  UI.passPage681=dir=>{const tr=$('.t681-track');if(!tr)return;try{tr.scrollBy({left:dir*tr.clientWidth*.8,behavior:'smooth'})}catch(_){tr.scrollLeft+=dir*tr.clientWidth*.8}};
+  // 点「领取」：这一件（或全部）进存档、盖章，底下弹一个 JRPG 那种对话框「获得了……」，点一下收起
+  UI.passClaim681=function(lv){
+    const got=Game.passClaim681(lv);
+    if(!got.length)return got;
+    render(true,new Set(got.map(g=>g.r.lv)));
+    const m=$('.t681-msg');
+    if(m){
+      const g=got[0],nm=title(g.out).big;
+      m.innerHTML=art(g.out)+(got.length>1?`<p>获得了 <b>${esc(nm)}</b> 等 ${got.length} 件！</p>`
+        :g.dup?`<p>已经有「${esc(title(g.r).big)}」，换成了 <b>${esc(nm)}</b>！</p>`:`<p>获得了 <b>${esc(nm)}</b>！</p>`)+'<i>▼</i>';
+      m.hidden=false;
+    }
+    return got;
+  };
+  window.addEventListener('resize',()=>{if(active())rails()});
+  document.addEventListener('keydown',e=>{
+    if(!active()||e.defaultPrevented)return;
+    if(e.key==='ArrowRight')UI.passPage681(1);else if(e.key==='ArrowLeft')UI.passPage681(-1);
+  });
+
+  const st=document.createElement('style');
+  st.textContent=`
+  /* ================= 据点入口 =================
+     紫底金字是月轮之旅自己的颜色（据点别处没有紫底块，一眼认得出）；红牌 = 到了还没领的件数。
+     四档按量出来的空地放：≥1280 开始卡右边一整块（开始卡让出宽度：三格说明的间距 44 → 28、「出发」300 → 224）；761 ~ 1279 开始卡下面一整条；
+     手机竖屏「出发」右边一颗同高的钮；手机横屏顶栏上一颗胶囊 —— 后两档竖向一个像素都不加（据点在这两档本来就一屏刚好）。 */
+  #screen-hq .ps681-row,#screen-hq .ps681-gorow{display:contents}
+  #screen-hq .ps681-card,#screen-hq .ps681-mini,#screen-hq .ps681-pill{display:none}
+  #screen-hq :is(.ps681-card,.ps681-mini,.ps681-pill,.ps681-strip){background:#4d3d73;border:3px solid #2e2347;border-radius:4px;color:#fffafd!important;cursor:pointer;position:relative;text-align:left;font:inherit}
+  #screen-hq :is(.ps681-card,.ps681-mini,.ps681-pill,.ps681-strip):hover{background:#5a4885}
+  #screen-hq :is(.ps681-card,.ps681-mini,.ps681-pill,.ps681-strip):active{transform:translate(2px,2px);box-shadow:none}
+  #screen-hq .ps681-dot{position:absolute;top:-10px;right:-10px;padding:2px 8px;background:#d43a4f;border:2px solid #2e2347;color:#fff;font-size:18px;line-height:1.1}
+  #screen-hq .ps681-bar{display:block;flex:0 0 auto;height:14px;background:#2e2347;border:2px solid #2e2347;position:relative;box-sizing:border-box}
+  #screen-hq .ps681-bar>i{position:absolute;inset:0 auto 0 0;background:#ffd166}
+  #screen-hq .ps681-lv{font-family:"HC",sans-serif;font-size:44px;line-height:1;color:#ffd166;white-space:nowrap}
+  #screen-hq .ps681-lv small{font-size:22px;color:#d6c9ee}
+  #screen-hq :is(.ps681-strip,.ps681-pill,.ps681-mini) b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1;color:#fffafd!important;white-space:nowrap}
+  #screen-hq .ps681-strip{flex:0 0 auto;height:60px;box-sizing:border-box;padding:0 16px 0 8px;display:flex;align-items:center;gap:14px;box-shadow:3px 3px 0 #b9a9d0}
+  #screen-hq .ps681-strip .pa681{flex:0 0 44px;width:44px;height:44px}
+  #screen-hq :is(.ps681-strip,.ps681-pill) .ps681-lv{font-size:33px}
+  #screen-hq :is(.ps681-strip,.ps681-pill) .ps681-lv small{font-size:18px}
+  #screen-hq .ps681-strip .ps681-bar{flex:1 1 120px;min-width:60px}
+  #screen-hq .ps681-strip .ps681-nx2{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d6c9ee}
+  #screen-hq .ps681-strip .ps681-nx2 i{font-style:normal;color:#ffd166}
+  #screen-hq .ps681-chev{font-family:"HC",sans-serif;font-size:33px;line-height:1;color:#ffd166}
+  #screen-hq :is(.ps681-strip,.ps681-pill,.ps681-mini) .ps681-dot{top:-9px;right:-9px;font-size:14px;padding:0 5px}
+  #screen-hq .ps681-pill{flex:0 0 auto;align-items:center;gap:10px;height:52px;box-sizing:border-box;padding:0 14px;border-width:2px;box-shadow:2px 2px 0 #b9a9d0}
+  #screen-hq .ps681-pill .ps681-bar{width:72px;height:12px;border-width:1px}
+  @media(min-width:1280px){
+    #screen-hq .ps681-row{display:flex;gap:16px;flex:0 0 auto}
+    #screen-hq .ps681-row>.hq556-start{flex:1 0 920px;min-width:0}
+    #screen-hq .ps681-row .hq556-meta{column-gap:28px}
+    #screen-hq .ps681-gorow>:is(.hq556-go,.hq556-gos){flex:0 0 224px;width:224px}
+    #screen-hq .ps681-strip{display:none}
+    #screen-hq .ps681-card{display:grid;flex:0 1 380px;min-width:280px;height:194px;box-sizing:border-box;padding:16px 18px;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:10px 14px;box-shadow:3px 3px 0 #b9a9d0}
+  }
+
+  #screen-hq .ps681-h{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  #screen-hq .ps681-h b{font-family:"HC",sans-serif;font-weight:normal;font-size:33px;line-height:1;color:#fffafd!important;white-space:nowrap}
+  #screen-hq .ps681-card>.ps681-bar{grid-column:1/-1}
+  #screen-hq .ps681-card .pa681{width:64px;height:64px;align-self:end}
+  #screen-hq .ps681-nx{align-self:end;display:flex;flex-direction:column;gap:2px;min-width:0}
+  #screen-hq .ps681-nx small{color:#d6c9ee;font-size:18px}
+  #screen-hq .ps681-nx b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1.1;color:#fffafd!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #screen-hq .ps681-nx em{font-style:normal;color:#ffd166;font-size:18px}
+  #screen-hq .pa681{display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border:2px solid #2e2347;background:#eaf3e1}
+  #screen-hq .pa681 img{image-rendering:pixelated;width:100%;height:100%;object-fit:cover;object-position:50% 12%}
+  #screen-hq .pa681.bl{background:var(--rb)}
+  #screen-hq .pa681.bl img,#screen-hq .pa681.sup svg{width:60%;height:60%;object-fit:contain}
+  #screen-hq .pa681.sup{background:#fff6e3}
+  /* 1280 ~ 1439：这一块只剩 296 宽，名字和等级收一号（不然「/ 30」出了框）—— 排在上面那几条后面，同样的选择器后写的才算 */
+  @media(min-width:1280px) and (max-width:1439px){
+    #screen-hq .ps681-h b{font-size:22px}
+    #screen-hq .ps681-card .ps681-lv{font-size:33px}
+    #screen-hq .ps681-card .ps681-lv small{font-size:18px}
+  }
+  @media(max-width:760px){
+    #screen-hq .ps681-strip{display:none}
+    #screen-hq .ps681-gorow{display:flex;flex:1 1 100%;gap:8px;min-width:0}
+    #screen-hq .ps681-gorow>:is(.hq556-go,.hq556-gos){flex:1 1 auto;width:auto;min-width:0}
+    #screen-hq .ps681-mini{display:flex;flex:0 0 124px;height:72px;box-sizing:border-box;padding:6px 10px;flex-direction:column;justify-content:center;gap:3px;box-shadow:3px 3px 0 #b9a9d0}
+    #screen-hq .ps681-mini .ps681-lv{font-size:22px}
+    #screen-hq .ps681-mini .ps681-lv small{font-size:14px}
+    #screen-hq .ps681-mini .ps681-bar{height:8px;border-width:1px}
+    #screen-hq .ps681-mini .ps681-dot{right:-6px;padding:1px 5px}
+    /* 有进行中的一局：「继续冒险」「放弃并重开一局」和这颗钮挤一行（据点在 390×844 一像素都不剩，不能另起一行）——
+       「继续冒险」收成 22 号字、不写「回到中断的那一步」，「放弃并重开一局」折两行，这颗钮窄一点：不然「继续冒险」只剩 54 宽 */
+    #screen-hq .ps681-gorow>.hq556-gos .hq556-go span{display:none}
+    #screen-hq .ps681-gorow>.hq556-gos .hq556-go b{font-size:22px;white-space:nowrap}
+    #screen-hq .ps681-gorow>.hq556-gos .hq556-go{min-width:0}
+    #screen-hq .ps681-gorow>.hq556-gos .hq556-redo{width:88px;padding:0 6px;white-space:normal;line-height:1.2}
+    #screen-hq .ps681-gorow:has(>.hq556-gos) .ps681-mini{flex:0 0 106px;padding:6px 8px}
+    #screen-hq .ps681-gorow:has(>.hq556-gos) .ps681-mini :is(b,.ps681-lv){font-size:18px}
+    #screen-hq .ps681-gorow:has(>.hq556-gos) .ps681-mini .ps681-lv small{display:none}
+  }
+  body.land637 #screen-hq .ps681-strip{display:none}
+  /* 顶栏只有 860 宽：标题、胶囊、三个数、两颗钮排一行 —— 胶囊不画进度条（Lv 就是进度），标题不许折行（折了就是「临时据 / 点」） */
+  body.land637 #screen-hq .pg559-head h1{flex:0 0 auto;white-space:nowrap}
+  body.land637 #screen-hq .ps681-pill{display:flex;height:36px;gap:8px;padding:0 10px;margin-right:auto}
+  body.land637 #screen-hq .ps681-pill .ps681-lv{font-size:22px}
+  body.land637 #screen-hq .ps681-pill .ps681-lv small{font-size:14px}
+  body.land637 #screen-hq .ps681-pill .ps681-bar{display:none}
+  body.land637 #screen-hq .ps681-pill .ps681-dot{top:-8px;right:-8px;font-size:12px;padding:0 4px}
+
+  /* ================= 月轮之旅那一页 ================= */
+  #screen-pass{background:#231a36}
+  #screen-pass .t681{position:relative;height:100dvh;display:flex;flex-direction:column;overflow:hidden;color:#f8f0d8;font-family:"HB",sans-serif;font-size:18px;line-height:1.3;-webkit-font-smoothing:none;
+    background:linear-gradient(#1c1530 0 18%,#231a36 18% 40%,#2e2347 40% 66%,#3b2f5c 66% 86%,#4d3d73 86%)}
+  #screen-pass .t681 img{image-rendering:pixelated}
+  #screen-pass .t681 button{font:inherit;letter-spacing:0;margin:0}
+  #screen-pass .t681 button:focus-visible{outline:3px solid #ffd35c;outline-offset:2px}
+  #screen-pass .t681-stars{position:absolute;inset:0;width:100%;height:75%;pointer-events:none}
+  #screen-pass .t681-cloud{position:absolute;width:96px;height:96px;opacity:.5;pointer-events:none;animation:t681drift 60s steps(60) infinite alternate}
+  @keyframes t681drift{to{transform:translateX(48px)}}
+  @media (prefers-reduced-motion:reduce){#screen-pass .t681-cloud,#screen-pass .t681-take,#screen-pass .t681-msg i,#screen-pass .t681-n.fresh .t681-card::after{animation:none!important}}
+  #screen-pass .t681-top{position:relative;z-index:2;height:72px;flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:3px solid #120d1c;background:#2e2347}
+  #screen-pass .t681-top>img{width:48px;height:48px}
+  #screen-pass .t681-top h1{flex:1;margin:0;font-family:"HC",sans-serif;font-weight:normal;font-size:33px;line-height:1;letter-spacing:4px;color:#ffd35c!important;text-shadow:3px 3px 0 #120d1c!important}
+  #screen-pass .t681-back{height:44px;padding:0 16px;background:#f8f0d8;border:2px solid #120d1c;box-shadow:3px 3px 0 #120d1c;color:#2f2338!important;cursor:pointer;white-space:nowrap}
+  #screen-pass .t681-head{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;gap:24px;padding:12px 24px 6px}
+  #screen-pass .t681-lv{display:flex;align-items:center;gap:14px}
+  #screen-pass .t681-big{width:56px;height:56px;filter:drop-shadow(0 0 10px rgba(255,211,92,.45))}
+  #screen-pass .t681-lv b{font-family:"HC",sans-serif;font-weight:normal;font-size:44px;line-height:1;color:#ffd35c!important;text-shadow:3px 3px 0 #120d1c!important}
+  #screen-pass .t681-lv>span{display:grid;gap:4px;color:#d8cde8}
+  #screen-pass .t681-lv i{font-style:normal;font-family:"HC",sans-serif;font-size:22px;color:#b9a9d0}
+  #screen-pass .t681-bar{display:flex;gap:2px;height:12px;width:200px}
+  #screen-pass .t681-bar u{flex:1;background:#120d1c}
+  #screen-pass .t681-bar u.on{background:#ffd35c}
+  #screen-pass .t681-all{margin-left:auto;height:52px;padding:0 20px;display:flex;align-items:center;gap:10px;background:#f0a63c;border:3px solid #5a3b06;box-shadow:3px 3px 0 #120d1c;font-family:"HC",sans-serif!important;font-size:22px;color:#3a2a08!important;cursor:pointer;white-space:nowrap}
+  #screen-pass .t681-all em{font-style:normal;background:#c44a50;color:#fff;border:2px solid #2f2338;padding:0 6px;font-size:18px}
+  #screen-pass .t681-all[disabled]{background:#5f5776;border-color:#2f2338;color:#d8cde8!important;cursor:default}
+  /* 全程缩略：三十颗小月亮，点哪颗滑到哪一夜；红点 = 有东西没领 */
+  #screen-pass .t681-mini{position:relative;z-index:2;flex:0 0 auto;display:flex;align-items:center;gap:2px;margin:4px 24px 0;padding:6px 8px;background:rgba(18,13,28,.55);border:2px solid #120d1c}
+  #screen-pass .t681-mini button{flex:1;min-width:0;height:28px;padding:0;background:none;border:0;display:grid;place-items:center;cursor:pointer;position:relative}
+  #screen-pass .t681-mini svg{width:16px;height:16px}
+  #screen-pass .t681-mini button.can::after{content:"";position:absolute;top:1px;right:calc(50% - 10px);width:6px;height:6px;background:#c44a50;border:1px solid #120d1c}
+  #screen-pass .t681-mini button.here{outline:2px solid #f8f0d8;outline-offset:-2px}
+  #screen-pass .t681-mini .sep{width:2px;height:18px;flex:0 0 2px;background:#6b5a8f}
+  /* 那条横着滑的长路 */
+  #screen-pass .t681-wrap{position:relative;z-index:1;flex:1;min-height:0;display:flex;align-items:stretch}
+  #screen-pass .t681-track{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#6b5a8f transparent;outline:none}
+  #screen-pass .t681-lane{position:relative;height:100%;display:flex;align-items:center;gap:36px;padding:0 50vw 0 48px;width:max-content}
+  #screen-pass .t681-lane .t681-hills{position:absolute;left:0;right:0;bottom:0;width:100%;height:90px;pointer-events:none}
+  #screen-pass .t681-rail{position:absolute;left:0;height:4px;background:repeating-linear-gradient(90deg,#6b5a8f 0 6px,transparent 6px 14px);pointer-events:none}
+  #screen-pass .t681-rail.on{background:repeating-linear-gradient(90deg,#ffd35c 0 6px,transparent 6px 14px)}
+  #screen-pass .t681-nav{flex:0 0 auto;width:44px;margin:0 6px;align-self:center;height:88px;background:#2e2347;border:2px solid #120d1c;box-shadow:3px 3px 0 #120d1c;color:#ffd35c!important;font-family:"HC",sans-serif!important;font-size:33px;cursor:pointer;z-index:2}
+  #screen-pass .t681-n{position:relative;flex:0 0 176px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+  #screen-pass .t681-moon{width:48px;height:48px;position:relative;z-index:1}
+  #screen-pass .t681-n.on .t681-moon{filter:drop-shadow(0 0 3px #ffd35c) drop-shadow(0 0 10px rgba(255,211,92,.55))}
+  #screen-pass .t681-n.full .t681-moon{width:60px;height:60px;margin:-6px 0}
+  #screen-pass .t681-night{font-family:"HC",sans-serif;font-size:18px;line-height:1;color:#b9a9d0}
+  #screen-pass .t681-n.on .t681-night{color:#ffe084}
+  #screen-pass .t681-card{position:relative;width:176px;box-sizing:border-box;padding:12px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;
+    background:#f8f0d8;color:#2f2338;border:3px solid #120d1c;box-shadow:4px 4px 0 #120d1c;
+    clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 6px,100% calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,0 calc(100% - 6px),0 6px)}
+  #screen-pass .t681-card::before{content:"";position:absolute;top:0;left:50%;width:2px;height:10px;margin-left:-1px;background:#120d1c}
+  #screen-pass .pa681{display:grid;place-items:center;overflow:hidden;box-sizing:border-box;width:128px;height:150px;border:3px solid #2f2338;background:#e8e4f0}
+  #screen-pass .pa681.skin{background:#cfe6c4;border-radius:64px 64px 0 0}
+  #screen-pass .pa681.skin img{width:100%;height:100%;object-fit:cover;object-position:50% 6%}
+  #screen-pass .pa681.bl{background:var(--rb)}
+  #screen-pass .pa681.bl img{width:80px;height:80px}
+  #screen-pass .pa681.sup{background:#fff1d6}
+  #screen-pass .pa681.sup svg{width:72px;height:72px}
+  #screen-pass .t681-card small{color:#5f5776;font-size:16px;white-space:nowrap}
+  #screen-pass .t681-card b{font-family:"HC",sans-serif;font-weight:normal;font-size:22px;line-height:1.1;color:#2f2338!important;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #screen-pass .t681-foot{height:44px;display:grid;place-items:center;width:100%}
+  #screen-pass .t681-take{height:44px;padding:0 22px;background:#f0a63c;border:3px solid #5a3b06;box-shadow:3px 3px 0 #5a3b06;font-family:"HC",sans-serif!important;font-size:22px;color:#3a2a08!important;cursor:pointer;animation:t681pulse 1.2s steps(2) infinite}
+  @keyframes t681pulse{50%{background:#ffd35c}}
+  #screen-pass .t681-left{color:#5f5776;font-size:16px}
+  #screen-pass .t681-gotx{color:#a3201b;font-family:"HC",sans-serif;font-size:18px}
+  /* 领过的盖章；能领的金边；没到的暗一点 */
+  #screen-pass .t681-n.got .t681-card::after{content:"";position:absolute;right:8px;top:10px;width:52px;height:52px;border-radius:50%;border:3px solid #c44a50;box-shadow:inset 0 0 0 2px rgba(196,74,80,.35);
+    background:rgba(196,74,80,.1) url(${IMG681.check}) center/32px 32px no-repeat;image-rendering:pixelated;transform:rotate(-14deg)}
+  #screen-pass .t681-n.got.fresh .t681-card::after{animation:t681stamp .35s steps(4) both}
+  @keyframes t681stamp{from{transform:rotate(-14deg) scale(2.2);opacity:0}to{transform:rotate(-14deg) scale(1);opacity:1}}
+  #screen-pass .t681-n.can .t681-card{background:#fff6d0;border-color:#e08a00;box-shadow:4px 4px 0 #120d1c,0 0 0 4px #ffd35c}
+  #screen-pass .t681-n.lock .t681-card{background:#cfc6dd}
+  #screen-pass .t681-n.lock .t681-card :is(small,.t681-left){color:#463d5c}   /* 灰紫底上 #5f5776 只有 4.1:1（health360） */
+  #screen-pass .t681-n.lock .pa681{filter:grayscale(.6) brightness(.92)}
+  #screen-pass .t681-lantern{position:absolute;top:-46px;left:calc(50% + 14px);width:64px;height:64px;z-index:2;filter:drop-shadow(0 0 10px rgba(255,211,92,.7))}
+  #screen-pass .t681-hero{position:absolute;top:-36px;left:calc(50% - 92px);height:84px;z-index:2}
+  /* 里程碑：第 20 夜之后一只宝箱、第 30 夜之后一座奖杯（立在路上，不写字） */
+  #screen-pass .t681-post{flex:0 0 auto;align-self:center;display:grid;place-items:center;width:72px;height:72px;margin-top:-260px;background:#2e2347;border:3px solid #120d1c;box-shadow:3px 3px 0 #120d1c;position:relative;z-index:1}
+  #screen-pass .t681-post img{width:56px;height:56px}
+  #screen-pass .t681-legend{position:relative;z-index:2;flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px 18px;padding:6px 24px 12px;color:#b9a9d0;font-size:16px}
+  #screen-pass .t681-legend b{color:#ffe084!important;font-weight:normal}
+  /* JRPG 那种对话框：领到东西从底下弹出来，点一下收起 */
+  #screen-pass .t681-msg{position:absolute;z-index:5;left:50%;bottom:28px;transform:translateX(-50%);width:min(640px,calc(100% - 32px));box-sizing:border-box;padding:16px 22px 18px;
+    background:#1c1530;border:3px solid #f8f0d8;outline:3px solid #120d1c;box-shadow:0 0 0 6px #120d1c,6px 6px 0 6px #120d1c;color:#f8f0d8;cursor:pointer;display:flex;gap:16px;align-items:center}
+  #screen-pass .t681-msg[hidden]{display:none}
+  #screen-pass .t681-msg .pa681{width:64px;height:64px;flex:0 0 64px;border-width:2px}
+  #screen-pass .t681-msg .pa681.skin{border-radius:32px 32px 0 0}
+  #screen-pass .t681-msg .pa681.bl img{width:44px;height:44px}
+  #screen-pass .t681-msg .pa681.sup svg{width:40px;height:40px}
+  #screen-pass .t681-msg p{margin:0;font-size:22px;line-height:1.4;font-family:"HC",sans-serif}
+  #screen-pass .t681-msg p b{color:#ffd35c!important;font-weight:normal}
+  #screen-pass .t681-msg i{position:absolute;right:14px;bottom:6px;font-style:normal;color:#ffd35c;font-size:14px;animation:t681blink 1s steps(2) infinite}
+  @keyframes t681blink{50%{opacity:0}}
+  /* 手机竖屏：只横着滑，不上下翻 */
+  @media(max-width:760px){
+    #screen-pass .t681-top{height:60px;padding:0 12px;gap:8px}
+    #screen-pass .t681-top>img{width:32px;height:32px}
+    #screen-pass .t681-top h1{font-size:22px;letter-spacing:2px}
+    #screen-pass .t681-head{flex-wrap:wrap;gap:10px;padding:12px 12px 4px}
+    #screen-pass .t681-all{margin-left:0;flex:1 1 100%;justify-content:center;height:48px;font-size:18px}
+    #screen-pass .t681-big{width:44px;height:44px}
+    #screen-pass .t681-lv b{font-size:33px}
+    #screen-pass .t681-bar{width:150px}
+    #screen-pass .t681-mini{margin:4px 12px 0;padding:4px 2px;gap:0}
+    #screen-pass .t681-mini button{height:34px}   /* 整条 46 高 —— 手指按的是这一整条 */
+    #screen-pass .t681-mini svg{width:11px;height:11px}
+    #screen-pass .t681-mini .sep{height:14px;flex-basis:1px;width:1px}
+    #screen-pass .t681-nav{display:none}
+    #screen-pass .t681-lane{gap:20px;padding:0 50vw 0 24px}
+    #screen-pass .t681-n{flex-basis:156px}
+    #screen-pass .t681-card{width:156px}
+    #screen-pass .t681-card .pa681{width:112px;height:132px}
+    #screen-pass .t681-card .pa681.skin{border-radius:56px 56px 0 0}
+    #screen-pass .t681-hero{height:70px;left:calc(50% - 80px);top:-28px}
+    #screen-pass .t681-cloud{display:none}
+    #screen-pass .t681-legend{padding:4px 12px 12px;font-size:14px}
+  }
+  /* 手机横屏（860×397）：一屏放下 */
+  body.land637 #screen-pass .t681-top{height:44px;padding:0 12px}
+  body.land637 #screen-pass .t681-top>img{width:28px;height:28px}
+  body.land637 #screen-pass .t681-top h1{font-size:22px;letter-spacing:2px}
+  body.land637 #screen-pass .t681-back{height:34px;padding:0 10px}
+  body.land637 #screen-pass .t681-head{padding:4px 12px 0;gap:12px}
+  body.land637 #screen-pass .t681-big{width:28px;height:28px}
+  body.land637 #screen-pass .t681-lv b{font-size:28px}
+  body.land637 #screen-pass .t681-lv>span{font-size:13px;grid-auto-flow:column;align-items:center;gap:8px}
+  body.land637 #screen-pass .t681-lv i{font-size:14px}
+  body.land637 #screen-pass .t681-bar{width:110px;height:8px}
+  body.land637 #screen-pass .t681-all{height:34px;padding:0 10px;font-size:16px}
+  body.land637 #screen-pass .t681-mini{margin:4px 12px 0;padding:2px 6px}
+  body.land637 #screen-pass .t681-mini button{height:28px}
+  body.land637 #screen-pass .t681-mini svg{width:12px;height:12px}
+  body.land637 #screen-pass .t681-nav{width:36px;height:64px;font-size:22px;margin:0 4px}
+  body.land637 #screen-pass .t681-lane{gap:16px}
+  body.land637 #screen-pass .t681-n{flex-basis:124px;gap:2px}
+  body.land637 #screen-pass .t681-moon{width:28px;height:28px}
+  body.land637 #screen-pass .t681-n.full .t681-moon{width:34px;height:34px;margin:-3px 0}
+  body.land637 #screen-pass .t681-night{font-size:13px}
+  body.land637 #screen-pass .t681-card{width:124px;padding:6px 6px 6px;gap:2px;border-width:2px;box-shadow:3px 3px 0 #120d1c}
+  body.land637 #screen-pass .t681-card .pa681{width:84px;height:92px;border-width:2px}
+  body.land637 #screen-pass .t681-card .pa681.skin{border-radius:42px 42px 0 0}
+  body.land637 #screen-pass .t681-card .pa681.bl img{width:52px;height:52px}
+  body.land637 #screen-pass .t681-card .pa681.sup svg{width:44px;height:44px}
+  body.land637 #screen-pass .t681-card small{font-size:12px}
+  body.land637 #screen-pass .t681-card b{font-size:16px}
+  body.land637 #screen-pass .t681-foot{height:30px}
+  body.land637 #screen-pass .t681-take{height:28px;padding:0 12px;font-size:16px;border-width:2px;box-shadow:2px 2px 0 #5a3b06}
+  body.land637 #screen-pass :is(.t681-left,.t681-gotx){font-size:13px}
+  body.land637 #screen-pass .t681-n.got .t681-card::after{width:34px;height:34px;background-size:20px 20px;right:4px;top:4px}
+  body.land637 #screen-pass .t681-lantern{width:36px;height:36px;top:-24px;left:calc(50% + 8px)}
+  body.land637 #screen-pass .t681-hero{height:48px;top:-18px;left:calc(50% - 58px)}
+  body.land637 #screen-pass .t681-post{width:44px;height:44px;margin-top:-150px}
+  body.land637 #screen-pass .t681-post img{width:32px;height:32px}
+  body.land637 #screen-pass :is(.t681-legend,.t681-lane .t681-hills,.t681-cloud){display:none}
+  body.land637 #screen-pass .t681-msg{bottom:12px;padding:8px 14px;gap:10px}
+  body.land637 #screen-pass .t681-msg p{font-size:16px}
+  body.land637 #screen-pass .t681-msg .pa681{width:40px;height:40px;flex-basis:40px}
+
+  /* 局终两屏抬头上「月轮之旅 +N」（月相小牌后面；手机上只留图和数，标题那一行放得下） */
+  :is(#runContent,#combatContent) .end681-pass{display:inline-flex;align-items:center;gap:6px;padding:1px 8px;background:#2e2347;border:2px solid #120d1c;color:#ffd35c;line-height:1.3;white-space:nowrap}
+  :is(#runContent,#combatContent) .end681-pass svg{width:16px;height:16px;flex:none}
+  :is(#runContent,#combatContent) .end681-pass b{font-weight:normal;color:#f8f0d8!important}
+  @media(max-width:768px){
+    :is(#runContent,#combatContent) .end681-pass{order:1;align-self:center;padding:1px 6px}
+    :is(#runContent,#combatContent) .end681-pass b{display:none}
+  }`;
+  document.head.appendChild(st);
+  // 局终两屏的那一枚（v0.1.674 那个月相小牌旁边，局终那一块自己调）：这一局会拿到多少经验（全灭那一页还没归档，按「此刻」那一条记录算 —— 和归档时同一个算法）
+  Game.passEndChip681=function(result){
+    const n=xpOf(Game.runRecNow623?.(result)||null);
+    if(!(n>0))return '';
+    return `<span class="end681-pass" title="${PASS_NAME681} +${n} 经验">${moon(15,true,'end681-moon')}<b>${PASS_NAME681}</b>+${n}</span>`;
+  };
 })();
 </script>
