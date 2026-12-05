@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.678</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.679</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.678</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.679</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.678</div>
+          <div class="title-version">Demo v0.1.679</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -6896,7 +6896,7 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
       +`<div class="end623-head"><span class="end623-t clear624-t">冒险通关</span><span class="end623-where">世界暂时恢复了和平。</span>${moonChip674()}</div>`
       +`<div class="end623-mid"><div class="end623-team">${队}</div><span class="end623-gap"></span>`
         +`<div class="end623-side"><div class="end623-coin">${Game.hqSvg300?.('coin')||''}`
-          +`<span><span class="end623-cn">+${fmtCombat(view.reward)}</span><small>据点金币${(()=>{const c=Number(Game.moonCoin674?.())||1;return c!==1?` ×${c}`:''})()}</small></span></div>`
+          +`<span><span class="end623-cn">+${fmtCombat(view.reward)}</span><small>据点金币</small></span></div>`
           +`<div class="end623-coin tk">${Game.hqSvg300?.('ticket')||''}<span><span class="end623-cn">+1</span><small>扭蛋券</small></span></div>${luck623()}</div></div>`
       +计
       +(回.length?`<p class="end623-note">道具回收：${回.join('；')}</p>`:'')
@@ -20386,7 +20386,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
   /* v0.1.674：肉鸽那张卡里多三档月相（docs/meta-progression.md 第三节 3「肉鸽那张卡上多一排月相」）。
      卡里要放按钮，所以这一张不是 <button> 而是一块 role=radio 的卡：点卡身照旧选肉鸽、用上次那一档进选主角（和原来一样一步到位，门 dif558 照点卡身）；
-     点哪一档就用那一档进。每一档写的「改了什么」从 MOON674 表生成（Game.moonRules674），不手写数。 */
+     点哪一档就用那一档进。每一档那一句从 MOON674 表生成（Game.moonRules674），不写倍率。 */
   function moonCard674(d,last){
     const M=Game.moonSave674(),sel=Number(M.sel);
     const 档=(Game.moonTable674?.()||[]).map(m=>`<button type="button" class="dif674-m${m.n===sel?' on':''}" aria-pressed="${m.n===sel}"`
@@ -20420,9 +20420,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     border-radius:4px;background:#fffafd;border:2px solid #514765;box-shadow:2px 2px 0 #d8cde8}
   .dif558-card:hover .dif558-go{background:#f0a63c;color:#3a2a08;border:3px solid #5a3b06;box-shadow:3px 3px 0 #5a3b06}
   .dif558-last{position:absolute;right:10px;top:10px;padding:2px 8px;background:#665879;color:#fff;line-height:1.15}
-  /* v0.1.674：肉鸽那张卡里的三档月相 —— 一档一颗钮，名字 + 这一档改了什么；上次选的那一档描琥珀框 */
-  /* 间距 12 → 8：新月那一句多了「解除条件 ×0.60」，电脑上折成三行，这一张卡要比稿上的 383 高 16（四个间距各让 4，整窗照旧 520） */
-  .dif558-card.dif674{cursor:pointer;gap:8px}
+  /* v0.1.674：肉鸽那张卡里的三档月相 —— 一档一颗钮，名字 + 这一档那一句；上次选的那一档描琥珀框 */
+  .dif558-card.dif674{cursor:pointer}
   .dif674-h{margin-top:auto;font-weight:700;color:#5f5776}
   .dif674-ms{display:flex;flex-direction:column;gap:4px}
   #modalBox .dif674-m{min-height:44px;padding:2px 10px;box-sizing:border-box;display:flex;align-items:baseline;gap:10px;text-align:left;cursor:pointer;
@@ -26761,11 +26760,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      coin = 通关时据点金币的倍率（clearRun 那一处读）。
      brk = Boss 特殊技解除条件的倍率（v0.1.678 项目方「对低难度的boss机制解除条件也进行调整」；Boss 特殊技那一块的 bNeed 那几个读它，次数四舍五入、至少 1）。
      三档都没有解锁条件（v0.1.631 项目方：取消所有的难度锁）—— 新存档默认选第 Ⅰ 档，玩过肉鸽的老存档默认第 Ⅲ 档（loadSave 那一处）。
-     名字、倍率、说明里的数都只在这一张表里；选难度那一窗、选主角那一页、局内、战斗记录的说明全从它生成。 */
+     名字、倍率都只在这一张表里。say = 给玩家看的那一句（选难度那一窗、禁令窗那一行从它生成）——
+     **给玩家看的说明里不写倍率**（v0.1.679 项目方：「不想让玩家觉得是从3调整来的难度」）：每一档只讲它自己，不拿弦月当标准去比。 */
   const MOON674=[
-    {n:1,name:'新月',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6},
-    {n:2,name:'眉月',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8},
-    {n:3,name:'弦月',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1}
+    {n:1,name:'新月',say:'初次冒险',hp:.70,at:.70,bossHp:.80,bossAt:.80,noAffix:true,coin:.6,brk:.6},
+    {n:2,name:'眉月',say:'渐入佳境',hp:.85,at:.85,bossHp:.90,bossAt:.90,noAffix:false,coin:.8,brk:.8},
+    {n:3,name:'弦月',say:'全力以赴',hp:1,at:1,bossHp:1,bossAt:1,noAffix:false,coin:1,brk:1}
   ];
   const MOON_STD674=3;          // 没选过月相的局（机器人 / 门直接调 Game.startRun、v0.1.674 之前的进行中存档）按这一档 —— 就是原来的肉鸽
   let moonArmed674=null;        // 选主角那一页按「出发」时把这一局的月相交给 startRun（只活到那一次 startRun）
@@ -26800,15 +26800,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   Game.moonNoAffix674=()=>{const n=Game.moonNow674();return n!=null&&!!Game.moonDef674(n).noAffix};
   Game.moonCoin674=()=>{const n=Game.moonNow674();return n==null?1:Game.moonDef674(n).coin};
   Game.moonBrk674=()=>{const n=Game.moonNow674();return n==null?1:(Number(Game.moonDef674(n).brk)||1)};
-  // 「这一档改了什么」—— 从表生成；标准那一档写「标准难度」
-  const 倍674=v=>'×'+Number(v).toFixed(2);
+  // 这一档的说明（给玩家看）：那一句 say + 这一档自己的规则（强敌没有词缀）。不写倍率、不写「标准难度」
   Game.moonRules674=function(n){
     const m=Game.moonDef674(n),out=[];
-    if(m.hp!==1||m.at!==1)out.push(m.hp===m.at?`敌人血量、攻击 ${倍674(m.hp)}`:`敌人血量 ${倍674(m.hp)}、攻击 ${倍674(m.at)}`);
-    if(m.bossHp!==1||m.bossAt!==1)out.push(m.bossHp===m.bossAt?`Boss 再 ${倍674(m.bossHp)}`:`Boss 血量再 ${倍674(m.bossHp)}、攻击再 ${倍674(m.bossAt)}`);
+    if(m.say)out.push(m.say);
     if(m.noAffix)out.push('强敌没有词缀');
-    if(m.brk!=null&&m.brk!==1)out.push(`解除条件 ${倍674(m.brk)}`);
-    return out.length?out:['标准难度'];
+    return out.length?out:[m.name];
   };
   // 难度的名字：肉鸽带上月相（选主角那一页、据点、战斗记录共用）
   Game.diffLabel674=function(d,n){
