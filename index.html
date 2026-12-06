@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.687</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.688</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.687</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.688</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.687</div>
+          <div class="title-version">Demo v0.1.688</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -22031,6 +22031,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     // v0.1.677：开局池上锁（新存档没解开的那几张不进任何抽取池；表和判据在成就那一块，v0.1.675）。
     // 和上面那句 retired 分开两个判据：retired 归本局禁令（_ban288），两件事别混成一个标记
     if(Game.blessLocked677?.(b.id))return false;
+    // v0.1.688：蓄锐 / 涌泉的其余几张要先有那张碎片（表在新流派那一块的 NEED688）
+    {const need=Game.blessNeed688?.(b.id);if(need&&cnt(need)<=0)return false}
     if(forExtra&&b.noExtra)return false;
     if(b.unique&&cnt(b.id)>0)return false;
     return true;
@@ -22050,7 +22052,9 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
        已经拿了的（能叠层的那些还在池子里）照常出、不加；队长那一份 guide 不分拿没拿过。
      · 所有权重都是 1 的时候，pickBless665 和原来的 pick 用同一个随机数抽到同一张：只吃一次 Math.random，
        r = R×n 每过一张减 1，落在第「R×n 向下取整」张 —— golden310 的局只要没碰上这两条，一张都不会变。 */
-  const PULL665={guide:.20,from:3,max:.50};
+  // smallSize / smallFrom（v0.1.688，项目方 2026-12-06「从2开始算」）：一套只有 smallSize 张以下的（斩杀四张）从手上 smallFrom 种起算 ——
+  // 照 from:3 算，四张的套到 3 种时只缺最后一张（= 0），永远吃不到
+  const PULL665={guide:.20,from:3,max:.50,smallSize:4,smallFrom:2};
   Game.pull665=()=>Object.assign({},PULL665);
   let sysMap665=null;
   const sets665=()=>Object.assign({},Game.banSystems288?.()||{},Game.captainSets685?.()||{});
@@ -22065,10 +22069,11 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   }
   function setPull665(key){
     const ids=sets665()[key]?.ids||[];
-    let have=0,miss=0;
-    for(const id of ids){const b=BY_ID[id];if(!b)continue;if(cnt(id)>0)have++;else if(ownable(b,false))miss++}
-    if(have<PULL665.from||miss<2)return 0;
-    const span=have+miss-PULL665.from-1;   // 手上刚到 from 种时还缺几种，再减掉最后那一种
+    let have=0,miss=0,size=0;
+    for(const id of ids){const b=BY_ID[id];if(!b)continue;size++;if(cnt(id)>0)have++;else if(ownable(b,false))miss++}
+    const from=size<=PULL665.smallSize?PULL665.smallFrom:PULL665.from;
+    if(have<from||miss<2)return 0;
+    const span=have+miss-from-1;   // 手上刚到 from 种时还缺几种，再减掉最后那一种
     return span>0?PULL665.max*(miss-1)/span:0;
   }
   function blessWeight665(b){
@@ -48497,6 +48502,12 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   };
   const A=ARCH684;
   Game.arch684=()=>JSON.parse(JSON.stringify(ARCH684));
+  // 先有碎片、才出同系的其余几张（v0.1.688，项目方 2026-12-06「涌泉和蓄锐 都要拿到碎片才会出现其他的赐福」）：
+  // 抽赐福的总闸 ownable()（v0.1.193 那一块）读 Game.blessNeed688 —— 没拿到那张碎片，这几张不进任何抽取池（三选一、商店、以物换物、回响、实验室……）。
+  // 所以拿到它们时手上一定有碎片：v0.1.686 那一版「单张也攒资源」撤回了（chargeOn / springOn 回到只认碎片）。
+  const NEED688={f_charge:['g_chargeFull','r_chargeFocus','r_chargeWait','p_chargeBreak'],f_spring:['g_springMirror','r_springVeil','r_springWarm','p_springSky']};
+  const NEED_OF688={};for(const k in NEED688)for(const id of NEED688[k])NEED_OF688[id]=k;
+  Game.blessNeed688=id=>NEED_OF688[id]||null;
   const stack=(id,base,per)=>base+per*Math.max(0,cnt(id)-1);
 
   /* ---------------- 公用：定数伤害 / 全队回复 ---------------- */
@@ -48524,10 +48535,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
      一、蓄锐
      ================================================================ */
   const chargeOf=p=>Math.max(0,Math.min(A.charge.max,Number(p?.charge684)||0));
-  // 攒不攒蓄锐（v0.1.686，项目方「尽量让每个赐福都能发挥作用」）：拿着这一系任何一张都攒 —— 满弦 / 凝神 / 静候 / 破军单独摸到也有用；
-  // 「每层伤害 +N%」是碎片自己的，照旧只有碎片给（chargeUse684 的 mul）
-  const CHARGE_IDS686=['f_charge','g_chargeFull','r_chargeFocus','r_chargeWait','p_chargeBreak'];
-  const chargeOn=()=>CHARGE_IDS686.some(has);
+  // 攒蓄锐只认碎片（v0.1.686 放宽成「这一系任何一张」，v0.1.688 撤回：其余四张要先有碎片才抽得到，见上面 NEED688）
+  const chargeOn=()=>has('f_charge');
   // 我方回合结束（v0.1.193 resolvePassives，蓄势那一处）：这一回合没按下去出手的人 +1 层。不写日志（每回合都在涨，写了就是刷屏）—— 卡上那一枚小牌就是它
   Game.chargeTick684=function(selectedUid){
     if(!on()||!live()||!chargeOn())return;
@@ -48602,8 +48611,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   /* ================================================================
      三、涌泉
      ================================================================ */
-  // 攒不攒涌泉：碎片、天光之外，映照 / 水幕单独摸到也攒（v0.1.686，同上一条；天光本来就是这么写的）
-  const springOn=()=>on()&&['f_spring','p_springSky','g_springMirror','r_springVeil'].some(has);
+  const springOn=()=>on()&&(has('f_spring')||has('p_springSky'));   // v0.1.686 放宽过、v0.1.688 撤回（同蓄锐）
   const partyMax=()=>party().reduce((s,p)=>s+(Number(p?.maxHp)||0),0);
   const springCap=()=>Math.round(partyMax()*stack('f_spring',A.spring.cap,A.spring.capStack)*(has('p_springSky')?A.spring.skyCap:1));
   const pool=()=>Math.max(0,Number(combat?.spring684)||0);
@@ -48770,7 +48778,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     if(!on()||!combat||!u||isEnemy)return [];
     const out=[];
     const c=chargeOf(u);
-    if(c>0||has('f_charge'))out.push({text:`蓄锐 ${c}/${A.charge.max}`,tip:has('f_charge')?`没出手的回合结束时 +1 层，出手时用掉：每层伤害 +${P(stack('f_charge',A.charge.per,A.charge.perStack))}。`:`没出手的回合结束时 +1 层，出手时用掉；满 ${A.charge.max} 层时你手上的蓄锐赐福生效。`});
+    if(c>0||has('f_charge'))out.push({text:`蓄锐 ${c}/${A.charge.max}`,tip:`没出手的回合结束时 +1 层，出手时用掉：每层伤害 +${P(stack('f_charge',A.charge.per,A.charge.perStack))}。`});
     const s=stanceOf(u);
     if(s>0)out.push({text:`架势 ${fmtCombat(s)}`,tip:'格挡挡下来的伤害。这个角色下次出手之后，全部化作一次追加伤害打在主目标上。'});
     if(springOn()&&u===allies()[0])out.push({text:`涌泉 ${fmtCombat(pool())}/${fmtCombat(springCap())}`,tip:'全队共用：溢出的治疗存在这里，每次出手之后打出一半。'});
@@ -48779,24 +48787,23 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
 
   /* ---------------- 说明（数从上面的表来） ---------------- */
   {
-    // v0.1.686 项目方「文案简化，最低限度完整描述功能」。单独摸到也攒资源的那几张（chargeOn / springOn）写一句「拿着它也会攒…」
-    const 攒蓄='（拿着它也会攒蓄锐）',攒泉='（拿着它也会攒涌泉）';
+    // v0.1.686 项目方「文案简化，最低限度完整描述功能」
     const D={
       f_charge:`没出手的角色在回合结束时 +1 层蓄锐（最多 ${A.charge.max} 层）；出手时用掉，每层伤害 +${P(A.charge.per)}。（可叠加，每层再 +${P(A.charge.perStack)}）`,
-      g_chargeFull:`蓄锐满层时的主动技，目标防御的减伤只算 ${P(A.charge.pierce)}。${攒蓄}`,
-      r_chargeFocus:`蓄锐满层时的主动技，只挨一下的目标再受 ${P(A.charge.focus)} 伤害。${攒蓄}`,
-      r_chargeWait:`有蓄锐的角色，每层受到的伤害 −${P(A.charge.wait)}。${攒蓄}`,
-      p_chargeBreak:`蓄锐满层时的主动技令主目标失衡：跳过一次行动（Boss 改为特殊技推迟一回合、算 ${A.charge.hits} 次命中），每名敌人 ${A.charge.cd} 回合一次。${攒蓄}`,
+      g_chargeFull:`蓄锐满层时的主动技，目标防御的减伤只算 ${P(A.charge.pierce)}。`,
+      r_chargeFocus:`蓄锐满层时的主动技，只挨一下的目标再受 ${P(A.charge.focus)} 伤害。`,
+      r_chargeWait:`有蓄锐的角色，每层受到的伤害 −${P(A.charge.wait)}。`,
+      p_chargeBreak:`蓄锐满层时的主动技令主目标失衡：跳过一次行动（Boss 改为特殊技推迟一回合、算 ${A.charge.hits} 次命中），每名敌人 ${A.charge.cd} 回合一次。`,
       f_stance:`格挡挡下的伤害 ${P(A.stance.store)} 存为架势（最多自身最大生命 ${P(A.stance.cap)}），下次主动技后全部打在主目标上。（可叠加，每层再存 ${P(A.stance.storeStack)}）`,
       g_stanceAfter:`上一回合格挡过的角色，这一回合主动技伤害 +${P(A.stance.after)}。`,
       r_stanceMind:'格挡的角色，这一回合的被动也照常发动。',
       r_stanceRiposte:`格挡中被敌人直接攻击时，反击攻击者，伤害为挡下的 ${P(A.stance.riposte)}（每回合 ${A.stance.ripMax} 次）。`,
       p_stanceHold:`全员格挡的回合，挡下的伤害全部存为架势、上限翻倍；下回合开始时每人打出一半架势到全体敌人，并多一次主动技（每场 ${A.stance.extraMax} 次）。`,
       f_spring:`溢出的治疗存进全队共用的涌泉（最多全队最大生命 ${P(A.spring.cap)}），每次出手后打出 ${P(A.spring.release)} 到主目标。（可叠加，上限每层 +${P(A.spring.capStack)}）`,
-      g_springMirror:`涌泉的追加伤害改为打向全体敌人。${攒泉}`,
-      r_springVeil:`涌泉每有全队最大生命的 1%，我方受到的伤害 −${P(A.spring.veilPer)}（最多 −${P(A.spring.veilMax)}）。${攒泉}`,
+      g_springMirror:`涌泉的追加伤害改为打向全体敌人（每只各一份）。`,
+      r_springVeil:`涌泉每有全队最大生命的 1%，我方受到的伤害 −${P(A.spring.veilPer)}（最多 −${P(A.spring.veilMax)}）。`,
       r_springWarm:`我方回合开始时全队回复 ${P(A.spring.warm)} 最大生命；战斗结束时涌泉留 ${P(A.spring.carry)} 到下一场。`,
-      p_springSky:`涌泉上限翻倍；每回合结束时，涌泉的 ${P(A.spring.sky)} 打向全体敌人。${攒泉}`,
+      p_springSky:`涌泉上限翻倍；每回合结束时，涌泉的 ${P(A.spring.sky)} 打向全体敌人。`,
       f_execute:`主动技击败敌人时，溢出的伤害转给生命比例最低的另一名敌人。（可叠加，每层再 +${P(A.execute.overStack)}）`,
       g_executeLine:`每次出手后，生命低于 ${P(A.execute.line)} 的一名普通敌人 / 强敌直接倒下。`,
       r_executeSpirit:`每击败一名敌人，本场主动技伤害 +${P(A.execute.spiritPer)}（最多 +${P(A.execute.spiritMax)}），全队回复 ${P(A.execute.spiritHeal)} 最大生命。`,
