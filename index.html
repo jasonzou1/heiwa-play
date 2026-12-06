@@ -9,7 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="和平物语" />
-<title>和平物语 拯救世界的冒险谭 Demo v0.1.686</title>
+<title>和平物语 拯救世界的冒险谭 Demo v0.1.687</title>
 <style>
 
   *{box-sizing:border-box}
@@ -3566,7 +3566,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.686</div></div>
+    <div><div class="brand">和平物语 拯救世界的冒险谭</div><div class="version">Demo v0.1.687</div></div>
     <div class="resources" id="topResources"></div>
   </div>
 
@@ -3584,7 +3584,7 @@
         <div class="title-logo-wrap">
           <div class="title-kicker">HEIWA MONOGATARI</div>
           <h1 class="game-title"><span>和平物语</span><small>拯救世界的冒险谭</small></h1>
-          <div class="title-version">Demo v0.1.686</div>
+          <div class="title-version">Demo v0.1.687</div>
         </div>
         <div class="title-controls">
           <div id="titleMenu" class="title-menu"></div>
@@ -7486,7 +7486,11 @@ window.addEventListener('load',()=>{UI.showScreen('title')});
     }
     return '';
   }
-  function passiveDesc(p,lv=passiveLevel(p)){
+  // 少诺自带霜结（v0.1.686，项目方「少诺的技能自带霜结 每次命中一层」）只在肉鸽：局里看这一局、局外看据点选的难度
+  const frostNote686=p=>p&&p.charId==='shaonuo'&&((typeof run!=='undefined'&&run)?Game.isRoguelike?.():save?.difficulty==='roguelike')
+    ?'　霜结：她的每一下命中，目标霜结 +1 层。':'';
+  function passiveDesc(p,lv=passiveLevel(p)){return passiveDescCore686(p,lv)+frostNote686(p)}
+  function passiveDescCore686(p,lv=passiveLevel(p)){
     const v=passiveNums({...p,passiveSkillLevel:lv});
     const rt634=passiveRouteOf(p);if(rt634)return routeDesc634(p,rt634,v);
     switch(p.charId){
@@ -33472,7 +33476,11 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // v0.1.432：刃纹「凝霜」也是霜结的入口（v0.1.336 加的钩子，v0.1.339 随刃纹系统
   // 一起撤掉，这一版跟着刃纹一起装回来）。上面那句「没有入口赐福时一层都不攒」
   // 针对的是「凭空给全体玩家发一套控制」，而带凝霜刃纹的武器是**捡来的**，不是默认的。
-  const frostOn=()=>on()&&(has('f_frostFrag')||has('g_coldWall')||!!Game.frostEntry336?.());   // v0.1.682：残光 · 寒壁 也是入口（它自己加层，命中加层照旧只认凝霜）
+  // v0.1.686（项目方 2026-12-06「少诺的技能自带霜结 每次命中一层」）：队里有少诺，霜结就开着 —— 她自己的每一下命中 +1 层（下面命中窗口那一处），
+  // 别人的命中照旧只认凝霜。上面那句「没有任何角色能无条件上霜结」从这一版起只对少诺以外的人成立。
+  const shaonuoIn686=()=>(run?.party||[]).some(p=>p&&p.charId==='shaonuo');
+  Game.shaonuoFrost686=()=>on()&&shaonuoIn686();
+  const frostOn=()=>on()&&(has('f_frostFrag')||has('g_coldWall')||!!Game.frostEntry336?.()||shaonuoIn686());   // v0.1.682：残光 · 寒壁 也是入口（它自己加层，命中加层照旧只认凝霜）
   const frostOf=e=>Math.max(0,Number(e?.frost285)||0);
   Game.frostStack285=frostOf;
   Game.frostThreshold285=e=>frostThreshold(e);   // v0.1.369：状态一览要显示 N/阈值
@@ -33804,12 +33812,16 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
   // 那些都不是「我方命中」。
   // v0.1.286：不再区分物理 / 魔法 —— 命中就是命中。
   let hitDepth=0,hitBusy=false;
-  function openHit(fn){
+  // 这一下是谁打的（最里面那一层的出手人）：少诺自带的霜结只认她自己的命中（v0.1.686）
+  const hitWho686=[];
+  function openHit(fn,actor){
     const top=hitDepth===0;
     hitDepth++;
+    hitWho686.push(actor||null);
     if(top)frostPending=new Set();
     try{return fn()}
     finally{
+      hitWho686.pop();
       hitDepth--;
       if(hitDepth<=0){
         const q=frostPending;frostPending=null;
@@ -33822,14 +33834,14 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
     const nd285=newDamage;
     newDamage=function(actor,target,type,power,name,ctx={}){
       if(!on()||!combat)return nd285(actor,target,type,power,name,ctx);
-      return openHit(()=>nd285(actor,target,type,power,name,ctx));
+      return openHit(()=>nd285(actor,target,type,power,name,ctx),actor);
     };
   }
   if(window.V196&&typeof window.V196.multiHit==='function'){
     const mh285=window.V196.multiHit;
     window.V196.multiHit=function(actor,hits,options){
       if(!on()||!combat)return mh285(actor,hits,options);
-      return openHit(()=>mh285(actor,hits,options));
+      return openHit(()=>mh285(actor,hits,options),actor);
     };
   }
   if(typeof Game.absorbSpecial==='function'){
@@ -33845,7 +33857,8 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       if(!e||e.hp<=0||e.isShrine||!((Number(amount)||0)>0))return r;
       hitBusy=true;   // 加层可能触发霜结 → 冰棱又会调 absorbSpecial，防重入
       try{
-        const n=cnt('f_frostFrag');
+        const who=hitWho686[hitWho686.length-1];
+        const n=cnt('f_frostFrag')+(who&&who.charId==='shaonuo'?1:0);   // 少诺自带：她的每一下 +1 层（v0.1.686）
         if(n>0)frostAdd(e,n);
         if(combat._decayCast)fragRoll(e);
       }finally{hitBusy=false}
@@ -33892,7 +33905,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       const f=frostOf(unit);
       if(f>0){
         const th=frostThreshold(unit);
-        html+=`<span class="status debuff" title="我方每次命中累积霜结；攒满 ${th} 层就会崩开，剥夺它一次行动（Boss 是把特殊技的判定推迟一回合）。">霜结 ${f}/${th}</span>`;
+        html+=`<span class="status debuff" title="命中累积霜结（凝霜：每次命中；少诺：她的每一下）；攒满 ${th} 层就会崩开，剥夺它一次行动（Boss 是把特殊技的判定推迟一回合）。">霜结 ${f}/${th}</span>`;
       }
       // v0.1.367：门槛原来只认三条**兑现**赐福（积弱 / 崩解 / 凋零），
       // 于是玩家拿的是三条**积攒**赐福（衰弱 / 蔓延 / 延宕）时，
@@ -39931,7 +39944,7 @@ Game.blessStage441=()=>Number(run?._blessStage441 ?? run?.stage)||0;
       if(f>0){
         const th=Number(Game.frostThreshold285?.(e))||0;
         rows.push(row369(`霜结 ${f}/${th}`,'攒满即触发',
-          `我方每次命中它就 +1 层（命中就算数：打在机制护盾上、或者血量被锁在血线上一样算）。`
+          `拿着凝霜时我方每次命中它就 +1 层，少诺的每一下自带 +1 层（命中就算数：打在机制护盾上、或者血量被锁在血线上一样算）。`
           +`攒满 ${th} 层就会崩开，让它陷入「冻结」—— 普通怪与强敌这一回合不行动，`
           +`Boss 是把特殊技的判定推迟一个回合、预兆继续挂着。触发之后层数清零`
           +`（「福音 · 极寒」改成只扣掉阈值的一半）。`));
